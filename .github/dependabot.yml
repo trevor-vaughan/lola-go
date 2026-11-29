@@ -13,3 +13,8 @@ updates:
     directory: /
     schedule:
       interval: weekly
+    ignore:
+      # Pinned in go.mod: v1.1.0 shows bool flags as --name[=true|false] in help, with no
+      # opt-out (spf13/pflag#454). Drop this once pflag offers one.
+      - dependency-name: github.com/spf13/pflag
+        versions: [">= 1.1.0"]
