@@ -285,7 +285,10 @@ Detection (`module.Detect`) runs only on fetched content: `Store.Put` (cache add
 source, update) and `engine.Check` of a source. It walks ADR #243's precedence: a lola
 manifest, else the first plugin manifest an adapter accepts (root `plugin.json` with the Agent
 Plugins `$schema`, then `.claude-plugin/plugin.json`), else the native layout. Every
-lower-precedence manifest present is recorded in `Module.Shadowed` with a warning; an adapter
+lower-precedence manifest present is recorded in `Module.Shadowed` with a warning, except a
+plugin manifest that agrees with the winner (`agrees`: its adapter reads it, it lists exactly the
+winner's `components`, since an unlisted kind is discovered, and each other field it sets but
+`format` is set alike in the winner, maps key by key); an adapter
 that finds the file is not its format declines with a warning and detection moves on.
 
 - **Adapters run once and are written down.** An adapter (`module.adapter`: a manifest path

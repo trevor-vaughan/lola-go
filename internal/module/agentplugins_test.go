@@ -106,6 +106,15 @@ var _ = Describe("the Agent Plugins adapter", func() {
 		Expect(m.Warnings).To(ConsistOf(".claude-plugin/plugin.json was ignored: plugin.json takes precedence"))
 	})
 
+	It("is quiet about a Claude plugin manifest that says nothing it does not", func() {
+		m, err := detect(`{`+apSchema+`,"name":"both","version":"1.0.3","description":"d","license":"Apache-2.0","author":{"name":"G","url":"https://g.example"}}`,
+			map[string]string{".claude-plugin/plugin.json": `{"name":"both","version":"1.0.3","description":"d","author":{"name":"G"}}`,
+				"skills/s/SKILL.md": skill("s")})
+		Expect(err).NotTo(HaveOccurred())
+		Expect(m.Shadowed).To(BeEmpty())
+		Expect(m.Warnings).To(BeEmpty())
+	})
+
 	DescribeTable("validates the manifest against the closed schema",
 		func(fields, msg string) {
 			_, err := detect(`{`+apSchema+fields+`}`, map[string]string{"skills/s/SKILL.md": skill("s")})

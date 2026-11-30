@@ -99,6 +99,11 @@ lola reads a module from the first of these it finds; the others are ignored, wi
 3. `.claude-plugin/plugin.json`: a Claude Code plugin;
 4. the native layout above.
 
+A plugin published for several tools often carries both plugin manifests. lola says nothing about
+an ignored plugin manifest that agrees with the one it read: it lists the same components and
+every other field it sets has the same value there (it may set fewer, such as a `license` only the
+Agent Plugins manifest gives).
+
 `lola cache add` detects the format, as do `lola install` and `lola check` given a source. The
 cached copy keeps the plugin's own files where they are and gains a `lola.yml` with `format:` and
 a `components:` section (below) listing every artifact the plugin declared, so loading it never

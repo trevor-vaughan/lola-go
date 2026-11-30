@@ -68,6 +68,55 @@ var _ = Describe("detect", func() {
 		Expect(m.Rules).To(HaveLen(1), "unlisted kinds are discovered")
 	})
 
+	It("neither shadows nor warns about a plugin manifest that says nothing the winner does not", func() {
+		winner := first
+		winner.lf.Description, winner.lf.Author, winner.lf.License = "d", &Author{Name: "A", URL: "https://a.example"}, "MIT"
+		agreeing := second
+		agreeing.lf = lolaFile{Name: "first", Format: FormatClaudePlugin, Description: "d", Author: &Author{Name: "A"},
+			Components: &components{Commands: empty}}
+		m, err := detect(root, "x", known, []adapter{winner, agreeing})
+		Expect(err).NotTo(HaveOccurred())
+		Expect(m.Manifest).To(Equal("plugin.json"))
+		Expect(m.Shadowed).To(BeEmpty())
+		Expect(m.Warnings).To(Equal([]string{"plugin.json read"}), "the agreeing manifest's own read warnings are dropped too")
+
+		put(map[string]string{"lola.yml": "name: first\ndescription: d\nauthor:\n  name: A\ncomponents:\n  commands: []\n"})
+		m, err = detect(root, "x", known, []adapter{agreeing})
+		Expect(err).NotTo(HaveOccurred())
+		Expect(m.Manifest).To(Equal("lola.yml"))
+		Expect(m.Shadowed).To(BeEmpty())
+		Expect(m.Warnings).To(BeEmpty())
+	})
+
+	DescribeTable("shadows a plugin manifest that says something the winner does not",
+		func(change func(*lolaFile)) {
+			shadowed := second
+			shadowed.lf = lolaFile{Name: "first", Format: FormatClaudePlugin, Components: &components{Commands: empty}}
+			change(&shadowed.lf)
+			m, err := detect(root, "x", known, []adapter{first, shadowed})
+			Expect(err).NotTo(HaveOccurred())
+			Expect(m.Shadowed).To(Equal([]string{".claude-plugin/plugin.json"}))
+			Expect(m.Warnings).To(Equal([]string{"plugin.json read", ".claude-plugin/plugin.json was ignored: plugin.json takes precedence"}))
+		},
+		Entry("a field the winner leaves unset", func(lf *lolaFile) { lf.License = "MIT" }),
+		Entry("a field the winner sets otherwise", func(lf *lolaFile) { lf.Name = "second" }),
+		Entry("a nested field the winner leaves unset", func(lf *lolaFile) { lf.Author = &Author{Name: "A"} }),
+		Entry("format-specific data", func(lf *lolaFile) { lf.Formats = map[string]any{FormatClaudePlugin: map[string]any{"k": 1}} }),
+		Entry("components the winner does not list, which it discovers", func(lf *lolaFile) { lf.Components = nil }),
+		Entry("components listed otherwise", func(lf *lolaFile) {
+			lf.Components = &components{Commands: empty, Rules: &[]pathEntry{{Path: "rules/r.md"}}}
+		}),
+	)
+
+	It("shadows a plugin manifest it cannot read", func() {
+		declining := second
+		declining.decline = "not this format"
+		m, err := detect(root, "x", known, []adapter{first, declining})
+		Expect(err).NotTo(HaveOccurred())
+		Expect(m.Shadowed).To(Equal([]string{".claude-plugin/plugin.json"}))
+		Expect(m.Warnings).To(Equal([]string{"plugin.json read", ".claude-plugin/plugin.json was ignored: plugin.json takes precedence"}))
+	})
+
 	It("falls through an adapter that declines its manifest, keeping its warning", func() {
 		declining := first
 		declining.decline = "plugin.json is not an Agent Plugins manifest"
