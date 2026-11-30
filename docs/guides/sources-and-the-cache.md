@@ -47,8 +47,8 @@ that name is `./@market/module`). lola refuses, with a hint:
 
 Adding a module to the cache normalizes it: the cached copy holds exactly one `lola.yml`,
 generated from the module's manifest. lola reads the first manifest it finds (see
-[Module formats](authoring-modules.md#module-formats)) and warns about each lower-precedence one it ignores. A
-plugin format is converted once, here: the generated `lola.yml` lists every artifact the plugin
+[Module formats](authoring-modules.md#module-formats)) and warns about each lower-precedence one it ignores,
+unless that is a plugin manifest that agrees with it. A plugin format is converted once, here: the generated `lola.yml` lists every artifact the plugin
 declared, so a cached version means the same thing to every later lola.
 
 For every kind of source:
