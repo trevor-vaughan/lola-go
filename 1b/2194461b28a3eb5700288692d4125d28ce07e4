@@ -1,0 +1,24 @@
+docs/architecture.md
+  h_4db53f42b9be42 288-291
+docs/guides/authoring-modules.md
+  h_4db53f42b9be42 102-106
+docs/guides/sources-and-the-cache.md
+  h_4db53f42b9be42 50-51
+internal/module/agentplugins_test.go
+  h_4db53f42b9be42 109-117
+internal/module/detect.go
+  h_4db53f42b9be42 8-10,38-39,59-62,81-124
+internal/module/detect_internal_test.go
+  h_4db53f42b9be42 71-119
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "1b2194461b28a3eb5700288692d4125d28ce07e4",
+  "prompts": {},
+  "humans": {
+    "h_4db53f42b9be42": {
+      "author": "Trevor Vaughan <peiriannydd@gmail.com>"
+    }
+  }
+}
