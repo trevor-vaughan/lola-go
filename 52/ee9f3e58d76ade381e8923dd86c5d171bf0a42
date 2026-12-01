@@ -1,0 +1,73 @@
+docs/guides/authoring-modules.md
+  s_ab224f3f952910::t_4bbaa8c07b9d60 39
+docs/usage.md
+  s_ab224f3f952910::t_2f0612fd1c0d1b 82,88,97-98,151-162
+  s_ab224f3f952910::t_fb4b70374b3c4d 163
+internal/cli/migrate_test.go
+  s_ab224f3f952910::t_4bbaa8c07b9d60 340
+internal/targetspec/specs/copilot.yaml
+  s_ab224f3f952910::t_b6ec6171f7d0c7 1-107
+internal/cli/targets_test.go
+  s_ab224f3f952910::t_4bbaa8c07b9d60 44
+internal/engine/info_test.go
+  s_ab224f3f952910::t_72408d321dde73 311
+internal/engine/engine_test.go
+  s_ab224f3f952910::t_e61f03fb906b79 590,596
+  s_ab224f3f952910::t_4bbaa8c07b9d60 828,848,850,853,856,865,870,908,916
+  s_ab224f3f952910::t_72408d321dde73 1098,1101
+  s_ab224f3f952910::t_e3fc5c4098663f 585
+  s_ab224f3f952910::t_6fe645b02d7bb4 572-584,586-589,591-595,597-598
+internal/cli/core_test.go
+  s_ab224f3f952910::t_a12e7e8431c024 738
+  s_ab224f3f952910::t_4bbaa8c07b9d60 1091,1094
+internal/targets/targets_test.go
+  s_ab224f3f952910::t_4bbaa8c07b9d60 33
+internal/migrate/remap_test.go
+  s_ab224f3f952910::t_4bbaa8c07b9d60 60-63
+docs/guides/templating.md
+  s_ab224f3f952910::t_4bbaa8c07b9d60 358
+docs/reference/list.md
+  s_ab224f3f952910::t_4bbaa8c07b9d60 89
+internal/engine/tidy_scan.go
+  s_ab224f3f952910::t_4a41532de0d19e 205-208,211
+internal/engine/tidy_test.go
+  s_ab224f3f952910::t_6fe645b02d7bb4 306-312
+internal/module/components_test.go
+  s_ab224f3f952910::t_4bbaa8c07b9d60 456
+internal/targets/copilot_test.go
+  s_ab224f3f952910::t_b6ec6171f7d0c7 1-69
+internal/module/attrs_test.go
+  s_ab224f3f952910::t_4bbaa8c07b9d60 87-89
+internal/engine/eras_test.go
+  s_ab224f3f952910::t_4bbaa8c07b9d60 173
+e2e/user-target/user-target.venom.yml
+  s_ab224f3f952910::t_4bbaa8c07b9d60 32
+internal/targets/targets.go
+  s_ab224f3f952910::t_ef47296bae8597 123-125
+internal/cli/complete_test.go
+  s_ab224f3f952910::t_c210d7cf50de98 198,203,206,212-213,215,217,221,223,225
+internal/cli/flow_test.go
+  s_ab224f3f952910::t_a12e7e8431c024 2665
+internal/target/conformance/coaching_test.go
+  s_ab224f3f952910::t_e2ccdf98ea4ba5 41-43,59-60,218-219
+internal/target/conformance/consent_test.go
+  s_ab224f3f952910::t_e8c6e4a01b29c7 66-70
+internal/target/conformance/templates_test.go
+  s_ab224f3f952910::t_deefc1410c398b 86
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "52ee9f3e58d76ade381e8923dd86c5d171bf0a42",
+  "prompts": {},
+  "sessions": {
+    "s_ab224f3f952910": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "639bef0e-fbce-4204-89ce-73756f8ac0b5",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "LLM (riotbox) <llm@riotbox>"
+    }
+  }
+}
