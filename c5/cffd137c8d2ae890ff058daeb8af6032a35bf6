@@ -1,0 +1,35 @@
+internal/targets/copilot_test.go
+  s_ab224f3f952910::t_6ccc3e24c7e1db 49-52,54-59,61-65
+  s_ab224f3f952910::t_4606b8f0b8828c 53,60
+docs/usage.md
+  s_ab224f3f952910::t_80cfe13cea903d 160
+internal/targetspec/specs/copilot.yaml
+  s_ab224f3f952910::t_9c3db28f0bea57 12,15-16,39,64
+internal/targetspec/validate.go
+  s_ab224f3f952910::t_bb56654c00b303 591-597
+  s_ab224f3f952910::t_786b6fdefba9b4 555-557
+  s_ab224f3f952910::t_f88b59e25d10ff 598
+internal/targetspec/parse_test.go
+  s_ab224f3f952910::t_6ccc3e24c7e1db 96-103,112-114
+docs/guides/target-specs.md
+  s_ab224f3f952910::t_c03f1f618bd505 149
+  s_ab224f3f952910::t_80cfe13cea903d 198-202
+internal/target/mech/servers.go
+  s_ab224f3f952910::t_74fa3d09229ff7 37-38,97-119
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "c5cffd137c8d2ae890ff058daeb8af6032a35bf6",
+  "prompts": {},
+  "sessions": {
+    "s_ab224f3f952910": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "639bef0e-fbce-4204-89ce-73756f8ac0b5",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "LLM (riotbox) <llm@riotbox>"
+    }
+  }
+}
