@@ -1,0 +1,22 @@
+internal/targets/codex_test.go
+  s_ab224f3f952910::t_e8068e014c434e 47
+internal/targetspec/specs/codex.yaml
+  s_ab224f3f952910::t_e2cdd3aa373e8e 82-83
+  s_ab224f3f952910::t_cb2501d136ef4a 7
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "4871a0de8320f53aa9a95b1ec3c851a6d34becee",
+  "prompts": {},
+  "sessions": {
+    "s_ab224f3f952910": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "639bef0e-fbce-4204-89ce-73756f8ac0b5",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "LLM (riotbox) <llm@riotbox>"
+    }
+  }
+}
