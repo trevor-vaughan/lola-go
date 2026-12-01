@@ -267,3 +267,8 @@ own place for it: [docs/reference/completion.md](docs/reference/completion.md#se
 - [docs/template_engine_analysis.md](docs/template_engine_analysis.md): why templates use
   Liquid, and the engines that were weighed against it.
 - [CHANGELOG.md](CHANGELOG.md): what changed in each release.
+
+## License
+
+lola is licensed under the [Apache License 2.0](LICENSE). The vendored
+[liquid](third_party/liquid) keeps its MIT license ([third_party/liquid/LICENSE](third_party/liquid/LICENSE)).
