@@ -1,0 +1,35 @@
+internal/targetspec/spec.go
+  s_ab224f3f952910::t_765cd1ea6d6db3 72,74-78
+internal/engine/probe_internal_test.go
+  s_ab224f3f952910::t_c8ccfa31eb95e2 74-89
+internal/targetspec/validate.go
+  s_ab224f3f952910::t_765cd1ea6d6db3 93-95,164,166-179,188-189
+docs/guides/target-specs.md
+  s_ab224f3f952910::t_c0560af04367c9 64,99,117-120
+  s_ab224f3f952910::t_7ffe8c8774a43e 121
+internal/targetspec/parse_test.go
+  s_ab224f3f952910::t_c8ccfa31eb95e2 104-108,244-249
+  s_ab224f3f952910::t_d75f4dda116e37 250-251
+internal/target/probe.go
+  s_ab224f3f952910::t_0ddfaede98f630 14-15,31,37
+internal/target/spec/spec.go
+  s_ab224f3f952910::t_cd0e77f0f208f3 72
+internal/target/spec/spec_test.go
+  s_ab224f3f952910::t_2cd38c2ad8b209 300-317
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "1dbfae761be1b5f2bcd2187b731db387e12aa504",
+  "prompts": {},
+  "sessions": {
+    "s_ab224f3f952910": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "639bef0e-fbce-4204-89ce-73756f8ac0b5",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "LLM (riotbox) <llm@riotbox>"
+    }
+  }
+}
