@@ -1,0 +1,26 @@
+internal/engine/codex_test.go
+  s_ab224f3f952910::t_e43ba44504ff93 99
+internal/plan/compute_test.go
+  s_ab224f3f952910::t_e43ba44504ff93 618-621,623,627,630-635,697
+internal/plan/compute.go
+  s_ab224f3f952910::t_5e6c63bc47fea6 365-367
+  s_ab224f3f952910::t_629f1f72b13071 364
+internal/fsx/toml.go
+  s_ab224f3f952910::t_15ab0fea14b37d 96
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "5c0103bf8edf94fdb5e3d9cfb6d36f606ae59f29",
+  "prompts": {},
+  "sessions": {
+    "s_ab224f3f952910": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "639bef0e-fbce-4204-89ce-73756f8ac0b5",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "LLM (riotbox) <llm@riotbox>"
+    }
+  }
+}
