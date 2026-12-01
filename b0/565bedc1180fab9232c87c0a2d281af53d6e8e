@@ -1,0 +1,34 @@
+e2e/release/scripts/releaseserve.py
+  s_ab224f3f952910::t_9ca7520c8b25aa 1-70
+docs/testing.md
+  s_ab224f3f952910::t_7d0a68f926d151 318-334
+e2e/release/release.venom.yml
+  s_ab224f3f952910::t_3494dde4ab7425 158,199,213,229,256,268,284,325
+  s_ab224f3f952910::t_b1f367690c6c4c 6-11,18-20,89,94
+  s_ab224f3f952910::t_fd92bffb51fb16 141-157,159-198,200-212,214-228,230-255,257-267,269-283,285-324,326-337
+scripts/install.sh
+  s_ab224f3f952910::t_9ca7520c8b25aa 1-136
+e2e/release/scripts/host.sh
+  s_ab224f3f952910::t_b1f367690c6c4c 45
+scripts/dist/main.go
+  s_ab224f3f952910::t_b1f367690c6c4c 4,122-125,127-129
+  s_ab224f3f952910::t_42975d9edfbab2 126
+e2e/release/scripts/setup.sh
+  s_ab224f3f952910::t_9ca7520c8b25aa 1-56
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "b0565bedc1180fab9232c87c0a2d281af53d6e8e",
+  "prompts": {},
+  "sessions": {
+    "s_ab224f3f952910": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "639bef0e-fbce-4204-89ce-73756f8ac0b5",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "LLM (riotbox) <llm@riotbox>"
+    }
+  }
+}
