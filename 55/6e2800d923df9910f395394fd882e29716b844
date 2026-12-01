@@ -1,0 +1,67 @@
+internal/engine/info_test.go
+  s_ab224f3f952910::t_fb7c317ad68d1b 311
+internal/engine/engine_test.go
+  s_ab224f3f952910::t_893827be48f806 828,848,850,853,856,865,870,908,916
+  s_ab224f3f952910::t_fb7c317ad68d1b 1098,1101
+docs/guides/authoring-modules.md
+  s_ab224f3f952910::t_893827be48f806 39
+docs/guides/templating.md
+  s_ab224f3f952910::t_893827be48f806 358
+e2e/user-target/user-target.venom.yml
+  s_ab224f3f952910::t_893827be48f806 32
+internal/cli/core_test.go
+  s_ab224f3f952910::t_fb7c317ad68d1b 738
+  s_ab224f3f952910::t_893827be48f806 1091,1094
+docs/reference/list.md
+  s_ab224f3f952910::t_893827be48f806 89
+internal/cli/targets_test.go
+  s_ab224f3f952910::t_893827be48f806 44
+docs/usage.md
+  s_ab224f3f952910::t_766aa4992f6144 82,88,97-98,164-173
+  s_ab224f3f952910::t_9bcd467b7c587f 174
+internal/targets/targets.go
+  s_ab224f3f952910::t_893827be48f806 124
+internal/cli/flow_test.go
+  s_ab224f3f952910::t_975b4661b4884c 2666
+internal/cli/migrate_test.go
+  s_ab224f3f952910::t_893827be48f806 340
+internal/targets/targets_test.go
+  s_ab224f3f952910::t_893827be48f806 33
+internal/targetspec/specs/windsurf.yaml
+  s_ab224f3f952910::t_893827be48f806 1-73
+internal/module/components_test.go
+  s_ab224f3f952910::t_893827be48f806 456
+internal/engine/eras_test.go
+  s_ab224f3f952910::t_893827be48f806 173
+internal/cli/complete_test.go
+  s_ab224f3f952910::t_975b4661b4884c 212-213,215,217,221,223,225
+  s_ab224f3f952910::t_fb7c317ad68d1b 198,203,206
+internal/targets/windsurf_test.go
+  s_ab224f3f952910::t_4fedc5844fc6d9 1-63
+internal/module/attrs_test.go
+  s_ab224f3f952910::t_893827be48f806 87-89
+internal/migrate/remap_test.go
+  s_ab224f3f952910::t_893827be48f806 60-63
+internal/target/conformance/coaching_test.go
+  s_ab224f3f952910::t_7141e46a9872b0 44-47,227-230
+internal/target/conformance/consent_test.go
+  s_ab224f3f952910::t_18d250162b9071 71-78
+internal/target/conformance/templates_test.go
+  s_ab224f3f952910::t_ae9d14b3ce5991 86
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "556e2800d923df9910f395394fd882e29716b844",
+  "prompts": {},
+  "sessions": {
+    "s_ab224f3f952910": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "639bef0e-fbce-4204-89ce-73756f8ac0b5",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "LLM (riotbox) <llm@riotbox>"
+    }
+  }
+}
