@@ -35,8 +35,12 @@ func Plan(kind string, env Env, m *module.Module) ([]plan.Intent, []target.Findi
 		return markdownFiles(kind, env, m)
 	case "toml-command":
 		return tomlCommands(env, m)
+	case "toml-agent":
+		return tomlAgents(env, m)
 	case "json-servers":
 		return servers(env, m)
+	case "toml-servers":
+		return tomlServers(env, m)
 	case "rules-dir":
 		return rulesDir(env, m)
 	case "claude-hooks":

@@ -304,6 +304,45 @@ var _ = Describe("Parse", func() {
 		Expect(loadErr("").Problem).To(ContainSubstring("empty"))
 		Expect(loadErr(base + "---\nid: x\n").Problem).To(ContainSubstring("more than one YAML document"))
 	})
+
+	It("decodes TOML agents and TOML servers", func() {
+		src := withLayout(`agent: {mech: toml-agent, path: "{dir}agents", ext: .toml}`,
+			"mcp: {mech: json-servers, file: {first: [mytool.jsonc, mytool.json]}, pointer: /mcp, shape: opencode}",
+			"mcp: {mech: toml-servers, file: mytool.toml, pointer: /mcp_servers, shape: codex}")
+		s, err := targetspec.Parse("my.yaml", []byte(src))
+		Expect(err).NotTo(HaveOccurred())
+		Expect(s.Newest().Layout(false)["agent"].Mech).To(Equal("toml-agent"))
+		Expect(s.Newest().Layout(true)["mcp"].File.Path).To(Equal("mytool.toml"))
+	})
+
+	It("lets agentskills-dir defer to the agents target", func() {
+		_, err := targetspec.Parse("my.yaml", []byte(edit("mech: skill-dir", "mech: agentskills-dir, reads_shared_skills: true")))
+		Expect(err).NotTo(HaveOccurred())
+	})
+
+	DescribeTable("rejects a file or shape the mechanism cannot use, naming the field",
+		func(src, field, problem string) {
+			e := loadErr(src)
+			Expect(e.Field).To(Equal(field))
+			Expect(e.Problem).To(ContainSubstring(problem))
+		},
+		Entry("a register file in TOML", withLayout(`rule: {mech: rules-dir, path: r, register: {file: x.toml, list: /i, member: dir}}`),
+			"eras[0].layout.rule.register.file", "is a .toml file"),
+		Entry("TOML servers in a JSON file",
+			edit("mcp: {mech: json-servers, file: {first: [mytool.jsonc, mytool.json]}, pointer: /mcp, shape: opencode}",
+				"mcp: {mech: toml-servers, file: mytool.json, pointer: /mcp_servers, shape: codex}"),
+			"eras[0].layout.mcp.file", "is not a .toml file"),
+		Entry("JSON servers in a TOML file",
+			edit("{first: [mytool.jsonc, mytool.json]}", "{first: [mytool.toml, mytool.json]}"),
+			"eras[0].layout.mcp.file", "is a .toml file"),
+		Entry("a JSON shape for TOML servers",
+			edit("mcp: {mech: json-servers, file: {first: [mytool.jsonc, mytool.json]}, pointer: /mcp, shape: opencode}",
+				"mcp: {mech: toml-servers, file: mytool.toml, pointer: /mcp_servers, shape: opencode}"),
+			"eras[0].layout.mcp.shape", "unknown TOML server shape opencode"),
+		Entry("the TOML shape for JSON servers", edit("shape: opencode", "shape: codex"), "eras[0].layout.mcp.shape", "unknown server shape codex"),
+		Entry("a field toml-agent lacks", withLayout(`agent: {mech: toml-agent, path: a, ext: .toml, prepend_name: true}`),
+			"eras[0].layout.agent.prepend_name", "not a field of toml-agent"),
+	)
 })
 
 var _ = Describe("ParseFS", func() {

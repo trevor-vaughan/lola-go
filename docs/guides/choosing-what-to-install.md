@@ -537,17 +537,17 @@ most 1024 characters. A name or description that breaks these is a forceable fin
 Gemini CLI and OpenCode read `.agents/skills` as well as their own skill directories. Two copies
 make Gemini print "Skill conflict detected" at every start, and OpenCode keep one silently.
 
-So when a module's targets include `agents`, `gemini-cli`, `opencode`, `cursor`, `copilot` and `windsurf` do not write their own
+So when a module's targets include `agents`, `gemini-cli`, `opencode`, `cursor`, `copilot`, `windsurf` and `codex` do not write their own
 copy of a skill that `agents` writes. Each is reported as `skill-via-agents` ("delivered through
 .agents/skills, which gemini-cli reads"). The install summary counts these in its one-line notice
 summary; `-v` prints each. `lola check` always prints them.
 
 A skill that `agents` refuses, or writes only with `--force` (`--force` names the skill), stays
-native in gemini, opencode, cursor, copilot and windsurf. Other kinds are not affected. The rule uses the module's own
+native in gemini, opencode, cursor, copilot, windsurf and codex. Other kinds are not affected. The rule uses the module's own
 targets, after per-entry `targets:` overrides. An entry that lists `gemini-cli` but not `agents`
 keeps its native copy.
 
-Adding `agents` to a module's targets deletes the native gemini, opencode, cursor, copilot and windsurf copies. On an
+Adding `agents` to a module's targets deletes the native gemini, opencode, cursor, copilot, windsurf and codex copies. On an
 install, lola lists them and asks (`-y` off a terminal). A `lola sync` after you edit `targets:`
 by hand to add `agents` removes them without asking, like the other deletions your own manifest
 edits cause. Dropping `agents` writes the native copies back.

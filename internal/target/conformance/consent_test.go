@@ -76,6 +76,16 @@ var executed = map[string]map[string]map[string]string{
 		"command": {"hooks": dropped, "Hooks": dropped, "mcpServers": dropped, "MCPSERVERS": dropped},
 		"agent":   {"hooks": unwritten, "mcpServers": unwritten},
 	},
+	"codex": {
+		// Codex runs no hooks from a skill's frontmatter and starts no MCP servers from one
+		// (learn.chatgpt.com/docs/build-skills); a prompt is Markdown lola writes at user scope
+		// only; an agent file is TOML lola writes from a closed set of keys, so a hooks or
+		// mcp_servers key, which its config layer would run, is dropped.
+		"skill": {"hooks": dropped, "Hooks": dropped, "mcpServers": dropped, "MCPSERVERS": dropped,
+			"mcp_servers": dropped, "MCP_SERVERS": dropped},
+		"command": {"hooks": unwritten, "mcpServers": unwritten},
+		"agent":   {"hooks": dropped, "Hooks": dropped, "mcpServers": dropped, "MCPSERVERS": dropped, "mcp_servers": dropped},
+	},
 	"agents": {
 		// The agentskills format (agentskills.io/specification) has no hooks or MCP key, and lola
 		// drops Claude's in case a tool reading .agents/skills starts them; .agents holds skills

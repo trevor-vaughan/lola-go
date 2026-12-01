@@ -30,7 +30,7 @@ eras:
 `
 }
 
-var builtinIDs = []string{"claude-code", "gemini-cli", "opencode", "cursor", "copilot", "windsurf", "agents"}
+var builtinIDs = []string{"claude-code", "gemini-cli", "opencode", "cursor", "copilot", "windsurf", "codex", "agents"}
 
 var _ = Describe("registry", func() {
 	var p paths.Paths

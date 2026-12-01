@@ -222,7 +222,7 @@ var _ = Describe("every registered target", func() {
 							d, ok := in(i.Kind, i.Path)
 							Expect(ok).To(BeTrue(), "%s %s lies in no declared %s directory %v", i.Op, i.Path, i.Kind, dests.Dirs)
 							received[d] = true
-						case i.Op == plan.OpSetJSON && i.Kind == "mcp":
+						case (i.Op == plan.OpSetJSON || i.Op == plan.OpSetTOML) && i.Kind == "mcp":
 							Expect(dests.Servers).To(ContainElement(SatisfyAll(
 								HaveField("File", i.Path),
 								WithTransform(func(sm target.ServerMap) bool {

@@ -170,7 +170,7 @@ var _ = Describe("the era each scope declares", func() {
 		res, err := install(project())
 		Expect(res).To(BeNil())
 		Expect(err).To(MatchError(".lola/project.yml: target_versions.nope: lola has no target nope"))
-		Expect(errs.Hints(err)).To(ContainElements("valid targets: claude-code, gemini-cli, opencode, cursor, copilot, windsurf, agents, quill",
+		Expect(errs.Hints(err)).To(ContainElements("valid targets: claude-code, gemini-cli, opencode, cursor, copilot, windsurf, codex, agents, quill",
 			"remove it, or add a target spec for it to "+p.Targets))
 		Expect(filepath.Join(proj, "old")).NotTo(BeAnExistingFile())
 		Expect(filepath.Join(proj, "new")).NotTo(BeAnExistingFile())

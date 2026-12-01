@@ -88,7 +88,7 @@ func (t Target) Probe() target.Probe {
 }
 
 // Destinations implements target.Target: the directories of the era's layout, in kind order,
-// and the server maps of its json-servers entries.
+// and the server maps of its json-servers and toml-servers entries.
 func (t Target) Destinations(scope target.Scope, root string) (target.Destinations, error) {
 	var d target.Destinations
 	layout := t.era.Layout(scope == target.User)
@@ -96,7 +96,7 @@ func (t Target) Destinations(scope target.Scope, root string) (target.Destinatio
 		e, ok := layout[kind]
 		switch {
 		case !ok || e.Mech == "claude-hooks":
-		case e.Mech == "json-servers":
+		case e.Mech == "json-servers" || e.Mech == "toml-servers":
 			file, err := mech.Resolve(t.s.ID, e.File, root)
 			if err != nil {
 				return target.Destinations{}, err

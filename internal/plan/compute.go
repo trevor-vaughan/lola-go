@@ -19,6 +19,7 @@ import (
 	"github.com/trevor-vaughan/lola-go/internal/errs"
 	"github.com/trevor-vaughan/lola-go/internal/fsx"
 	"github.com/trevor-vaughan/lola-go/internal/ledger"
+	"github.com/trevor-vaughan/lola-go/internal/untrusted"
 )
 
 // Request is everything Compute needs. Roots are keyed by target id.
@@ -53,6 +54,7 @@ type Plan struct {
 const (
 	contentFile = iota
 	contentJSON
+	contentTOML
 )
 
 type file struct {
@@ -241,6 +243,12 @@ func expand(in Intent) (out []Intent, err error) {
 // recorded in canonical JSON: a string as Value, any other value as Member.
 func artifact(in Intent) (ledger.Artifact, error) {
 	a := ledger.Artifact{Target: in.Target, Kind: in.Kind, Name: in.Name, Path: in.Path, Key: in.Pointer}
+	switch toml := fsx.IsTOML(in.Path); {
+	case in.Op == OpSetTOML && !toml:
+		return a, fmt.Errorf("%s %s: set-toml needs a .toml file", in.Path, in.Pointer)
+	case (in.Op == OpSetJSON || in.Op == OpAddJSONMember) && toml:
+		return a, fmt.Errorf("%s %s: %s cannot edit a .toml file", in.Path, in.Pointer, in.Op)
+	}
 	if in.Op != OpAddJSONMember {
 		return a, nil
 	}
@@ -264,8 +272,8 @@ func sum(b []byte) string {
 }
 
 // hashOf hashes what currently occupies a destination; "" means absent. elem, canonical JSON,
-// names an owned element of the array at key.
-func hashOf(content []byte, exists bool, key string, elem []byte) (string, error) {
+// names an owned element of the array at key; a key in a TOML file names a table.
+func hashOf(content []byte, exists bool, path, key string, elem []byte) (string, error) {
 	switch {
 	case !exists:
 		return "", nil
@@ -275,6 +283,12 @@ func hashOf(content []byte, exists bool, key string, elem []byte) (string, error
 			return "", err
 		}
 		return sum(elem), nil
+	case key != "" && fsx.IsTOML(path):
+		v, found, err := fsx.TOMLGet(content, key)
+		if err != nil || !found {
+			return "", err
+		}
+		return sum(v), nil
 	case key != "":
 		v, found, err := fsx.JSONGet(content, key)
 		if err != nil || !found {
@@ -300,7 +314,7 @@ func Observe(root string, a ledger.Artifact) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	h, err := hashOf(b, true, a.Key, a.Element())
+	h, err := hashOf(b, true, a.Path, a.Key, a.Element())
 	if err != nil {
 		return "", fmt.Errorf("%s: %w", a.Path, err)
 	}
@@ -347,12 +361,16 @@ func (p *planner) file(target, logical string) (*file, error) {
 
 // unparseable is the error for a destination lola cannot read or edit as it must.
 func unparseable(logical string, err error) error {
+	if _, ok := errors.AsType[*fsx.TOMLRefusal](err); ok {
+		return errs.WithHints(fmt.Errorf("%s: %w", logical, err),
+			"write each server as its own [mcp_servers.<name>] table, then retry (--force does not override this)")
+	}
 	return errs.WithHints(fmt.Errorf("%s: %w", logical, err),
 		"lola never rewrites a file it cannot parse; fix it by hand and retry (--force does not override this)")
 }
 
 func (p *planner) hash(f *file, key string, elem []byte) (string, error) {
-	h, err := hashOf(f.orig, f.exists, key, elem)
+	h, err := hashOf(f.orig, f.exists, f.logical, key, elem)
 	if err != nil {
 		return "", unparseable(f.logical, err)
 	}
@@ -361,7 +379,7 @@ func (p *planner) hash(f *file, key string, elem []byte) (string, error) {
 
 func desiredHash(in Intent, a ledger.Artifact) (string, error) {
 	switch in.Op {
-	case OpSetJSON:
+	case OpSetJSON, OpSetTOML:
 		c, err := fsx.CanonicalJSON(in.Value)
 		if err != nil {
 			return "", fmt.Errorf("%s %s: %w", in.Path, in.Pointer, err)
@@ -645,6 +663,11 @@ func (p *planner) edit(f *file, in Intent, art ledger.Artifact) error {
 	case OpSetJSON:
 		f.content = contentJSON
 		f.cur, err = fsx.JSONSet(f.cur, in.Pointer, in.Value)
+	case OpSetTOML:
+		f.content = contentTOML
+		if f.cur, err = fsx.TOMLSet(f.cur, in.Pointer, in.Value); err != nil {
+			return tomlSetError(in, err)
+		}
 	case OpAddJSONMember:
 		f.content = contentJSON
 		var created bool
@@ -664,6 +687,22 @@ func (p *planner) edit(f *file, in Intent, art ledger.Artifact) error {
 	}
 	f.touched, f.del = true, false
 	return nil
+}
+
+// tomlSetError is the error of a TOMLSet the file's read in hash let through: a read-back
+// failure, which carries its own hints, or a module's server value TOML cannot hold, which is
+// the module's to fix, not the user's file.
+func tomlSetError(in Intent, err error) error {
+	if len(errs.Hints(err)) > 0 {
+		return fmt.Errorf("%s: %w", in.Path, err)
+	}
+	name := in.Pointer
+	if tokens, terr := fsx.JSONPointerTokens(in.Pointer); terr == nil && len(tokens) > 0 {
+		name = tokens[len(tokens)-1]
+	}
+	return errs.WithHints(fmt.Errorf("%s %s: %w", in.Path, in.Pointer, err),
+		"the module's server "+untrusted.Text(name, untrusted.MaxName)+
+			" holds a value TOML cannot store; lola writes TOML strings, booleans, 64-bit integers, arrays and tables")
 }
 
 // stepOf is the plan step for artifact a of owner. A non-string member is shown as written
@@ -722,6 +761,10 @@ func (p *planner) drop(owner string, a ledger.Artifact) error {
 		f.content = contentJSON
 		dropEmpty := p.arrays[ledger.FileRef{Target: a.Target, Path: a.Path, Key: a.Key}]
 		f.cur, err = fsx.JSONRemoveMember(f.cur, a.Key, a.Element(), dropEmpty)
+	case a.Key != "" && fsx.IsTOML(a.Path):
+		// hash read the file already; a TOMLDelete error is a read-back failure with its own hints.
+		f.content = contentTOML
+		f.cur, err = fsx.TOMLDelete(f.cur, a.Key)
 	case a.Key != "":
 		f.content = contentJSON
 		f.cur, err = fsx.JSONDelete(f.cur, a.Key)
@@ -769,12 +812,15 @@ func (p *planner) finish() (*Plan, error) {
 		ref := ledger.FileRef{Target: f.target, Path: f.logical}
 		if f.touched && !f.del && f.created {
 			empty := false
-			if f.content == contentJSON {
+			switch f.content {
+			case contentJSON:
 				e, err := fsx.JSONIsEmptyObject(f.cur)
 				if err != nil {
 					return nil, fmt.Errorf("%s: %w", f.logical, err)
 				}
 				empty = e
+			case contentTOML:
+				empty = len(bytes.TrimSpace(f.cur)) == 0
 			}
 			f.del = empty
 		}

@@ -55,6 +55,19 @@ var _ = Describe("lola tidy: choosing and moving", func() {
 		t.install(t.sc)
 	})
 
+	It("a TOML server table is removed in place, its whole config copied to the trash as a credential copy", func() {
+		orig := "\ufeffmodel = \"o3\"\r\n# servers\r\n[mcp_servers.a]\r\ncommand = \"a\"\r\nenv = { TOKEN = \"secret\" }\r\n\r\n[mcp_servers.b]\r\ncommand = \"b\"\r\n"
+		t.files(t.proj, map[string]string{".codex/config.toml": orig})
+		res, err := t.tidy(engine.TidyRequest{Targets: []string{"codex"}, Select: pats("mcp/a"), Yes: true})
+		Expect(err).NotTo(HaveOccurred())
+		Expect(listed(res.Moved)).To(Equal([]string{"codex mcp/a"}))
+		copyPath := filepath.Join(trashRuns(t)[0], projectSub(t.sc), ".codex", "config.toml")
+		Expect(res.TrashCredentials).To(Equal([]string{copyPath}))
+		Expect(os.ReadFile(copyPath)).To(Equal([]byte(orig)))
+		Expect(os.ReadFile(filepath.Join(t.proj, ".codex", "config.toml"))).To(Equal(
+			[]byte("\ufeffmodel = \"o3\"\r\n# servers\r\n\r\n[mcp_servers.b]\r\ncommand = \"b\"\r\n")))
+	})
+
 	It("a unit that is a symbolic link moves as a link and its target is untouched", func() {
 		outside := filepath.Join(t.tmp, "outside.md")
 		Expect(os.WriteFile(outside, []byte("mine\n"), 0o644)).To(Succeed())
@@ -357,6 +370,19 @@ var _ = Describe("lola tidy: choosing and moving", func() {
 		Expect(res.Moved).To(BeEmpty())
 		Expect(codes(res.Skipped)).To(Equal([]string{"claude-code mcp/a link_out"}))
 		Expect(os.ReadFile(outside)).To(Equal([]byte(`{"mcpServers": {"a": {"command": "a2"}}}`)))
+	})
+
+	It("a TOML server table whose value changed since the scan is kept as the user left it", func() {
+		cfg := filepath.Join(t.proj, ".codex", "config.toml")
+		t.files(t.proj, map[string]string{".codex/config.toml": "[mcp_servers.a]\ncommand = \"a\"\n"})
+		changed := "[mcp_servers.a]\ncommand = \"a2\"\n"
+		res, err := t.tidy(engine.TidyRequest{Select: pats("mcp/a"), Targets: []string{"codex"}, Confirm: confirmWith(func() {
+			t.files(t.proj, map[string]string{".codex/config.toml": changed})
+		})})
+		Expect(err).NotTo(HaveOccurred())
+		Expect(res.Moved).To(BeEmpty())
+		Expect(codes(res.Skipped)).To(Equal([]string{"codex mcp/a changed"}))
+		Expect(os.ReadFile(cfg)).To(Equal([]byte(changed)))
 	})
 
 	It("an MCP server map whose file changed since the scan (opencode.json to opencode.jsonc) is skipped as changed", func() {

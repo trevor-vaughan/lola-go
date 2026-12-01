@@ -86,7 +86,7 @@ one tab-separated row per module and target: name, target, status, rules (`on` o
 scope, from, ref.
 
 Refusals: an unknown target, as `lola install` refuses it (`unknown target "nosuch"`, hinting `valid
-targets: claude-code, gemini-cli, opencode, cursor, copilot, windsurf, agents`); a tracked lock: `.lola/lock.json is tracked by git;
+targets: claude-code, gemini-cli, opencode, cursor, copilot, windsurf, codex, agents`); a tracked lock: `.lola/lock.json is tracked by git;
 lola keeps it private to your checkout, since a committed lock.json lets a pull decide what lola
 deletes; if you never installed with lola in this checkout, untrack and delete it, then run lola
 sync --project`, hinting `git rm --cached .lola/lock.json`; when no flag chose the scopes and both

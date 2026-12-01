@@ -38,13 +38,17 @@ func mechanism(name string) (mechRule, bool) {
 	case "skill-dir":
 		return mechRule{[]string{"skill"}, []string{"path"}, []string{"path", "shared", "reads_shared_skills", "name_matches_dir", "prepend_name", "hook_settings"}}, true
 	case "agentskills-dir":
-		return mechRule{[]string{"skill"}, []string{"path"}, []string{"path", "shared"}}, true
+		return mechRule{[]string{"skill"}, []string{"path"}, []string{"path", "shared", "reads_shared_skills"}}, true
 	case "markdown-file":
 		return mechRule{[]string{"command", "agent"}, []string{"path", "ext"}, []string{"path", "ext", "prepend_name", "defaults", "arguments", "sidecar", "hook_settings"}}, true
 	case "toml-command":
 		return mechRule{[]string{"command"}, []string{"path", "ext"}, []string{"path", "ext", "sidecar"}}, true
 	case "json-servers":
 		return mechRule{[]string{"mcp"}, []string{"file", "pointer", "shape"}, []string{"file", "pointer", "shape"}}, true
+	case "toml-servers":
+		return mechRule{[]string{"mcp"}, []string{"file", "pointer", "shape"}, []string{"file", "pointer", "shape"}}, true
+	case "toml-agent":
+		return mechRule{[]string{"agent"}, []string{"path", "ext"}, []string{"path", "ext"}}, true
 	case "rules-dir":
 		return mechRule{[]string{"rule"}, []string{"path"}, []string{"path", "ext", "concat", "register", "frontmatter", "flat"}}, true
 	case "claude-hooks":
@@ -55,7 +59,7 @@ func mechanism(name string) (mechRule, bool) {
 
 // Mechanisms are the mechanism names a layout entry may use.
 func Mechanisms() []string {
-	return []string{"agentskills-dir", "claude-hooks", "json-servers", "markdown-file", "rules-dir", "skill-dir", "toml-command"}
+	return []string{"agentskills-dir", "claude-hooks", "json-servers", "markdown-file", "rules-dir", "skill-dir", "toml-agent", "toml-command", "toml-servers"}
 }
 
 // set lists the yaml names of e's fields that are set, besides mech.
@@ -451,6 +455,12 @@ func (v validator) entry(f, kind string, e Entry) error {
 		return v.fail(f+".sidecar", "is only for commands", "remove it")
 	case e.Arguments != "" && (kind != "command" || !in(e.Arguments, "keep", "one-based", "as-text")):
 		return v.fail(f+".arguments", "must be keep, one-based or as-text, on a command", "fix or remove it")
+	case e.Mech == "toml-servers" && slices.ContainsFunc(e.File.paths(), func(p string) bool { return !isTOML(p) }):
+		return v.fail(f+".file", "is not a .toml file", "toml-servers edits tables in a TOML file, e.g. file: .codex/config.toml")
+	case e.Mech == "json-servers" && slices.ContainsFunc(e.File.paths(), isTOML):
+		return v.fail(f+".file", "is a .toml file", "json-servers edits a JSON file; use toml-servers for TOML")
+	case e.Register != nil && slices.ContainsFunc(e.Register.File.paths(), isTOML):
+		return v.fail(f+".register.file", "is a .toml file", "register adds to a JSON list; name a JSON file")
 	case e.Pointer != "" && !strings.HasPrefix(e.Pointer, "/"):
 		return v.fail(f+".pointer", "is not a JSON Pointer", "start it with /, e.g. /mcpServers")
 	case e.Ext != "" && (!strings.HasPrefix(e.Ext, ".") || strings.ContainsAny(e.Ext, `/\`)):
@@ -484,6 +494,9 @@ func (v validator) entry(f, kind string, e Entry) error {
 	}
 	return nil
 }
+
+// isTOML reports whether p names a TOML file (lola edits its servers as tables, not JSON).
+func isTOML(p string) bool { return strings.EqualFold(path.Ext(p), ".toml") }
 
 // fileRef rejects a file: that is not a path or a list of two or more candidates.
 func (v validator) fileRef(f string, r FileRef) error {
@@ -592,7 +605,11 @@ func (v validator) expand(f string, e Entry, vars map[string]string) (Entry, err
 		if bad := unknownVar(e.Shape, vars); bad != "" {
 			return Entry{}, v.fail(f+".shape", bad+" is not a variable of this era", "name a shape, or a variable of the era's vars holding one")
 		}
-		if e.Shape = subst(e.Shape, vars); !in(e.Shape, "claude", "copilot", "cursor", "gemini", "opencode", "windsurf") {
+		e.Shape = subst(e.Shape, vars)
+		switch {
+		case e.Mech == "toml-servers" && e.Shape != "codex":
+			return Entry{}, v.fail(f+".shape", "unknown TOML server shape "+e.Shape, "use codex")
+		case e.Mech != "toml-servers" && !in(e.Shape, "claude", "copilot", "cursor", "gemini", "opencode", "windsurf"):
 			return Entry{}, v.fail(f+".shape", "unknown server shape "+e.Shape, "use claude, copilot, cursor, gemini, opencode or windsurf")
 		}
 	}

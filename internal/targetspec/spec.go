@@ -163,6 +163,14 @@ func (f *FileRef) UnmarshalYAML(n *yaml.Node) error {
 	return fmt.Errorf("line %d: a file is a path or {first: [paths]}", n.Line)
 }
 
+// paths are f's candidate files: its path, or each of first.
+func (f FileRef) paths() []string {
+	if f.Path != "" {
+		return []string{f.Path}
+	}
+	return f.First
+}
+
 func (f FileRef) set() bool { return f.Path != "" || len(f.First) > 0 }
 
 // Register adds a member naming what was written to the JSON list List in File.

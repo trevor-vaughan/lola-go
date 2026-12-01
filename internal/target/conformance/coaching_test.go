@@ -45,6 +45,10 @@ var nothingToDo = map[string]map[string]string{
 		"skip kind-unsupported":       "windsurf has no place for the kind; no change to the module or the run gives it one",
 		"info windsurf/env-reference": "a lossless adaptation: ${VAR} becomes ${env:VAR}",
 	},
+	"codex": {
+		"skip kind-unsupported":        "codex has no place for the kind; no change to the module or the run gives it one",
+		"info frontmatter-key-dropped": "a lossless adaptation: lola writes the agent's name from its file name",
+	},
 	"agents": {
 		"skip kind-unsupported": ".agents holds skills only; no change to the module or the run gives the kind a place there",
 	},
@@ -228,6 +232,9 @@ func own(id string) []producer {
 		return []producer{
 			{"info windsurf/env-reference", server(module.MCPServer{Env: map[string]string{"A": "${X}"}}), nil},
 		}
+	case "codex":
+		// Its own codes are pinned in codex_test.go.
+		return []producer{}
 	case "agents":
 		return []producer{
 			{"skip name-rejected", artifact("skill", "s", "description: d\nname: other\n", "x\n"), nil},

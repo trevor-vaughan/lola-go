@@ -337,7 +337,7 @@ var _ = Describe("lola migrate", func() {
 		Expect(r.err).To(Equal("error: --map-root \"Users/alice=/home/alice\": \"Users/alice\" is not an absolute path\n"))
 		r = lola("migrate", "--map-target", "claude-code=vim")
 		Expect(r.code).To(Equal(1))
-		Expect(r.err).To(Equal("error: --map-target \"claude-code=vim\": \"vim\" is not an assistant lola installs for; write claude-code, gemini-cli, opencode, cursor, copilot, windsurf, agents\n"))
+		Expect(r.err).To(Equal("error: --map-target \"claude-code=vim\": \"vim\" is not an assistant lola installs for; write claude-code, gemini-cli, opencode, cursor, copilot, windsurf, codex, agents\n"))
 	})
 
 	It("ends with the consent a run skipped, under next steps", func() {

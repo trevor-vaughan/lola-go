@@ -334,4 +334,24 @@ eras:
 			Expect(ins[0].Value).To(MatchJSON(`{"command":"gh","args":["${env:X}","$X","plain"]}`), shape)
 		}
 	})
+
+	It("declares a TOML server map as a destination", func() {
+		const served = `id: served
+readers: servers for Served
+roots: {project: "{project}", user: "{home}"}
+detect:
+  project: {any: [.t/]}
+  user: {any: [.t/]}
+eras:
+  - since: "1.0"
+    layout:
+      mcp: {mech: toml-servers, file: .t/config.toml, pointer: /mcp_servers, shape: codex}
+`
+		s, err := targetspec.Parse("served.yaml", []byte(served))
+		Expect(err).NotTo(HaveOccurred())
+		d, err := spec.New(s).Destinations(target.Project, testenv.Isolate())
+		Expect(err).NotTo(HaveOccurred())
+		Expect(d.Servers).To(Equal([]target.ServerMap{{File: ".t/config.toml", Pointer: "/mcp_servers"}}))
+		Expect(d.Dirs).To(BeEmpty())
+	})
 })

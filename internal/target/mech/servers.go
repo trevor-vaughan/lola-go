@@ -6,10 +6,12 @@ import (
 	"maps"
 	"regexp"
 	"slices"
+	"strings"
 
 	"github.com/trevor-vaughan/lola-go/internal/module"
 	"github.com/trevor-vaughan/lola-go/internal/plan"
 	"github.com/trevor-vaughan/lola-go/internal/target"
+	"github.com/trevor-vaughan/lola-go/internal/untrusted"
 )
 
 // servers sets m's MCP servers as members of the JSON object at env.Entry.Pointer in
@@ -217,4 +219,135 @@ func envServer(id string, s module.MCPServer, ctx target.PlanContext) (map[strin
 		v["headers"] = r.valueMap(s.Headers)
 	}
 	return v, r.finds
+}
+
+// tomlServers sets m's MCP servers as tables under env.Entry.Pointer in the TOML file
+// env.Entry.File, in the entry's shape. Like servers, it resolves the file only when a server
+// will be written. A module's server values are strings, which TOML holds, so none reaches the
+// plan op unstorable.
+func tomlServers(env Env, m *module.Module) ([]plan.Intent, []target.Finding, error) {
+	var out []plan.Intent
+	var finds []target.Finding
+	file := ""
+	for _, s := range m.MCPServers {
+		if !module.Supports(s.Targets, env.ID) {
+			continue
+		}
+		_, f, ok := target.Admit(env.ID, env.Caps, env.Ctx, "mcp", s.Name, module.Doc{})
+		if finds = append(finds, f...); !ok {
+			continue
+		}
+		if env.Entry.Shape != "codex" {
+			return nil, nil, fmt.Errorf("%s: no TOML server shape %s", env.ID, env.Entry.Shape)
+		}
+		v, sf, ok := codexServer(env.ID, s, env.Ctx)
+		if finds = append(finds, sf...); !ok {
+			continue
+		}
+		value, err := json.Marshal(v)
+		if err != nil {
+			return nil, nil, err
+		}
+		if file == "" {
+			if file, err = Resolve(env.ID, env.Entry.File, env.Ctx.Root); err != nil {
+				return nil, nil, err
+			}
+		}
+		out = append(out, plan.Intent{Target: env.ID, Kind: "mcp", Name: s.Name, Op: plan.OpSetTOML, Path: file, Pointer: env.Entry.Pointer + "/" + s.Name, Value: value})
+	}
+	return out, finds, nil
+}
+
+// codexServer renders one server as a Codex [mcp_servers.<name>] table: stdio {command, args,
+// env, env_vars, cwd}; streamable HTTP {url, http_headers, env_http_headers,
+// bearer_token_env_var}. Codex expands no ${VAR}: an env value that is exactly ${KEY} is
+// forwarded by name (env_vars), a header that is exactly ${VAR} or Authorization "Bearer ${VAR}"
+// (the scheme in any case) is read from the environment, and any other reference is written as is, with a warning that
+// names where it is but not its value, which may be a secret. ok is false for an SSE server,
+// which Codex cannot reach.
+func codexServer(id string, s module.MCPServer, ctx target.PlanContext) (map[string]any, []target.Finding, bool) {
+	at := target.Finding{Target: id, Kind: "mcp", Artifact: s.Name, Class: target.ClassDetail, AuthorHint: true}
+	if s.Transport == module.TransportSSE {
+		f := at
+		f.Severity, f.Code = target.SeveritySkip, id+"/sse-unsupported"
+		f.Text = id + " connects to MCP servers over stdio or streamable HTTP, not SSE"
+		f.Hint = "give the server a streamable HTTP endpoint (type: http)"
+		return nil, []target.Finding{f}, false
+	}
+	var finds []target.Finding
+	whole := func(v string) (string, bool) {
+		sub := envRef.FindStringSubmatch(v)
+		if sub == nil || sub[0] != v || sub[2] != "" {
+			return "", false
+		}
+		return sub[1], true
+	}
+	// literal passes v through, warning when it holds an environment reference. name is the
+	// variable Codex would read the whole value from, or "" for a field it reads from nowhere.
+	literal := func(where, name, v string) string {
+		if envRef.MatchString(v) {
+			f := at
+			f.Severity, f.Code = target.SeverityWarn, id+"/env-reference-literal"
+			f.Text = fmt.Sprintf("%s does not expand environment references; %s holds one and is written as is", id, untrusted.Text(where, untrusted.MaxName))
+			f.Hint = fmt.Sprintf("%s cannot read %s from its environment: write the value literally, or pass it through env", id, untrusted.Text(where, untrusted.MaxName))
+			if name != "" {
+				f.Hint = fmt.Sprintf("make the value exactly ${%s} for %s to read %s from its environment", untrusted.Text(name, untrusted.MaxName), id, untrusted.Text(name, untrusted.MaxName))
+			}
+			finds = append(finds, f)
+		}
+		return v
+	}
+	v := map[string]any{}
+	if s.Transport == module.TransportStdio {
+		v["command"] = literal("command", "", target.Expand(s.Command, ctx))
+		if len(s.Args) > 0 {
+			args := make([]string, len(s.Args))
+			for i, a := range s.Args {
+				args[i] = literal("args", "", target.Expand(a, ctx))
+			}
+			v["args"] = args
+		}
+		env, forward := map[string]string{}, []string{}
+		for _, k := range slices.Sorted(maps.Keys(s.Env)) {
+			val := target.Expand(s.Env[k], ctx)
+			if name, ok := whole(val); ok && name == k {
+				forward = append(forward, k)
+				continue
+			}
+			env[k] = literal("env "+k, k, val)
+		}
+		if len(env) > 0 {
+			v["env"] = env
+		}
+		if len(forward) > 0 {
+			v["env_vars"] = forward
+		}
+		if s.Cwd != "" {
+			v["cwd"] = literal("cwd", "", target.Expand(s.Cwd, ctx))
+		}
+		return v, finds, true
+	}
+	v["url"] = literal("url", "", target.Expand(s.URL, ctx))
+	headers, fromEnv := map[string]string{}, map[string]string{}
+	for _, k := range slices.Sorted(maps.Keys(s.Headers)) {
+		val := target.Expand(s.Headers[k], ctx)
+		if name, ok := whole(val); ok {
+			fromEnv[k] = name
+			continue
+		}
+		if scheme, rest, found := strings.Cut(val, " "); found && strings.EqualFold(scheme, "bearer") && strings.EqualFold(k, "Authorization") {
+			if name, ok := whole(rest); ok {
+				v["bearer_token_env_var"] = name
+				continue
+			}
+		}
+		headers[k] = literal("header "+k, "NAME", val)
+	}
+	if len(headers) > 0 {
+		v["http_headers"] = headers
+	}
+	if len(fromEnv) > 0 {
+		v["env_http_headers"] = fromEnv
+	}
+	return v, finds, true
 }

@@ -308,7 +308,7 @@ var _ = Describe("lola info", func() {
 		for _, s := range info.Runs.MCPServers {
 			ids = append(ids, s.Target)
 		}
-		Expect(ids).To(Equal([]string{"claude-code", "gemini-cli", "opencode", "cursor", "copilot", "windsurf"}), "agents installs skills only")
+		Expect(ids).To(Equal([]string{"claude-code", "gemini-cli", "opencode", "cursor", "copilot", "windsurf", "codex"}), "agents installs skills only")
 	})
 
 	It("info's error about a component's frontmatter shows the author's key cleaned", func() {

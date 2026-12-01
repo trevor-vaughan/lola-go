@@ -596,6 +596,15 @@ var _ = Describe("lola tidy: MCP entries", func() {
 		Expect(os.ReadFile(filepath.Join(t.home, ".claude", "settings.json"))).To(Equal([]byte(`{"mcpServers": {"other": {}}}`)))
 	})
 
+	It("a TOML config whose servers lola cannot edit in place is skipped whole with a notice", func() {
+		t.files(t.proj, map[string]string{".codex/config.toml": "mcp_servers = { a = { command = \"a\" } }\n"})
+		res := t.dry(t.sc, "codex")
+		Expect(res.Candidates).To(BeEmpty())
+		Expect(codes(res.Skipped)).To(Equal([]string{"codex mcp/ unparseable"}))
+		Expect(noticeTexts(res.Notices)).To(ContainElement(ContainSubstring(".codex/config.toml cannot be edited: mcp_servers is written as an inline value")))
+		Expect(res.Hints).NotTo(BeEmpty())
+	})
+
 	It("an MCP member lola owns is never offered, also when hand-edited; one lola never wrote is offered", func() {
 		t.install(t.sc)
 		b, err := os.ReadFile(filepath.Join(t.proj, ".mcp.json"))

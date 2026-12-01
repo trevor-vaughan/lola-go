@@ -13,10 +13,12 @@ what it installed and moves its files to a trash you can restore from with `lola
 ## What works today
 
 - **Assistants:** Claude Code, Gemini CLI, OpenCode, Cursor, GitHub Copilot and Windsurf (now
-  Devin Desktop), and through the `agents` target the skills of Codex and others, at project
+  Devin Desktop), Codex, and through the `agents` target the skills of others, at project
   scope or user scope (`--user`). Cursor gets skills, agents, MCP servers and rules; Copilot
   skills, prompt files, agents, MCP servers and instructions; Windsurf skills, workflows, MCP
-  servers and rules. A kind an assistant has no place for is reported, not written.
+  servers and rules; Codex skills, prompts (user scope), TOML agents and MCP servers in
+  `.codex/config.toml`, but no rules, as lola never edits `AGENTS.md`. A kind an assistant has no
+  place for is reported, not written.
 - **Modules:** in lola's native layout (with an optional `lola.yml`), Claude Code plugins and
   Agent Plugins packages, from a local folder, a git repository (`--ref` for a branch, tag or
   commit), or a zip or tar archive, local or downloaded.
@@ -204,7 +206,7 @@ outside any git repository, where `my-project` and `my-module` sit side by side.
    ```
 
 3. Install the module into the project. `-t` names the target assistant: `claude-code`,
-   `gemini-cli`, `opencode`, `cursor`, `copilot`, `windsurf` or `agents` (skills only, for Codex and others):
+   `gemini-cli`, `opencode`, `cursor`, `copilot`, `windsurf`, `codex` or `agents` (skills only, for the assistants that read `.agents/skills`):
 
    ```sh
    cd my-project

@@ -542,6 +542,183 @@ var _ = Describe("Compute", func() {
 		})
 	})
 
+	Describe("TOML server tables", func() {
+		const cfg = ".codex/config.toml"
+		server := func(name, value string) plan.Intent {
+			return plan.Intent{Target: tgt, Kind: "mcp", Op: plan.OpSetTOML, Path: cfg, Pointer: "/mcp_servers/" + name, Value: []byte(value)}
+		}
+		read := func() string {
+			GinkgoHelper()
+			b, err := os.ReadFile(filepath.Join(root, cfg))
+			Expect(err).NotTo(HaveOccurred())
+			return string(b)
+		}
+
+		It("adds a table to the user's config and restores it byte for byte on removal", func() {
+			mine := "\ufeffmodel = \"o3\"\r\n# my servers\r\n[mcp_servers.mine]\r\ncommand = \"x\" # keep\r\n"
+			put(cfg, mine)
+			p, err := install("m", false, server("gh", `{"command":"npx","args":["-y","gh"]}`))
+			Expect(err).NotTo(HaveOccurred())
+			Expect(p.Steps).To(ConsistOf(And(HaveField("Action", plan.ActionCreate), HaveField("Key", "/mcp_servers/gh"))))
+			apply(p)
+			Expect(read()).To(Equal(mine + "\r\n[mcp_servers.gh]\r\nargs = [\"-y\", \"gh\"]\r\ncommand = \"npx\"\r\n"))
+			Expect(led.Modules["m"].Artifacts).To(ConsistOf(And(HaveField("Key", "/mcp_servers/gh"),
+				HaveField("SHA256", sum(`{"args":["-y","gh"],"command":"npx"}`)))))
+
+			p, err = plan.Compute(req(false, removal("m")))
+			Expect(err).NotTo(HaveOccurred())
+			apply(p)
+			Expect(read()).To(Equal(mine))
+		})
+
+		It("updates an owned table in place and refuses one the user edited unless forced", func() {
+			p, err := install("m", false, server("gh", `{"command":"a"}`))
+			Expect(err).NotTo(HaveOccurred())
+			apply(p)
+			p, err = install("m", false, server("gh", `{"command":"b"}`))
+			Expect(err).NotTo(HaveOccurred())
+			Expect(p.Steps).To(ConsistOf(HaveField("Action", plan.ActionUpdate)))
+			apply(p)
+			Expect(read()).To(Equal("[mcp_servers.gh]\ncommand = \"b\"\n"))
+
+			put(cfg, "[mcp_servers.gh]\ncommand = \"mine\"\n")
+			_, err = install("m", false, server("gh", `{"command":"c"}`))
+			Expect(conflicts(err)).To(ConsistOf(And(HaveField("Key", "/mcp_servers/gh"), HaveField("Reason", "hand-edited since lola wrote it"))))
+			p, err = install("m", true, server("gh", `{"command":"c"}`))
+			Expect(err).NotTo(HaveOccurred())
+			Expect(p.Steps).To(ConsistOf(HaveField("Forced", "hand-edited")))
+		})
+
+		It("refuses to replace a same-named server the user wrote", func() {
+			put(cfg, "[mcp_servers.gh]\ncommand = \"mine\"\n")
+			_, err := install("m", false, server("gh", `{"command":"npx"}`))
+			Expect(conflicts(err)).To(ConsistOf(HaveField("Reason", "exists and was not written by lola")))
+		})
+
+		It("deletes a config file it created once its last table is removed", func() {
+			p, err := install("m", false, server("gh", `{"command":"npx"}`))
+			Expect(err).NotTo(HaveOccurred())
+			apply(p)
+			Expect(led.Created).To(ContainElement(ledger.FileRef{Target: tgt, Path: cfg}))
+			p, err = plan.Compute(req(false, removal("m")))
+			Expect(err).NotTo(HaveOccurred())
+			Expect(p.Files).To(ConsistOf(HaveField("Delete", true)))
+		})
+
+		It("keeps a config the user had once lola's last table leaves it", func() {
+			put(cfg, "")
+			p, err := install("m", false, server("gh", `{"command":"npx"}`))
+			Expect(err).NotTo(HaveOccurred())
+			apply(p)
+			p, err = plan.Compute(req(false, removal("m")))
+			Expect(err).NotTo(HaveOccurred())
+			Expect(p.Files).To(ConsistOf(And(HaveField("Delete", false), HaveField("Data", BeEmpty()))))
+		})
+
+		const (
+			refusedHint = "write each server as its own [mcp_servers.<name>] table, then retry (--force does not override this)"
+			parseHint   = "lola never rewrites a file it cannot parse; fix it by hand and retry (--force does not override this)"
+		)
+		DescribeTable("never rewrites a config whose servers it cannot edit, even with --force",
+			func(src, reason, hint string) {
+				put(cfg, src)
+				_, err := install("m", true, server("gh", `{"command":"x"}`))
+				Expect(err).To(MatchError(ContainSubstring(reason)))
+				Expect(errs.Hints(err)).To(ConsistOf(hint))
+				Expect(read()).To(Equal(src))
+			},
+			Entry("an inline server map", "mcp_servers = { a = { command = \"a\" } }\n", "written as an inline value", refusedHint),
+			Entry("an inline server", "[mcp_servers]\na = { command = \"a\" }\n", "written inline in [mcp_servers]", refusedHint),
+			Entry("dotted keys", "mcp_servers.a.command = \"a\"\n", "dotted key", refusedHint),
+			Entry("an array of tables", "[[mcp_servers]]\nname = \"a\"\n", "array of tables", refusedHint),
+			Entry("a name defined twice", "[mcp_servers.a]\n[mcp_servers.a]\n", "defined twice", refusedHint),
+			Entry("a parse error", "[mcp_servers.a\n", "does not parse as TOML", parseHint),
+		)
+
+		DescribeTable("refuses a server value TOML cannot hold, blaming the module rather than the user's file",
+			func(value, reason string) {
+				put(cfg, "model = \"o3\"\n")
+				_, err := install("m", true, server("gh", value))
+				Expect(err).To(MatchError(ContainSubstring(reason)))
+				Expect(errs.Hints(err)).To(ContainElement(ContainSubstring("the module's server gh holds a value TOML cannot store")))
+				Expect(errs.Hints(err)).NotTo(ContainElement(ContainSubstring("lola never rewrites a file it cannot parse")))
+				Expect(read()).To(Equal("model = \"o3\"\n"))
+			},
+			Entry("a null", `{"command":null}`, "TOML has no null"),
+			Entry("a fraction", `{"timeout":1.5}`, "1.5 is not an integer TOML holds"),
+		)
+
+		Describe("on two targets with the same root", func() {
+			const other = "codex-too"
+			on := func(targets []string, intents ...plan.Intent) plan.Request {
+				return plan.Request{Roots: map[string]string{tgt: root, other: root}, Ledger: led, Changes: []plan.ModuleChange{
+					{Name: "m", Entry: &ledger.Entry{Source: "/s/m", Digest: "sha256:new"}, Targets: targets, Intents: intents}}}
+			}
+			at := func(t, value string) plan.Intent {
+				in := server("gh", value)
+				in.Target = t
+				return in
+			}
+
+			It("writes one table for both, and keeps it while one target still wants it", func() {
+				p, err := plan.Compute(on([]string{tgt, other}, at(tgt, `{"command":"npx"}`), at(other, `{"command":"npx"}`)))
+				Expect(err).NotTo(HaveOccurred())
+				Expect(p.Steps).To(ConsistOf(
+					And(HaveField("Target", tgt), HaveField("Action", plan.ActionCreate)),
+					And(HaveField("Target", other), HaveField("Action", plan.ActionAdopt), HaveField("Note", "written for "+tgt))))
+				Expect(p.Files).To(HaveLen(1))
+				apply(p)
+				Expect(read()).To(Equal("[mcp_servers.gh]\ncommand = \"npx\"\n"))
+
+				p, err = plan.Compute(on([]string{other}))
+				Expect(err).NotTo(HaveOccurred())
+				Expect(p.Steps).To(ConsistOf(And(HaveField("Target", other), HaveField("Action", plan.ActionForget), HaveField("Note", "still installed for "+tgt))))
+				Expect(p.Files).To(BeEmpty())
+			})
+
+			It("refuses two contents for one table, also with --force", func() {
+				r := on([]string{tgt, other}, at(tgt, `{"command":"a"}`), at(other, `{"command":"b"}`))
+				r.Force = true
+				_, err := plan.Compute(r)
+				Expect(conflicts(err)).To(ConsistOf(And(HaveField("Target", other), HaveField("Key", "/mcp_servers/gh"),
+					HaveField("Reason", "also written for "+tgt+" with different content; one destination cannot hold both"), HaveField("Forceable", false))))
+			})
+		})
+
+		It("refuses to remove its table from a config it can no longer edit in place, also with --force", func() {
+			p, err := install("m", false, server("gh", `{"command":"npx"}`))
+			Expect(err).NotTo(HaveOccurred())
+			apply(p)
+			broken := "[mcp_servers]\nx = { command = \"x\" }\n\n" + read()
+			put(cfg, broken)
+			for _, force := range []bool{false, true} {
+				_, err = plan.Compute(req(force, removal("m")))
+				Expect(err).To(MatchError(ContainSubstring("written inline in [mcp_servers]")))
+				Expect(errs.Hints(err)).To(ConsistOf(refusedHint))
+			}
+			Expect(read()).To(Equal(broken))
+		})
+
+		It("Observe reports a table's hash only while it is there", func() {
+			p, err := install("m", false, server("gh", `{"command":"npx"}`))
+			Expect(err).NotTo(HaveOccurred())
+			apply(p)
+			a := led.Modules["m"].Artifacts[0]
+			Expect(plan.Observe(root, a)).To(Equal(a.SHA256))
+			put(cfg, "model = 1\n")
+			Expect(plan.Observe(root, a)).To(Equal(""))
+		})
+
+		It("refuses a TOML op on a file that is not TOML, and a JSON op on one that is", func() {
+			bad := server("gh", `{"command":"x"}`)
+			bad.Path = ".mcp.json"
+			_, err := install("m", false, bad)
+			Expect(err).To(MatchError(ContainSubstring("set-toml needs a .toml file")))
+			_, err = install("m", false, plan.Intent{Target: tgt, Kind: "mcp", Op: plan.OpSetJSON, Path: cfg, Pointer: "/mcp_servers/gh", Value: []byte(`{}`)})
+			Expect(err).To(MatchError(ContainSubstring("set-json cannot edit a .toml file")))
+		})
+	})
+
 	Describe("owned array members", func() {
 		const dirs = "/context/includeDirectories"
 		member := func(value string) plan.Intent {

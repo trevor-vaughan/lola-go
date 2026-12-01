@@ -190,6 +190,21 @@ linters:
           deny:
             - pkg: github.com/osteele/liquid
               desc: templates render only through internal/templating
+        # go-toml/v2 is used only for its unstable parser, which locates the tables lola edits in
+        # place; values are decoded with BurntSushi/toml. One file owns it.
+        gotoml:
+          files:
+            - "**"
+            - "!**/internal/fsx/toml.go"
+          deny:
+            - pkg: github.com/pelletier/go-toml/v2
+              desc: TOML tables are edited only by internal/fsx/toml.go
+        gotoml-unstable:
+          files:
+            - "**/internal/fsx/toml.go"
+          deny:
+            - pkg: github.com/pelletier/go-toml/v2$
+              desc: use go-toml/v2/unstable only; BurntSushi/toml decodes and encodes values
     errcheck:
       exclude-functions:
         # Human output: a failed write to stdout/stderr has no better channel to report on.

@@ -46,7 +46,7 @@ Refusals: off a terminal without `-y`: `lola migrate needs confirmation, and the
 terminal to ask on`, hinting `lola migrate -y`. A map it cannot read says what is wrong:
 `--map-root "alice=/home/alice": "alice" is not an absolute path`, `--map-target
 "claude-code=vim": "vim" is not an assistant lola installs for; write claude-code, gemini-cli,
-opencode, cursor, copilot, windsurf, agents`.
+opencode, cursor, copilot, windsurf, codex, agents`.
 
 A run that finishes with records left as they are (the summary's `left`) prints its report as
 usual and exits `5`; a fully migrated run exits `0`, a failed destination `1`, and the refusals

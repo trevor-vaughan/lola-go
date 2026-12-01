@@ -4,7 +4,7 @@ A guide for lola users; back to the [README](../../README.md).
 
 A *target* is an assistant lola installs modules into. Each one is a YAML *spec* that says where the
 assistant reads skills, commands, agents, MCP servers and rules, how lola finds it, and what its
-frontmatter accepts. lola ships specs for `claude-code`, `gemini-cli`, `opencode`, `cursor`, `copilot`, `windsurf` and `agents`. You
+frontmatter accepts. lola ships specs for `claude-code`, `gemini-cli`, `opencode`, `cursor`, `copilot`, `windsurf`, `codex` and `agents`. You
 can add a spec for a tool lola does not know, or write one with a built-in's id to replace it. No
 Go change and no rebuild is needed.
 
@@ -25,7 +25,7 @@ Put one file per target in `$XDG_CONFIG_HOME/lola/targets/` (normally `~/.config
 - If `targets` exists but is not a directory, every command stops and says so.
 
 `lola install --help` lists the targets, built-ins first (`claude-code`, `gemini-cli`, `opencode`,
-`cursor`, `copilot`, `windsurf`, `agents`), then your own by id. `-t <id>` and `targets:` accept your id like any other.
+`cursor`, `copilot`, `windsurf`, `codex`, `agents`), then your own by id. `-t <id>` and `targets:` accept your id like any other.
 
 ## A complete example
 
@@ -166,10 +166,12 @@ be valid only at the scopes the entry is placed at.
 | `mech`            | Places             | Required                   | Optional                                                                             |
 |-------------------|--------------------|----------------------------|--------------------------------------------------------------------------------------|
 | `skill-dir`       | `skill`            | `path`                     | `shared`, `reads_shared_skills`, `name_matches_dir`, `prepend_name`, `hook_settings` |
-| `agentskills-dir` | `skill`            | `path`                     | `shared`                                                                             |
+| `agentskills-dir` | `skill`            | `path`                     | `shared`, `reads_shared_skills`                                                      |
+| `toml-agent`      | `agent`            | `path`, `ext`              | none                                                                                 |
 | `markdown-file`   | `command`, `agent` | `path`, `ext`              | `prepend_name`, `defaults`, `arguments`, `sidecar`, `hook_settings`                  |
 | `toml-command`    | `command`          | `path`, `ext`              | `sidecar`                                                                            |
 | `json-servers`    | `mcp`              | `file`, `pointer`, `shape` | none                                                                                 |
+| `toml-servers`    | `mcp`              | `file`, `pointer`, `shape` | none                                                                                 |
 | `rules-dir`       | `rule`             | `path`                     | `ext`, `frontmatter`, `flat`, `concat`, `register`                                   |
 | `claude-hooks`    | `runtime-hook`     | `file`                     | none                                                                                 |
 
@@ -179,7 +181,7 @@ Parameters:
   with its dot (`.md`, `.toml`).
 - `shared: true`: other tools install into `path` too, so `lola tidy` names what lola does not own
   there as theirs.
-- `reads_shared_skills: true`: the tool also reads the `agents` target's skills directory, so lola
+- `reads_shared_skills: true` (`skill-dir`, `agentskills-dir`): the tool also reads the `agents` target's skills directory, so lola
   does not write a second copy of a skill that target delivers.
 - `name_matches_dir: true`: a skill's `name:` must equal its directory name.
 - `prepend_name: true`: add `name:` from the file name when the frontmatter has none.
@@ -194,12 +196,27 @@ Parameters:
 - `file` (`json-servers`, `claude-hooks`, `register`): a path, or `{first: [a, b]}` for the first
   that exists, else the last. `first:` needs two or more candidates. `claude-hooks` takes a plain
   path only.
-- `pointer` (`json-servers`): a JSON Pointer to the servers object (`/mcpServers`). `shape` is the
-  server object's form: `claude`, `gemini`, `opencode`, `copilot` (Copilot CLI's: `type: local`,
+- `pointer` (`json-servers`, `toml-servers`): a JSON Pointer to the servers object (`/mcpServers`)
+  or, in a TOML file, to the table that holds one table per server (`/mcp_servers`). `shape` is the
+  server object's form; for `json-servers` it is `claude`, `gemini`, `opencode`, `copilot` (Copilot CLI's: `type: local`,
   `command`, `args`, `env`, `cwd`, or `type: http`/`sse`, `url`, `headers`; `tools: ["*"]` on
   each), `cursor` (`{command, args, env}` or `{url, headers}`; `${VAR}` becomes `${env:VAR}`) or
-  `windsurf` (as `cursor`, with `transport: http` or `sse` on a remote server). It may be one of
-  the era's `vars` (`shape: "{mcp_shape}"`), for a tool that reads a different form at each scope.
+  `windsurf` (as `cursor`, with `transport: http` or `sse` on a remote server); for `toml-servers`
+  it is `codex` (stdio: `command`, `args`, `env`, `env_vars`, `cwd`; streamable HTTP: `url`,
+  `http_headers`, `env_http_headers`, `bearer_token_env_var`; an SSE server is skipped). It may be
+  one of the era's `vars` (`shape: "{mcp_shape}"`), for a tool that reads a different form at each
+  scope. A `json-servers` file may not end in `.toml`; every `toml-servers` file must.
+- `toml-agent`: one TOML file per agent, `<path>/<agent><ext>`, holding `name` (the file name),
+  `description`, `developer_instructions` (the agent's body) and each frontmatter key `kinds`
+  keeps. An agent holding a value TOML cannot store is skipped with a finding.
+- `toml-servers`: lola writes each server as its own `[<map>.<name>]` table and edits only those
+  tables: every other byte of the file (comments, blank lines, line endings, a BOM) stays. It
+  refuses, and never rewrites, a file that writes the map or a server inline, reaches into it
+  with dotted keys, makes it an array of tables (`[[...]]`), defines a server twice, or does not
+  parse, because editing such a file would mean rewriting bytes lola did not write. Appending to a
+  file whose last line has no line break adds one.
+  lola owns each `[<map>.<name>]` table it wrote, and an update rewrites that table whole, so
+  comments a user adds inside it are not kept; edits to its values are still caught as hand-edits.
 - `concat` (`rules-dir`): one file name; the module's rules are joined into
   `<path>/<module>/<concat>` instead of one file each. It takes no `ext`, `frontmatter` or `flat`.
 - `ext` (`rules-dir`): the extension of each rule file, `.md` unless set (`.mdc`,
@@ -313,7 +330,7 @@ the built-in:
 
 1. Copy its spec from
    [`internal/targetspec/specs/`](../../internal/targetspec/specs/) (`claude-code.yaml`,
-   `gemini-cli.yaml`, `opencode.yaml`, `cursor.yaml`, `copilot.yaml`, `windsurf.yaml`, `agents.yaml`) to `~/.config/lola/targets/<id>.yaml`.
+   `gemini-cli.yaml`, `opencode.yaml`, `cursor.yaml`, `copilot.yaml`, `windsurf.yaml`, `codex.yaml`, `agents.yaml`) to `~/.config/lola/targets/<id>.yaml`.
 2. Edit the copy.
 
 lola tells you each time:
