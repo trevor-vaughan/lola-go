@@ -72,6 +72,20 @@ tasks:
       - go version -m '{{.TOOLS_DIR}}/govulncheck' | grep -q 'mod[[:space:]]*golang.org/x/vuln[[:space:]]*{{.GOVULNCHECK_VERSION}}'
       - go version -m '{{.TOOLS_DIR}}/deadcode' | grep -q 'mod[[:space:]]*golang.org/x/tools[[:space:]]*{{.DEADCODE_VERSION}}'
 
+  demo-tools:
+    desc: Build the pinned vhs into .tools/bin for task demo
+    # Not in ROOT_DIR: `go install pkg@version` must ignore this module's go.mod.
+    dir: "{{.TOOLS_DIR}}"
+    env:
+      GOBIN: "{{.TOOLS_DIR}}"
+    vars:
+      VHS_VERSION: v0.12.1
+    cmds:
+      - go install github.com/charmbracelet/vhs@{{.VHS_VERSION}}
+    status:
+      - go version '{{.TOOLS_DIR}}/vhs' | grep -qF "$(go env GOVERSION)"
+      - go version -m '{{.TOOLS_DIR}}/vhs' | grep -q 'mod[[:space:]]*github.com/charmbracelet/vhs[[:space:]]*{{.VHS_VERSION}}'
+
   lint:
     desc: Run golangci-lint v2 (includes gofmt and unused) and deadcode (functions no main or test reaches)
     deps: [tools]

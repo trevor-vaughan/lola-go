@@ -6,118 +6,19 @@ assistant's native layout and records exactly what it wrote, so it can render ag
 uninstall cleanly: it removes only what it wrote, and the empty directories that leaves
 inside an assistant's directory. The assistant's root (`.claude/`) and `.lola/` stay.
 
+![A terminal recording. lola scaffolds a module with lola init, installs it for Claude Code and Gemini CLI, lists it, checks its portability across three assistants, and uninstalls it cleanly.](docs/demo/tour.gif)
+
+Scaffold a module, install it for two assistants, list it, check what each assistant would drop or adapt, and uninstall it leaving only `.lola/` behind.
+
+![A terminal recording. A teammate on a fresh clone runs lola sync and sees an untrusted entry with its source, commit, digest and files. They trust all changes in the picker, run lola list, and a second sync reports already in sync.](docs/demo/team.gif)
+
+A teammate's first `lola sync` on a fresh clone: lola shows what the project pins, waits for your trust, then installs it.
+
+<sub>The GIFs are rendered with [VHS](https://github.com/charmbracelet/vhs) from `.taskfiles/demo/` by `task demo`.</sub>
+
 Already using [LobsterTrap/lola](https://github.com/LobsterTrap/lola)? `lola migrate` installs
 what it installed and moves its files to a trash you can restore from with `lola trash`
 ([docs/guides/migrating.md](docs/guides/migrating.md)).
-
-## What works today
-
-- **Assistants:** Claude Code, Gemini CLI, OpenCode, Cursor, GitHub Copilot and Windsurf (now
-  Devin Desktop), Codex, and through the `agents` target the skills of others, at project
-  scope or user scope (`--user`). Cursor gets skills, agents, MCP servers and rules; Copilot
-  skills, prompt files, agents, MCP servers and instructions; Windsurf skills, workflows, MCP
-  servers and rules; Codex skills, prompts (user scope), TOML agents and MCP servers in
-  `.codex/config.toml`, but no rules, as lola never edits `AGENTS.md`. A kind an assistant has no
-  place for is reported, not written.
-- **Modules:** in lola's native layout (with an optional `lola.yml`), Claude Code plugins and
-  Agent Plugins packages, from a local folder, a git repository (`--ref` for a branch, tag or
-  commit), or a zip or tar archive, local or downloaded.
-- **Portability report:** `lola check ./my-module` shows what each assistant would drop,
-  adapt or skip, without writing anything; `install` counts them in one line per module
-  (`-v` prints them), and `--strict` makes them errors.
-- **Safety:** lola only overwrites or deletes files it wrote and nobody has changed, unless
-  you pass `--force`; an existing file identical to what lola would write is adopted, not
-  rewritten. JSON files keep their comments; a file lola cannot parse is never rewritten.
-  lola never edits your `CLAUDE.md`, `GEMINI.md` or `AGENTS.md`, and a module's install hooks
-  run, and its Claude Code runtime hooks are installed, only with your consent.
-
-```mermaid
-%%{init: {'theme': 'base', 'themeVariables': {
-  'primaryColor': '#2f6dab',
-  'primaryTextColor': '#1e1e1e',
-  'primaryBorderColor': '#7c8ba1',
-  'lineColor': '#7c8ba1',
-  'edgeLabelBackground': '#eef2f8',
-  'tertiaryColor': 'transparent',
-  'tertiaryTextColor': '#7c8ba1',
-  'tertiaryBorderColor': '#7c8ba1',
-  'clusterBkg': 'transparent',
-  'clusterBorder': '#7c8ba1',
-  'titleColor': '#7c8ba1',
-  'noteBkgColor': '#eef2f8',
-  'noteTextColor': '#1e1e1e',
-  'fontFamily': 'system-ui, sans-serif'
-}, 'themeCSS': '.node .nodeLabel{color:#ffffff!important;fill:#ffffff!important;}'}}%%
-flowchart TD
-  file["A file lola would write"] --> exists{"Does it exist?"}
-  exists -->|no| write["Write it"]
-  exists -->|yes| same{"Identical to what lola would write?"}
-  same -->|yes| adopt["Adopt it, not rewritten"]
-  same -->|no| owned{"Did lola write it, unedited since?"}
-  owned -->|yes| write
-  owned -->|no| force{"--force?"}
-  force -->|yes| write
-  force -->|no| conflict["Conflict: change nothing"]
-  classDef sysA fill:#2f6dab,color:#ffffff,stroke:#7c8ba1
-  classDef sysB fill:#1d7848,color:#ffffff,stroke:#7c8ba1
-  classDef sysC fill:#7457b8,color:#ffffff,stroke:#7c8ba1
-  class exists,same,owned,force sysA
-  class write,adopt sysB
-  class conflict sysC
-```
-
-- **Cleanup:** `lola tidy` moves what lola does not manage out of the assistants' directories
-  and MCP server lists into a trash you can restore from with `lola trash`. It never moves an
-  instruction file; what git tracks or your [keep-list](docs/guides/tidying.md#tidying) (the names
-  you protect with `lola tidy --keep`) names moves only if you say so.
-- **Sync and trust:** commit `.lola/project.yml`, and a teammate's `lola sync` installs every
-  module at the version `project.yml` pins for it (its commit and content digest). A fresh clone,
-  a changed pin or a removal is shown and waits until you trust it; `-y` never trusts it for you
-  ([Sync, pins and trust](docs/guides/sync-and-trust.md#sync-pins-and-trust)).
-
-```mermaid
-%%{init: {'theme': 'base', 'themeVariables': {
-  'primaryColor': '#2f6dab',
-  'primaryTextColor': '#1e1e1e',
-  'primaryBorderColor': '#7c8ba1',
-  'lineColor': '#7c8ba1',
-  'edgeLabelBackground': '#eef2f8',
-  'tertiaryColor': 'transparent',
-  'tertiaryTextColor': '#7c8ba1',
-  'tertiaryBorderColor': '#7c8ba1',
-  'clusterBkg': 'transparent',
-  'clusterBorder': '#7c8ba1',
-  'titleColor': '#7c8ba1',
-  'noteBkgColor': '#eef2f8',
-  'noteTextColor': '#1e1e1e',
-  'fontFamily': 'system-ui, sans-serif'
-}, 'themeCSS': '.node .nodeLabel{color:#ffffff!important;fill:#ffffff!important;}'}}%%
-stateDiagram-v2
-  [*] --> Untrusted : fresh clone or moved project
-  Untrusted --> Trusted : you accept it, or --trust=entries
-  Untrusted --> Untrusted : declined, not installed, asked again next sync
-  Trusted --> Changed : a pull changes or removes it, or sync would write a pin
-  Changed --> Trusted : you accept the change, or --trust=entries
-  Changed --> Changed : declined, left as installed, asked again next sync
-```
-
-- **Profiles:** each scope has a base that is always loaded (`default` at user scope, the
-  project's `project.yml`) and at most one profile switched on over it; a bundle combines profiles. Every
-  command that reads a scope names it first (`user scope: profile go-review over default`), and
-  every write names the file it changed ([Profiles](docs/guides/profiles.md#profiles)).
-- **Marketplaces:** `lola market add <source> [<name>]` registers a Claude Code `marketplace.json` or a catalog
-  in lola's YAML format (the source goes first, then the name). `lola market` lists your marketplaces (on a terminal, in a picker that also offers the known ones and, on `u` or `U`, checks them for updates and offers to apply them), `lola market acme` lists one's entries,
-  and `lola market acme formatter` shows an entry, as `lola info @acme/formatter` does;
-  `lola install @acme/formatter` installs it and records its real source, so a teammate needs
-  no marketplace ([Marketplaces](docs/guides/marketplaces.md#marketplaces)). `lola market known`
-  lists the marketplaces this lola ships, each pinned to a commit, and `lola market enable <id>`
-  registers one on request ([Known marketplaces](docs/guides/marketplaces.md#known-marketplaces)).
-- **Templating:** a module's `.md.liquid` files render per assistant, with partials, attribute
-  files and vars a manifest entry can override ([Templates](docs/guides/templating.md#templates)).
-- **Search:** `lola search` finds modules in your cache and in every marketplace catalog you
-  have fetched ([`lola search`](docs/reference/search.md#lola-search)).
-- **Migration:** `lola migrate` installs what LobsterTrap/lola installed and moves its files to
-  a trash you can restore from ([Migrating](docs/guides/migrating.md)).
 
 ## Install
 
@@ -296,6 +197,20 @@ yet, so off a terminal the first sync shows what it would install and refuses wi
 
 A teammate's sync refuses a local source outside the project, such as `../my-module` above:
 share a module through a git repository or an `https://` archive.
+
+## What works today
+
+- **Assistants:** Claude Code, Gemini CLI, OpenCode, Cursor, GitHub Copilot, Windsurf (Devin Desktop) and Codex, plus the `agents` target for the skills of others, at project or user scope; a kind an assistant has no place for is reported, not written ([Scopes and targets](docs/usage.md#scopes-and-targets)).
+- **Modules:** lola's native layout, Claude Code plugins and Agent Plugins packages, from a folder, a git repository (`--ref`) or a zip or tar archive ([Sources](docs/guides/sources-and-the-cache.md), [Authoring modules](docs/guides/authoring-modules.md)).
+- **Portability report:** `lola check ./my-module` shows what each assistant would drop, adapt or skip, writing nothing ([Findings](docs/usage.md#findings)).
+- **Safety:** lola overwrites or deletes only files it wrote and nobody has changed, unless you pass `--force`; it never edits your `CLAUDE.md`, `GEMINI.md` or `AGENTS.md`, runs a module's install hooks, and installs its Claude Code runtime hooks, only with your consent ([Safety rules](docs/usage.md#safety-rules)).
+- **Cleanup:** `lola tidy` moves what lola does not manage into a trash you can restore from with `lola trash` ([Tidying](docs/guides/tidying.md#tidying)).
+- **Sync and trust:** a teammate's `lola sync` installs the versions `.lola/project.yml` pins, and waits for your trust on a fresh clone, a changed pin or a removal; `-y` never trusts for you ([Sync, pins and trust](docs/guides/sync-and-trust.md#sync-pins-and-trust)).
+- **Profiles:** an always-loaded base per scope, at most one profile over it, and bundles that combine profiles ([Profiles](docs/guides/profiles.md#profiles)).
+- **Marketplaces:** register Claude Code or lola-format catalogs and install their entries, or enable one of the known marketplaces this lola ships, each pinned to a commit ([Marketplaces](docs/guides/marketplaces.md#marketplaces), [Known marketplaces](docs/guides/marketplaces.md#known-marketplaces)).
+- **Templating:** a module's `.md.liquid` files render per assistant ([Templates](docs/guides/templating.md#templates)).
+- **Search:** `lola search` finds modules in your cache and in the marketplace catalogs you have fetched ([`lola search`](docs/reference/search.md#lola-search)).
+- **Migration:** `lola migrate` installs what LobsterTrap/lola installed and moves its files to a trash you can restore from ([Migrating](docs/guides/migrating.md)).
 
 ## Shell completion
 

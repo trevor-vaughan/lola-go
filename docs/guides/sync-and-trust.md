@@ -213,6 +213,34 @@ flowchart TD
       see the notice and the trust diff.
   - `lola cache rm <name>` removes every source's copy of the module.
 
+**Trust states.** An entry of `project.yml` is in one of three states while sync runs:
+
+```mermaid
+%%{init: {'theme': 'base', 'themeVariables': {
+  'primaryColor': '#2f6dab',
+  'primaryTextColor': '#1e1e1e',
+  'primaryBorderColor': '#7c8ba1',
+  'lineColor': '#7c8ba1',
+  'edgeLabelBackground': '#eef2f8',
+  'tertiaryColor': 'transparent',
+  'tertiaryTextColor': '#7c8ba1',
+  'tertiaryBorderColor': '#7c8ba1',
+  'clusterBkg': 'transparent',
+  'clusterBorder': '#7c8ba1',
+  'titleColor': '#7c8ba1',
+  'noteBkgColor': '#eef2f8',
+  'noteTextColor': '#1e1e1e',
+  'fontFamily': 'system-ui, sans-serif'
+}, 'themeCSS': '.node .nodeLabel{color:#ffffff!important;fill:#ffffff!important;}'}}%%
+stateDiagram-v2
+  [*] --> Untrusted : fresh clone or moved project
+  Untrusted --> Trusted : you accept it, or --trust=entries
+  Untrusted --> Untrusted : declined, not installed, asked again next sync
+  Trusted --> Changed : a pull changes or removes it, or sync would write a pin
+  Changed --> Trusted : you accept the change, or --trust=entries
+  Changed --> Changed : declined, left as installed, asked again next sync
+```
+
 **The trust diff.** At project scope, sync compares `project.yml`, with the pins it would write,
 to what you last trusted (`$XDG_STATE_HOME/lola/trust.json`): what lola wrote there, or what you
 accepted in an earlier sync. Any difference is shown before anything is cached or installed, with

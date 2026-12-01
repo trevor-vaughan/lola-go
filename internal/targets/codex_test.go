@@ -44,7 +44,7 @@ var _ = Describe("codex", func() {
 		Expect(p).NotTo(HaveKey(".codex/prompts/ship.md"))
 		Expect(codes(fs)).To(Equal([]string{"skip kind-unsupported ship", "skip kind-unsupported style", "skip kind-unsupported inline"}))
 		Expect(fs[0].Text).To(Equal("codex has no place for commands at project scope"))
-		Expect(fs[1].Text).To(Equal("codex has no place for rules: Codex reads rules from AGENTS.md, which lola never edits"))
+		Expect(fs[1].Text).To(Equal("codex has no place for rules"))
 	})
 
 	It("writes prompts too at user scope, numbering Claude's placeholders from 1", func() {

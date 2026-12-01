@@ -4,7 +4,6 @@
 # Formats: learn.chatgpt.com/docs/extend/mcp, /docs/agent-configuration/subagents,
 # /docs/custom-prompts, /docs/build-skills (checked 2026-12-01).
 id: codex
-kind_unsupported_note: Codex reads rules from AGENTS.md, which lola never edits
 probe:
   # `codex --version` prints "codex-cli 0.164.0".
   - exec:

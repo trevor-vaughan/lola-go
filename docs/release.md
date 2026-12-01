@@ -57,6 +57,8 @@ mean to tag, with a clean work tree.
      in the quickstart's steps after the `PATH` step are the commands of `Q1` in
      `e2e/install/install.venom.yml`, and the commands in its teammate
      steps are those of `T1` and `T4` in `e2e/team/team.venom.yml`.
+   - the GIFs in `docs/demo/` still show current output; re-render with `task demo` when a command
+     or its output changed.
 
 7. **The known marketplaces.** `task release:known` exits 0 (needs network and `jq`): every entry
    of `internal/market/known.yaml` is still a reachable git repository and its pinned commit

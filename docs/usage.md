@@ -667,6 +667,43 @@ binary. Each step below was run against a throwaway `HOME`.
 
 ## Safety rules
 
+The flowchart shows how lola decides, for each file it would write, whether to write it.
+
+```mermaid
+%%{init: {'theme': 'base', 'themeVariables': {
+  'primaryColor': '#2f6dab',
+  'primaryTextColor': '#1e1e1e',
+  'primaryBorderColor': '#7c8ba1',
+  'lineColor': '#7c8ba1',
+  'edgeLabelBackground': '#eef2f8',
+  'tertiaryColor': 'transparent',
+  'tertiaryTextColor': '#7c8ba1',
+  'tertiaryBorderColor': '#7c8ba1',
+  'clusterBkg': 'transparent',
+  'clusterBorder': '#7c8ba1',
+  'titleColor': '#7c8ba1',
+  'noteBkgColor': '#eef2f8',
+  'noteTextColor': '#1e1e1e',
+  'fontFamily': 'system-ui, sans-serif'
+}, 'themeCSS': '.node .nodeLabel{color:#ffffff!important;fill:#ffffff!important;}'}}%%
+flowchart TD
+  file["A file lola would write"] --> exists{"Does it exist?"}
+  exists -->|no| write["Write it"]
+  exists -->|yes| same{"Identical to what lola would write?"}
+  same -->|yes| adopt["Adopt it, not rewritten"]
+  same -->|no| owned{"Did lola write it, unedited since?"}
+  owned -->|yes| write
+  owned -->|no| force{"--force?"}
+  force -->|yes| write
+  force -->|no| conflict["Conflict: change nothing"]
+  classDef sysA fill:#2f6dab,color:#ffffff,stroke:#7c8ba1
+  classDef sysB fill:#1d7848,color:#ffffff,stroke:#7c8ba1
+  classDef sysC fill:#7457b8,color:#ffffff,stroke:#7c8ba1
+  class exists,same,owned,force sysA
+  class write,adopt sysB
+  class conflict sysC
+```
+
 - lola writes a file only if it is new, already identical, or one lola wrote and nobody edited.
   Anything else is a **conflict**: lola lists every conflict and changes nothing.
   - The refusal lists each conflicting file, by assistant and path, one per line, and why.

@@ -11,7 +11,8 @@ Guidance for coding agents working on lola (Go).
   network); it is not part of `check`, and the release checklist requires it.
   `task release:notes`, `task release:bump [-- X.Y.Z]` and `task release:dist` (the tagged
   release into `dist/`; pushing the tag publishes it through `.github/workflows/release.yml`) are
-  the release steps (`docs/release.md`).
+  the release steps (`docs/release.md`). `task demo` renders the README GIFs (needs ttyd, ffmpeg and
+  the DejaVu Sans Mono font; not part of `check`).
 
 ## Commits
 
