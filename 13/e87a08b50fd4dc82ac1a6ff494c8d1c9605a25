@@ -1,0 +1,34 @@
+internal/cli/watch_test.go
+  s_ab224f3f952910::t_02814de9b076fd 196-199,203-363
+  s_ab224f3f952910::t_acac2deebf2a46 200-202
+  s_ab224f3f952910::t_ce71316816e799 1-195,364
+internal/cli/flow.go
+  s_ab224f3f952910::t_b2a0628fc1441a 144-146,225,227,230,286-289,295-301,806,909
+  s_ab224f3f952910::t_ffa5027f7be32d 37,226,228-229
+internal/cli/watch.go
+  s_ab224f3f952910::t_8c75094467b825 1-3,5-6,9-52,168
+  s_ab224f3f952910::t_b2a0628fc1441a 4,7-8,53-167
+docs/architecture/tui-flows.md
+  s_ab224f3f952910::t_8ab24da64ebcb8 103,161,205-211,233-234,320-329,339
+internal/cli/cmd_core.go
+  s_ab224f3f952910::t_ffa5027f7be32d 205
+internal/cli/root.go
+  s_ab224f3f952910::t_ffa5027f7be32d 107,143-146
+  s_ab224f3f952910::t_f3342442b68867 147-148
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "13e87a08b50fd4dc82ac1a6ff494c8d1c9605a25",
+  "prompts": {},
+  "sessions": {
+    "s_ab224f3f952910": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "639bef0e-fbce-4204-89ce-73756f8ac0b5",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "LLM (riotbox) <llm@riotbox>"
+    }
+  }
+}
