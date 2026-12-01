@@ -1,0 +1,30 @@
+internal/fsx/toml_test.go
+  s_ab224f3f952910::t_9f8bc351d3589f 43
+  s_ab224f3f952910::t_35615fbce84180 1-42,44-92
+internal/fsx/toml.go
+  s_ab224f3f952910::t_f00cd7c1d905f7 1-146,149-180,182-201,203-214,216-269
+  s_ab224f3f952910::t_744398b093de23 215
+  s_ab224f3f952910::t_5e6eb83ab4045f 147-148,181,202
+go.mod
+  s_ab224f3f952910::t_f00cd7c1d905f7 18
+.golangci.yml
+  s_ab224f3f952910::t_4c4c3642605206 193-207
+go.sum
+  s_ab224f3f952910::t_0828356ff6963b 98-99
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "1262add1f55a82abba887c1182af0fe38c136300",
+  "prompts": {},
+  "sessions": {
+    "s_ab224f3f952910": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "639bef0e-fbce-4204-89ce-73756f8ac0b5",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "LLM (riotbox) <llm@riotbox>"
+    }
+  }
+}
