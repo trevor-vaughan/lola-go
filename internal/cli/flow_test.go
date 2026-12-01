@@ -2661,6 +2661,9 @@ var _ = Describe("the version question", func() {
 			"  hint: for claude-code: lola install m --project -t claude-code\n"+
 			"  hint: for gemini-cli: lola install m --project -t claude-code,gemini-cli\n"+
 			"  hint: for opencode: lola install m --project -t claude-code,opencode\n"+
+			"  hint: for cursor: lola install m --project -t claude-code,cursor\n"+
+			"  hint: for copilot: lola install m --project -t claude-code,copilot\n"+
+			"  hint: for windsurf: lola install m --project -t claude-code,windsurf\n"+
 			"  hint: for agents: lola install m --project -t claude-code,agents\n"),
 		Entry("two versions", "opencode@1.0,opencode@2.0", "-t opencode@2.0: -t gives opencode version 1.0 too; give one version\n"+
 			"  hint: for opencode >=2.0: lola install m --project -t opencode@2.0\n"+

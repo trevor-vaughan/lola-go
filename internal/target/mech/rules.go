@@ -1,6 +1,8 @@
 package mech
 
 import (
+	"cmp"
+	"fmt"
 	"path/filepath"
 	"regexp"
 	"strings"
@@ -28,12 +30,15 @@ func positional(id string) target.ContentRule {
 		Hint: "write $ARGUMENTS in place of $N, $ARGUMENTS[N] and declared names; " + id + " fills it with the whole argument string"}
 }
 
-// rulesDir renders m's rules under env.Entry.Path/<module>. With Concat set, the admitted
-// bodies join, in name order and verbatim, into one file of that name; without it, each
-// admitted rule is its own <name>.md file, as written. With Register set and anything written,
-// the directory (or its glob) is added to the JSON list the target reads rule directories from.
+// rulesDir renders m's rules under env.Entry.Path. With Concat set, the admitted bodies join, in
+// name order and verbatim, into <path>/<module>/<concat>. Without it, each admitted rule is its
+// own file with env.Entry.Ext (default .md): <path>/<module>/<rule><ext>, or with Flat
+// <path>/<module>-<rule><ext>, its body verbatim under env.Entry.Frontmatter. With Register set
+// and anything written, the module's directory (or its glob) is added to the JSON list the target
+// reads rule directories from.
 func rulesDir(env Env, m *module.Module) ([]plan.Intent, []target.Finding, error) {
 	dir := env.Entry.Path + "/" + m.Name
+	ext := cmp.Or(env.Entry.Ext, ".md")
 	var finds []target.Finding
 	var bodies []string
 	var each []plan.Intent
@@ -48,8 +53,16 @@ func rulesDir(env Env, m *module.Module) ([]plan.Intent, []target.Finding, error
 		if env.Entry.Concat != "" {
 			bodies = append(bodies, strings.TrimRight(r.Body, "\n")+"\n")
 		} else {
-			each = append(each, plan.Intent{Target: env.ID, Kind: "rule", Name: r.Name, Op: plan.OpWriteFile, Path: dir + "/" + r.Name + ".md",
-				Data: []byte(module.Doc{Body: r.Body}.Render()), Mode: 0o644})
+			file := dir + "/" + r.Name + ext
+			if env.Entry.Flat {
+				file = env.Entry.Path + "/" + m.Name + "-" + r.Name + ext
+			}
+			doc, err := module.Doc{Body: r.Body}.With(env.Entry.Frontmatter)
+			if err != nil {
+				return nil, nil, fmt.Errorf("%s: rule %s: %w", env.ID, r.Name, err)
+			}
+			each = append(each, plan.Intent{Target: env.ID, Kind: "rule", Name: r.Name, Op: plan.OpWriteFile, Path: file,
+				Data: []byte(doc.Render()), Mode: 0o644})
 		}
 	}
 	out := each
@@ -67,7 +80,7 @@ func rulesDir(env Env, m *module.Module) ([]plan.Intent, []target.Finding, error
 		}
 		member := dir
 		if reg.Member == "glob" {
-			member = dir + "/*.md"
+			member = dir + "/*" + ext
 		}
 		if env.Ctx.Scope == target.User {
 			member = filepath.Join(env.Ctx.Root, member)

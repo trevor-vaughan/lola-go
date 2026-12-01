@@ -34,12 +34,21 @@ func servers(env Env, m *module.Module) ([]plan.Intent, []target.Finding, error)
 			var sf []target.Finding
 			v, sf = claudeMCP(env.ID, s, env.Ctx)
 			finds = append(finds, sf...)
+		case "copilot":
+			v = copilotServer(s, env.Ctx)
 		case "gemini":
 			v = geminiServer(s, env.Ctx)
 		case "opencode":
 			var sf []target.Finding
 			v, sf = opencodeServer(env.ID, s, env.Ctx)
 			finds = append(finds, sf...)
+		case "cursor", "windsurf":
+			var sf []target.Finding
+			v, sf = envServer(env.ID, s, env.Ctx)
+			finds = append(finds, sf...)
+			if env.Entry.Shape == "windsurf" && s.Transport != module.TransportStdio {
+				v["transport"] = s.Transport
+			}
 		default:
 			return nil, nil, fmt.Errorf("%s: no server shape %s", env.ID, env.Entry.Shape)
 		}
@@ -85,58 +94,127 @@ func geminiServer(s module.MCPServer, ctx target.PlanContext) map[string]any {
 	return v
 }
 
+// copilotServer renders one server as Copilot CLI's ~/.copilot/mcp-config.json requires it: local
+// {type:"local",command,args,env,cwd,tools}; remote {type:"http"|"sse",url,headers,tools}. args
+// and tools are required, so a server without args gets [] and tools is ["*"], every tool, as
+// in Claude's shape. Copilot CLI expands ${VAR} and ${VAR:-default} itself.
+func copilotServer(s module.MCPServer, ctx target.PlanContext) map[string]any {
+	v := map[string]any{"tools": []string{"*"}}
+	if s.Transport == module.TransportStdio {
+		v["type"], v["command"], v["args"] = "local", target.Expand(s.Command, ctx), target.ExpandAll(s.Args, ctx)
+		if len(s.Env) > 0 {
+			v["env"] = target.ExpandMap(s.Env, ctx)
+		}
+		if s.Cwd != "" {
+			v["cwd"] = target.Expand(s.Cwd, ctx)
+		}
+		return v
+	}
+	v["type"], v["url"] = s.Transport, target.Expand(s.URL, ctx)
+	if len(s.Headers) > 0 {
+		v["headers"] = target.ExpandMap(s.Headers, ctx)
+	}
+	return v
+}
+
 // envRef is a ${VAR} or ${VAR:-default} environment reference.
 var envRef = regexp.MustCompile(`\$\{([A-Za-z_][A-Za-z0-9_]*)(:-[^}]*)?\}`)
+
+// envRewriter expands a server's values and rewrites each ${VAR} or ${VAR:-default} in them with
+// to, gathering findings on the server: an info one for each reference rewritten, and a warning for
+// each default dropped, as none of the targets using it has defaults.
+type envRewriter struct {
+	id, server string
+	ctx        target.PlanContext
+	to         func(name string) string
+	finds      []target.Finding
+}
+
+func (r *envRewriter) value(v string) string {
+	return envRef.ReplaceAllStringFunc(target.Expand(v, r.ctx), func(ref string) string {
+		sub := envRef.FindStringSubmatch(ref)
+		to := r.to(sub[1])
+		f := target.Finding{Target: r.id, Kind: "mcp", Artifact: r.server, Class: target.ClassDetail}
+		if sub[2] == "" {
+			f.Severity, f.Code, f.Text = target.SeverityInfo, r.id+"/env-reference", ref+" becomes "+to
+		} else {
+			f.Severity, f.Code = target.SeverityWarn, r.id+"/env-default-dropped"
+			f.Text = fmt.Sprintf("%s has no defaults for environment references; the default of ${%s} is dropped, leaving %s", r.id, sub[1], to)
+			f.Hint = "set " + sub[1] + " in the environment " + r.id + " runs in"
+		}
+		r.finds = append(r.finds, f)
+		return to
+	})
+}
+
+func (r *envRewriter) values(in []string) []string {
+	out := make([]string, len(in))
+	for i, v := range in {
+		out[i] = r.value(v)
+	}
+	return out
+}
+
+// valueMap rewrites in's values in key order, so the findings come in a stable order.
+func (r *envRewriter) valueMap(in map[string]string) map[string]string {
+	out := make(map[string]string, len(in))
+	for _, k := range slices.Sorted(maps.Keys(in)) {
+		out[k] = r.value(in[k])
+	}
+	return out
+}
+
+// cwdDropped is the finding that target id, which has no working-directory setting, drops s's cwd.
+func cwdDropped(id string, s module.MCPServer) target.Finding {
+	return target.Finding{Severity: target.SeverityWarn, Target: id, Kind: "mcp", Artifact: s.Name, Class: target.ClassDetail,
+		Code: "mcp-cwd-dropped", Text: fmt.Sprintf("%s has no working-directory setting; cwd %q dropped", id, s.Cwd)}
+}
 
 // opencodeServer renders one server in opencode.json's shape: local
 // {type:"local",command:[cmd,…args],environment}; remote {type:"remote",url,headers}.
 // ${VAR} becomes {env:VAR}; ${VAR:-default} loses its default.
 func opencodeServer(id string, s module.MCPServer, ctx target.PlanContext) (map[string]any, []target.Finding) {
-	var finds []target.Finding
-	at := target.Finding{Target: id, Kind: "mcp", Artifact: s.Name, Class: target.ClassDetail}
-	env := func(v string) string {
-		return envRef.ReplaceAllStringFunc(target.Expand(v, ctx), func(ref string) string {
-			sub := envRef.FindStringSubmatch(ref)
-			to := "{env:" + sub[1] + "}"
-			f := at
-			if sub[2] == "" {
-				f.Severity, f.Code, f.Text = target.SeverityInfo, id+"/env-reference", ref+" becomes "+to
-			} else {
-				f.Severity, f.Code = target.SeverityWarn, id+"/env-default-dropped"
-				f.Text = fmt.Sprintf("%s has no defaults for environment references; %s becomes %s, dropping %q", id, ref, to, sub[2][2:])
-				f.Hint = "set " + sub[1] + " in the environment " + id + " runs in"
-			}
-			finds = append(finds, f)
-			return to
-		})
-	}
-	envMap := func(in map[string]string) map[string]string {
-		out := make(map[string]string, len(in))
-		for _, k := range slices.Sorted(maps.Keys(in)) {
-			out[k] = env(in[k])
-		}
-		return out
-	}
+	r := &envRewriter{id: id, server: s.Name, ctx: ctx, to: func(name string) string { return "{env:" + name + "}" }}
 	v := map[string]any{}
 	if s.Transport == module.TransportStdio {
-		command := []string{env(s.Command)}
-		for _, a := range s.Args {
-			command = append(command, env(a))
-		}
-		v["type"], v["command"] = "local", command
+		v["type"], v["command"] = "local", append([]string{r.value(s.Command)}, r.values(s.Args)...)
 		if len(s.Env) > 0 {
-			v["environment"] = envMap(s.Env)
+			v["environment"] = r.valueMap(s.Env)
 		}
 		if s.Cwd != "" {
-			f := at
-			f.Severity, f.Code, f.Text = target.SeverityWarn, "mcp-cwd-dropped", fmt.Sprintf("%s has no working-directory setting; cwd %q dropped", id, s.Cwd)
-			finds = append(finds, f)
+			r.finds = append(r.finds, cwdDropped(id, s))
 		}
-		return v, finds
+		return v, r.finds
 	}
-	v["type"], v["url"] = "remote", env(s.URL)
+	v["type"], v["url"] = "remote", r.value(s.URL)
 	if len(s.Headers) > 0 {
-		v["headers"] = envMap(s.Headers)
+		v["headers"] = r.valueMap(s.Headers)
 	}
-	return v, finds
+	return v, r.finds
+}
+
+// envServer renders one server as Cursor's mcp.json and Devin's mcp_config.json read it: stdio
+// {command,args,env}; remote {url,headers}. ${VAR} becomes ${env:VAR}, the only environment
+// reference either reads, and ${VAR:-default} loses its default; neither has a cwd.
+func envServer(id string, s module.MCPServer, ctx target.PlanContext) (map[string]any, []target.Finding) {
+	r := &envRewriter{id: id, server: s.Name, ctx: ctx, to: func(name string) string { return "${env:" + name + "}" }}
+	v := map[string]any{}
+	if s.Transport == module.TransportStdio {
+		v["command"] = r.value(s.Command)
+		if len(s.Args) > 0 {
+			v["args"] = r.values(s.Args)
+		}
+		if len(s.Env) > 0 {
+			v["env"] = r.valueMap(s.Env)
+		}
+		if s.Cwd != "" {
+			r.finds = append(r.finds, cwdDropped(id, s))
+		}
+		return v, r.finds
+	}
+	v["url"] = r.value(s.URL)
+	if len(s.Headers) > 0 {
+		v["headers"] = r.valueMap(s.Headers)
+	}
+	return v, r.finds
 }

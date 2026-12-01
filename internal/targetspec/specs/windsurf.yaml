@@ -1,0 +1,73 @@
+# Windsurf, now Devin Desktop: the .devin/ layout it reads (it also imports the legacy .windsurf/
+# directories). Verified 2026-12-01:
+#   rules      https://docs.devin.ai/desktop/cascade/memories
+#   workflows  https://docs.devin.ai/desktop/cascade/workflows
+#   skills     https://docs.devin.ai/desktop/cascade/skills
+#   mcp        https://docs.devin.ai/desktop/cascade/mcp
+#              https://docs.devin.ai/cli/extensibility/mcp/configuration
+#   binaries   https://docs.devin.ai/desktop/devin-desktop-faq
+# Subagents are defined only through the app or plugins, and lola writes no runtime hooks here.
+# Global workflows live only under the legacy ~/.codeium/windsurf, so workflows are project-only.
+id: windsurf
+roots: { project: "{project}", user: "{home}" }
+detect:
+  # The Devin Desktop launcher and its legacy name. (devin is the separate Devin CLI.)
+  binaries: [devin-desktop, windsurf]
+  project: { any: [.devin/, .windsurf/] }
+  user: { any: [.devin/, .config/devin/, .codeium/windsurf/] }
+eras:
+  - since: "0"
+    vars:
+      config: { project: .devin, user: .config/devin }
+    layout:
+      skill:
+        {
+          mech: skill-dir,
+          path: "{config}/skills",
+          reads_shared_skills: true,
+          prepend_name: true,
+        }
+      command:
+        {
+          mech: markdown-file,
+          path: .devin/workflows,
+          ext: .md,
+          arguments: as-text,
+          sidecar: drop,
+          scopes: [project],
+        }
+      mcp:
+        {
+          mech: json-servers,
+          file: "{config}/mcp_config.json",
+          pointer: /mcpServers,
+          shape: windsurf,
+        }
+      # Devin reads only the top level of .devin/rules (and ~/.devin/rules), so rules are flat.
+      rule:
+        {
+          mech: rules-dir,
+          path: .devin/rules,
+          frontmatter: { trigger: always_on },
+          flat: true,
+        }
+    kinds:
+      skill:
+        unknown_keys: keep
+        required: [description]
+        keys:
+          description: { accepts: { shape: string } }
+          hooks:
+            {
+              unsupported: "windsurf runs no hooks from a skill's frontmatter",
+              case_insensitive: true,
+            }
+          mcpServers:
+            {
+              unsupported: "windsurf starts no MCP servers from a skill's frontmatter",
+              case_insensitive: true,
+            }
+      command:
+        keys:
+          description: { accepts: { shape: string } }
+    shared: [skill-rules]

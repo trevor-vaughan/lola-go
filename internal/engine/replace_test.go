@@ -184,19 +184,19 @@ var _ = Describe("per-module targets and the pre-write callback", func() {
 	})
 
 	It("refuses a request target it does not know", func() {
-		_, err := e.InstallAll(ctx, spec([]string{"claude-code"}, engine.InstallRequest{Arg: src, Targets: []string{"cursor"}}))
-		Expect(err).To(MatchError(`unknown target "cursor"`))
+		_, err := e.InstallAll(ctx, spec([]string{"claude-code"}, engine.InstallRequest{Arg: src, Targets: []string{"notarget"}}))
+		Expect(err).To(MatchError(`unknown target "notarget"`))
 	})
 
 	It("writes nothing when it refuses a request target it does not know", func() {
-		_, err := e.InstallAll(ctx, spec([]string{"claude-code"}, engine.InstallRequest{Arg: src, Targets: []string{"cursor"}}))
+		_, err := e.InstallAll(ctx, spec([]string{"claude-code"}, engine.InstallRequest{Arg: src, Targets: []string{"notarget"}}))
 		Expect(err).To(HaveOccurred())
 		Expect(os.ReadDir(proj)).To(BeEmpty())
 	})
 
 	It("adds nothing to a .lola/ that already existed when it refuses a request target it does not know", func() {
 		writeTree(proj, map[string]string{".lola/modules/x/a.md": "the Python lola's module copy\n"})
-		_, err := e.InstallAll(ctx, spec([]string{"claude-code"}, engine.InstallRequest{Arg: src, Targets: []string{"cursor"}}))
+		_, err := e.InstallAll(ctx, spec([]string{"claude-code"}, engine.InstallRequest{Arg: src, Targets: []string{"notarget"}}))
 		Expect(err).To(HaveOccurred())
 		Expect(os.ReadDir(proj)).To(HaveLen(1))
 		Expect(os.ReadDir(filepath.Join(proj, ".lola"))).To(ConsistOf(HaveField("Name()", "modules")))

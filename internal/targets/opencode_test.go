@@ -322,7 +322,7 @@ var _ = Describe("opencode", func() {
 		Expect(fs).To(Equal([]target.Finding{
 			{Severity: target.SeverityInfo, Target: "opencode", Kind: "mcp", Artifact: "gh", Code: "opencode/env-reference", Text: "${GH_TOKEN} becomes {env:GH_TOKEN}", Class: target.ClassDetail},
 			{Severity: target.SeverityWarn, Target: "opencode", Kind: "mcp", Artifact: "gh", Code: "opencode/env-default-dropped",
-				Text: `opencode has no defaults for environment references; ${LOG_LEVEL:-info} becomes {env:LOG_LEVEL}, dropping "info"`,
+				Text: `opencode has no defaults for environment references; the default of ${LOG_LEVEL} is dropped, leaving {env:LOG_LEVEL}`,
 				Hint: "set LOG_LEVEL in the environment opencode runs in", Class: target.ClassDetail},
 			{Severity: target.SeverityWarn, Target: "opencode", Kind: "mcp", Artifact: "gh", Code: "mcp-cwd-dropped", Text: `opencode has no working-directory setting; cwd "/tmp" dropped`, Class: target.ClassDetail},
 			{Severity: target.SeverityInfo, Target: "opencode", Kind: "mcp", Artifact: "web", Code: "opencode/env-reference", Text: "${API_KEY} becomes {env:API_KEY}", Class: target.ClassDetail},

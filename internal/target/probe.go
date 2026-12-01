@@ -11,6 +11,8 @@ import (
 // part in a command, trying Methods in order until one yields a version.
 type Probe struct {
 	Methods []ProbeMethod
+	// Detect are binaries looked up on PATH only, to see the assistant installed; never run.
+	Detect []string
 	// Readers is, for a target with no binary, what reads the files it writes, as -t completion
 	// describes the target where it is not set up.
 	Readers string
@@ -26,13 +28,13 @@ type ProbeMethod struct {
 	Match    *regexp.Regexp             // first submatch is the version; nil for a file read by Pointer
 }
 
-// Binaries are the binaries of p's exec methods, in order.
+// Binaries are the binaries of p's exec methods, in order, then those it only looks up.
 func (p Probe) Binaries() []string {
 	var out []string
 	for _, m := range p.Methods {
 		out = append(out, m.Binaries...)
 	}
-	return out
+	return append(out, p.Detect...)
 }
 
 // NoBinary reports whether t has no binary to find (agents): it is never an installed assistant,

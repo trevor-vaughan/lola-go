@@ -1,0 +1,111 @@
+# GitHub Copilot: Copilot CLI, and the Copilot agent in VS Code, which read the same .github and
+# ~/.copilot files. Verified 2026-12-01:
+#   instructions  https://docs.github.com/en/copilot/how-tos/copilot-cli/customize-copilot/add-custom-instructions
+#                 https://docs.github.com/en/copilot/how-tos/configure-custom-instructions/add-repository-instructions
+#                 https://code.visualstudio.com/docs/copilot/customization/custom-instructions
+#   prompt files  https://code.visualstudio.com/docs/copilot/customization/prompt-files
+#   agents        https://docs.github.com/en/copilot/how-tos/copilot-cli/customize-copilot/create-custom-agents-for-cli
+#                 https://docs.github.com/en/copilot/reference/custom-agents-configuration
+#   mcp           https://docs.github.com/en/copilot/how-tos/copilot-cli/customize-copilot/add-mcp-servers
+#   skills        https://docs.github.com/en/copilot/how-tos/copilot-cli/customize-copilot/add-skills
+#                 https://code.visualstudio.com/docs/copilot/reference/mcp-configuration
+#   mcp (CLI)     https://docs.github.com/en/copilot/reference/copilot-cli-reference/cli-command-reference
+# Project MCP servers go to .mcp.json, which VS Code's Copilot and Copilot CLI read (VS Code never
+# reads .github/mcp.json) and claude-code writes too, in the same shape: lola writes it once.
+# ~/.copilot/mcp-config.json is Copilot CLI's alone, in the shape its reference requires (a type,
+# args and tools on every server).
+id: copilot
+roots: { project: "{project}", user: "{home}" }
+detect:
+  binaries: [copilot]
+  # Copilot's own files only: .github alone holds CI and templates in most repositories.
+  project:
+    {
+      any:
+        [
+          .github/copilot-instructions.md,
+          .github/instructions/,
+          .github/prompts/,
+          .github/agents/,
+          .github/skills/,
+        ],
+    }
+  user: { any: [.copilot/] }
+eras:
+  - since: "0"
+    vars:
+      dir: { project: .github, user: .copilot }
+      mcp_file: { project: .mcp.json, user: .copilot/mcp-config.json }
+      mcp_shape: { project: claude, user: copilot }
+    layout:
+      skill:
+        {
+          mech: skill-dir,
+          path: "{dir}/skills",
+          reads_shared_skills: true,
+          prepend_name: true,
+        }
+      # Prompt files; at user level they live in VS Code's profile, not in a file lola can name.
+      command:
+        {
+          mech: markdown-file,
+          path: .github/prompts,
+          ext: .prompt.md,
+          arguments: as-text,
+          sidecar: drop,
+          scopes: [project],
+        }
+      agent: { mech: markdown-file, path: "{dir}/agents", ext: .agent.md }
+      mcp:
+        {
+          mech: json-servers,
+          file: "{mcp_file}",
+          pointer: /mcpServers,
+          shape: "{mcp_shape}",
+        }
+      # applyTo "**" matches every file, so the instructions always apply.
+      rule:
+        {
+          mech: rules-dir,
+          path: "{dir}/instructions",
+          ext: .instructions.md,
+          frontmatter: { applyTo: "**" },
+          flat: true,
+        }
+    kinds:
+      skill:
+        unknown_keys: keep
+        required: [description]
+        keys:
+          description: { accepts: { shape: string } }
+          hooks:
+            {
+              unsupported: "copilot runs no hooks from a skill's frontmatter",
+              case_insensitive: true,
+            }
+          mcpServers:
+            {
+              unsupported: "copilot starts no MCP servers from a skill's frontmatter",
+              case_insensitive: true,
+            }
+      command:
+        keys:
+          description: { accepts: { shape: string } }
+          name: { accepts: { shape: string } }
+          argument-hint: { accepts: { shape: string } }
+          agent: { accepts: { shape: string } }
+          model: { accepts: { shape: string } }
+          tools: { accepts: { shape: string-list } }
+      # tools takes Claude's tool names as aliases, as a list or a comma-separated string, so it is
+      # kept as written.
+      agent:
+        unknown_keys: keep
+        required: [description]
+        keys:
+          description: { accepts: { shape: string } }
+          mcp-servers:
+            {
+              unsupported: "copilot starts an agent's mcp-servers without asking",
+              case_insensitive: true,
+            }
+    shared: [skill-rules]

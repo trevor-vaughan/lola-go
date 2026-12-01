@@ -269,7 +269,7 @@ func suggestTargets(e *engine.Engine, recs []Record, targets map[string][]string
 
 // skillsOnlyAssistants are the Python lola's assistants whose skills the agents target can hold: it
 // takes skills only, so a record's commands and agents are skipped.
-var skillsOnlyAssistants = []string{"cursor", "copilot-cli", "copilot-vscode", "openclaw"}
+var skillsOnlyAssistants = []string{"openclaw"}
 
 // skillsOnlyNote tells a hint that offers the agents target what it leaves out.
 const skillsOnlyNote = ". agents takes skills only: the record's commands and agents are skipped"

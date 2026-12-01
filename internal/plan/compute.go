@@ -75,6 +75,7 @@ type planner struct {
 	claimed   map[string]string          // artifact ID → owner desiring it in this plan
 	arrays    map[ledger.FileRef]bool    // JSON arrays lola created: recorded, or created by this plan
 	desired   map[string][]ledger.Artifact
+	gone      map[string]string // destination (sharedKey) → target of the drop that removes it
 	steps     []Step
 	conflicts []Conflict
 }
@@ -90,7 +91,7 @@ type owned struct {
 // for unreadable or unparseable files.
 func Compute(req Request) (*Plan, error) {
 	p := &planner{req: req, files: map[string]*file{}, owners: map[string]string{}, releasing: map[string]ledger.Artifact{},
-		claimed: map[string]string{}, arrays: map[ledger.FileRef]bool{}, desired: map[string][]ledger.Artifact{}}
+		claimed: map[string]string{}, arrays: map[ledger.FileRef]bool{}, desired: map[string][]ledger.Artifact{}, gone: map[string]string{}}
 	for _, r := range req.Ledger.Created {
 		if r.Key != "" {
 			p.arrays[r] = true
@@ -121,7 +122,10 @@ func Compute(req Request) (*Plan, error) {
 		}
 	}
 
-	// Pass 1: every desired intent, so ownership can move between replanned owners.
+	// Pass 1: every desired intent, so ownership can move between replanned owners. Every owner's
+	// destinations its targets already hold are planned before any new one, so a destination
+	// another target wants is known to be kept, whichever module keeps it.
+	held, rest := make([][]Intent, len(replanned)), make([][]Intent, len(replanned))
 	for i, o := range replanned {
 		for _, in := range intents[i] {
 			ins, err := expand(in)
@@ -129,6 +133,18 @@ func Compute(req Request) (*Plan, error) {
 				return nil, err
 			}
 			for _, x := range ins {
+				a, err := artifact(x)
+				if _, ok := o.old[a.ID()]; err == nil && ok {
+					held[i] = append(held[i], x)
+					continue
+				}
+				rest[i] = append(rest[i], x)
+			}
+		}
+	}
+	for _, phase := range [][][]Intent{held, rest} {
+		for i, o := range replanned {
+			for _, x := range phase[i] {
 				if err := p.want(o.owner, x); err != nil {
 					return nil, err
 				}
@@ -291,8 +307,14 @@ func Observe(root string, a ledger.Artifact) (string, error) {
 	return h, nil
 }
 
+// fileKey names the file logical of target. Targets with the same root share one entry, so the
+// edits several targets make to one file (.mcp.json for claude-code and copilot) land in one copy.
+func (p *planner) fileKey(target, logical string) string {
+	return p.req.Roots[target] + "\x00" + logical
+}
+
 func (p *planner) file(target, logical string) (*file, error) {
-	key := target + "\x00" + logical
+	key := p.fileKey(target, logical)
 	if f := p.files[key]; f != nil {
 		return f, nil
 	}
@@ -305,7 +327,7 @@ func (p *planner) file(target, logical string) (*file, error) {
 		return nil, err
 	}
 	f := &file{target: target, logical: logical, res: res, mode: 0o644}
-	f.created = slices.Contains(p.req.Ledger.Created, ledger.FileRef{Target: target, Path: logical})
+	f.created = slices.ContainsFunc(p.req.Ledger.Created, func(r ledger.FileRef) bool { return p.sameFile(r, target, logical) })
 	b, err := os.ReadFile(res.Abs)
 	switch {
 	case err == nil:
@@ -378,6 +400,9 @@ func (p *planner) want(owner string, in Intent) error {
 	if a, ok := p.releasing[id]; ok {
 		prev = &a
 	}
+	if prev == nil {
+		prev = p.handedOver(art)
+	}
 	if other, ok := p.claimed[id]; ok {
 		// One module claiming a destination twice would otherwise be written by its last claim.
 		reason := fmt.Sprintf("provided twice by module %q; its author must rename one of the two", owner)
@@ -408,6 +433,18 @@ func (p *planner) want(owner string, in Intent) error {
 	art.SHA256 = want
 	if f.res.Outside {
 		art.Resolved = f.res.Abs
+	}
+	if o := p.desiredAt(art); o != nil {
+		return p.share(owner, in.Name, art, *o, prev)
+	}
+	if o := p.kept(art); o != nil {
+		if o.SHA256 != want || cur == want {
+			return p.share(owner, in.Name, art, *o, prev)
+		}
+		// The keeper's file is missing or hand-edited: plan it as its owner would.
+		if prev == nil {
+			prev = o
+		}
 	}
 	p.desired[owner] = append(p.desired[owner], art)
 
@@ -493,6 +530,115 @@ func (p *planner) replaceable(in Intent) (bool, error) {
 	return err == nil && !linked, err
 }
 
+// sameDestination reports whether o, on another target with the same root, occupies a's
+// destination: one file several targets read (.mcp.json for claude-code and copilot, a skill in
+// .agents/skills for agents and codex).
+func (p *planner) sameDestination(a, o ledger.Artifact) bool {
+	ra, okA := p.req.Roots[a.Target]
+	ro, okO := p.req.Roots[o.Target]
+	return okA && okO && o.Target != a.Target && ra == ro && o.Path == a.Path && o.Key == a.Key && bytes.Equal(o.Element(), a.Element())
+}
+
+// sameFile reports whether r records the whole file logical of target: on target itself, or
+// on another target with the same root.
+func (p *planner) sameFile(r ledger.FileRef, target, logical string) bool {
+	if r.Key != "" || r.Path != logical {
+		return false
+	}
+	ra, okR := p.req.Roots[r.Target]
+	return r.Target == target || okR && ra == p.req.Roots[target]
+}
+
+// sharedKey names a destination whatever target reaches it: the resolved file, key and element.
+func sharedKey(f *file, a ledger.Artifact) string {
+	return f.res.Abs + "\x00" + a.Key + "\x00" + string(a.Element())
+}
+
+// handedOver is an artifact on another target at art's destination that this plan releases and
+// nobody has claimed again: art takes the file over from it, as its owner. nil when there is none.
+func (p *planner) handedOver(art ledger.Artifact) *ledger.Artifact {
+	for _, name := range slices.Sorted(maps.Keys(p.req.Ledger.Modules)) {
+		for _, o := range p.req.Ledger.Modules[name].Artifacts {
+			_, released := p.releasing[o.ID()]
+			if _, claimed := p.claimed[o.ID()]; released && !claimed && p.sameDestination(art, o) {
+				return &o
+			}
+		}
+	}
+	return nil
+}
+
+// kept is an artifact on another target at a's destination that the ledger records and no
+// change of this plan releases; nil when there is none.
+func (p *planner) kept(a ledger.Artifact) *ledger.Artifact {
+	for _, name := range slices.Sorted(maps.Keys(p.req.Ledger.Modules)) {
+		for _, o := range p.req.Ledger.Modules[name].Artifacts {
+			if _, released := p.releasing[o.ID()]; !released && p.sameDestination(a, o) {
+				return &o
+			}
+		}
+	}
+	return nil
+}
+
+// desiredAt is an artifact on another target at a's destination that a module desires in this
+// plan; nil when there is none.
+func (p *planner) desiredAt(a ledger.Artifact) *ledger.Artifact {
+	for _, owner := range slices.Sorted(maps.Keys(p.desired)) {
+		if i := slices.IndexFunc(p.desired[owner], func(o ledger.Artifact) bool { return p.sameDestination(a, o) }); i >= 0 {
+			return &p.desired[owner][i]
+		}
+	}
+	return nil
+}
+
+// sharer is the target of another artifact at a's destination that stays owned once the plan
+// is applied (desired by it, or kept by the ledger and released by no change); "" for none.
+func (p *planner) sharer(a ledger.Artifact) string {
+	if o := p.desiredAt(a); o != nil {
+		return o.Target
+	}
+	if o := p.kept(a); o != nil {
+		return o.Target
+	}
+	return ""
+}
+
+// share records art, whose destination o, on another target, already holds (owned and kept, or
+// desired in this plan), as owned by both without writing it twice. One destination cannot hold
+// two contents.
+func (p *planner) share(owner, name string, art, o ledger.Artifact, prev *ledger.Artifact) error {
+	if o.SHA256 != art.SHA256 {
+		p.conflict(art, fmt.Sprintf("also written for %s with different content; one destination cannot hold both", o.Target), false)
+		return nil
+	}
+	p.desired[owner] = append(p.desired[owner], art)
+	if prev != nil && prev.SHA256 == art.SHA256 {
+		return nil
+	}
+	step, err := stepOf(owner, art)
+	if err != nil {
+		return err
+	}
+	step.Name, step.Action, step.Note = name, ActionAdopt, "written for "+o.Target
+	p.steps = append(p.steps, step)
+	return nil
+}
+
+// forget plans dropping a from the ledger without touching its file.
+func (p *planner) forget(owner string, a ledger.Artifact, note string) error {
+	step, err := stepOf(owner, a)
+	if err != nil {
+		return err
+	}
+	if f := p.files[p.fileKey(a.Target, a.Path)]; f != nil && f.res.Outside {
+		step.Via = f.res.Abs
+	}
+	step.Action, step.Note = ActionForget, note
+	p.steps = append(p.steps, step)
+	return nil
+}
+
 func (p *planner) edit(f *file, in Intent, art ledger.Artifact) error {
 	var err error
 	switch in.Op {
@@ -540,6 +686,12 @@ func (p *planner) drop(owner string, a ledger.Artifact) error {
 	if err != nil {
 		return err
 	}
+	if t := p.sharer(a); t != "" {
+		return p.forget(owner, a, "still installed for "+t)
+	}
+	if t, ok := p.gone[sharedKey(f, a)]; ok && t != a.Target {
+		return p.forget(owner, a, "removed for "+t)
+	}
 	cur, err := p.hash(f, a.Key, a.Element())
 	if err != nil {
 		return err
@@ -553,9 +705,7 @@ func (p *planner) drop(owner string, a ledger.Artifact) error {
 	}
 	switch {
 	case cur == "":
-		step.Action, step.Note = ActionForget, "already gone"
-		p.steps = append(p.steps, step)
-		return nil
+		return p.forget(owner, a, "already gone")
 	case cur != a.SHA256 && p.req.KeepEdits:
 		step.Action, step.Note = ActionKeep, "hand-edited"
 		p.steps = append(p.steps, step)
@@ -565,6 +715,7 @@ func (p *planner) drop(owner string, a ledger.Artifact) error {
 		p.conflict(a, "hand-edited since lola wrote it; deleting it would lose your edits", true)
 	}
 	step.Action = ActionDelete
+	p.gone[sharedKey(f, a)] = a.Target
 	p.steps = append(p.steps, step)
 	switch {
 	case a.Element() != nil:
@@ -627,7 +778,15 @@ func (p *planner) finish() (*Plan, error) {
 			}
 			f.del = empty
 		}
-		created[ref] = f.created && !f.del
+		if f.touched {
+			// Another target with the same root names the same file: this one now speaks for it.
+			for r := range created {
+				if p.sameFile(r, f.target, f.logical) {
+					delete(created, r)
+				}
+			}
+			created[ref] = f.created && !f.del
+		}
 		if !f.touched || (!f.del && f.exists && bytes.Equal(f.cur, f.orig) && (f.content != contentFile || f.mode == fsx.NormalizeMode(f.origMode))) {
 			continue
 		}
@@ -670,9 +829,9 @@ func (p *planner) finish() (*Plan, error) {
 // Each is a delete step, after the file steps, of the first module (by name) whose deleted file
 // it held, and an entry of out.Dirs; both list a directory before its parent.
 func (p *planner) emptied(out *Plan) error {
-	owner := map[string]string{} // target and logical file path → first module deleting it
+	owner := map[string]string{} // file (fileKey) → first module deleting it
 	for _, st := range out.Steps {
-		k := st.Target + "\x00" + st.Path
+		k := p.fileKey(st.Target, st.Path)
 		if o, ok := owner[k]; st.Action == ActionDelete && (!ok || st.Module < o) {
 			owner[k] = st.Module
 		}
@@ -694,7 +853,7 @@ func (p *planner) emptied(out *Plan) error {
 			continue
 		}
 		gone[filepath.Join(fc.Root, filepath.FromSlash(fc.Logical))] = true
-		m := owner[fc.Target+"\x00"+fc.Logical]
+		m := owner[p.fileKey(fc.Target, fc.Logical)]
 		// A directory directly under the root (.claude, .gemini, .opencode) is how lola detects an
 		// assistant, and may be the user's own: it stays.
 		for d := path.Dir(fc.Logical); d != "." && path.Dir(d) != "."; d = path.Dir(d) {
@@ -763,7 +922,7 @@ func (p *planner) emptied(out *Plan) error {
 // arrayRemains reports whether a JSON array lola created still exists once the plan is
 // applied, so the ledger keeps remembering it.
 func (p *planner) arrayRemains(ref ledger.FileRef) (bool, error) {
-	f := p.files[ref.Target+"\x00"+ref.Path]
+	f := p.files[p.fileKey(ref.Target, ref.Path)]
 	switch {
 	case f == nil || !f.touched:
 		return true, nil

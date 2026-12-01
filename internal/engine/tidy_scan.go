@@ -202,10 +202,16 @@ func (e *Engine) tidyDests(sc Scope, targets []string) ([]*tidyDest, error) {
 				return nil, fmt.Errorf("cannot resolve %s: %w", untrusted.Text(filepath.Join(root, d.logical), untrusted.MaxName), untrusted.CleanErr(err))
 			}
 			d.abs, d.outside = r.Abs, r.Outside
+			// copilot and claude-code both declare .mcp.json: its servers are listed once, under the first.
+			if slices.ContainsFunc(out, func(o *tidyDest) bool {
+				return o.abs == d.abs && o.kind == d.kind && o.pointer == d.pointer && o.ext == d.ext
+			}) {
+				continue
+			}
 			_, err = os.Lstat(d.abs)
 			d.exists = err == nil
+			out = append(out, d)
 		}
-		out = append(out, ds...)
 	}
 	return out, nil
 }

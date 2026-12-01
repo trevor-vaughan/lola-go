@@ -24,8 +24,9 @@ import (
 )
 
 // assistants maps the Python lola's assistants that lola-go renders to its target ids.
-// cursor, copilot-cli, copilot-vscode and openclaw have no lola-go target.
-var assistants = map[string]string{"claude-code": "claude-code", "gemini-cli": "gemini-cli", "opencode": "opencode"}
+// openclaw has no lola-go target.
+var assistants = map[string]string{"claude-code": "claude-code", "gemini-cli": "gemini-cli", "opencode": "opencode", "cursor": "cursor",
+	"copilot-cli": "copilot", "copilot-vscode": "copilot"}
 
 // kinds maps a source.yml type to the kind lola-go must read the same source as.
 var kinds = map[string]source.Kind{"git": source.KindGit, "zip": source.KindArchive, "tar": source.KindArchive,
@@ -710,8 +711,11 @@ func root(e *engine.Engine, sc engine.Scope, id string) string {
 
 // recorded lists the paths the Python lola wrote for rec on target id, for "" only the module copy
 // (checked against src/lola/targets/*.py at 91a2885): skill directories, command files with their
-// sidecar directories (claude-code and opencode copy one), agent files, the legacy OpenCode
-// directories its uninstall still cleans, MCP entries, and at project scope the module copy.
+// sidecar directories (claude-code, opencode, cursor and copilot copy one), agent files, the
+// legacy OpenCode directories its uninstall still cleans, MCP entries, and at project scope the
+// module copy. Both of its Copilots map to copilot: they write the same files, but at project
+// scope each its own key of .vscode/mcp.json, and copilot-vscode no commands or MCP servers at
+// user scope.
 func recorded(e *engine.Engine, sc engine.Scope, rec Record, id string) []Recorded {
 	r := root(e, sc, id)
 	var out []Recorded
@@ -761,6 +765,44 @@ func recorded(e *engine.Engine, sc engine.Scope, rec Record, id string) []Record
 			add(KindAgent, n, pre+"agent/"+rec.Module+"."+n+".md", false)
 		}
 		mcp("opencode.json", "/mcp/")
+	case "cursor":
+		for _, n := range rec.Skills {
+			add(KindSkill, n, ".cursor/skills/"+n, true)
+		}
+		for _, n := range rec.Commands {
+			add(KindCommand, n, ".cursor/commands/"+n+".md", false)
+			add(KindCommand, n, ".cursor/commands/"+n, true)
+		}
+		for _, n := range rec.Agents {
+			add(KindAgent, n, ".cursor/agents/"+n+".md", false)
+		}
+		mcp(".cursor/mcp.json", "/mcpServers/")
+	case "copilot":
+		user, vscode := sc.Kind == target.User, rec.Assistant == "copilot-vscode"
+		dir := ".github"
+		if user {
+			dir = ".copilot"
+		}
+		for _, n := range rec.Skills {
+			add(KindSkill, n, dir+"/skills/"+n, true)
+		}
+		if !user || !vscode {
+			for _, n := range rec.Commands {
+				add(KindCommand, n, dir+"/prompts/"+n+".prompt.md", false)
+				add(KindCommand, n, dir+"/prompts/"+n+".prompt", true)
+			}
+		}
+		for _, n := range rec.Agents {
+			add(KindAgent, n, dir+"/agents/"+n+".agent.md", false)
+		}
+		switch {
+		case !user && vscode:
+			mcp(".vscode/mcp.json", "/servers/")
+		case !user:
+			mcp(".vscode/mcp.json", "/mcpServers/")
+		case !vscode:
+			mcp(".copilot/mcp-config.json", "/mcpServers/")
+		}
 	}
 	if sc.Kind == target.Project {
 		out = append(out, Recorded{Module: rec.Module, Kind: KindModuleCopy, Name: rec.Module, Root: sc.ProjectDir,
@@ -775,21 +817,30 @@ func escapePointer(s string) string {
 }
 
 // notMigrated lists what rec left that lola migrate never touches: the
-// instructions marker block and Gemini's skill section on target id (neither for ""), and the
-// module's plugin data.
+// instructions marker block, Cursor's rule file of the module's instructions and Gemini's skill
+// section on target id (none for ""), and the module's plugin data.
 func notMigrated(e *engine.Engine, sc engine.Scope, home string, rec Record, id string) []Item {
 	r := root(e, sc, id)
 	user := sc.Kind == target.User
 	var out []Item
 	block := "<!-- lola:module:" + rec.Module + ":start -->"
-	instructions := map[string]string{"claude-code": "CLAUDE.md", "gemini-cli": "GEMINI.md", "opencode": "AGENTS.md"}[id]
-	if user && id == "claude-code" {
+	instructions := map[string]string{"claude-code": "CLAUDE.md", "gemini-cli": "GEMINI.md", "opencode": "AGENTS.md",
+		"copilot": ".github/copilot-instructions.md"}[id]
+	switch {
+	case user && id == "claude-code":
 		instructions = ".claude/CLAUDE.md"
+	case user && id == "copilot":
+		instructions = ".copilot/copilot-instructions.md"
 	}
 	if instructions != "" && (rec.HasInstructions || len(rec.AppendContext) > 0) &&
 		holds(filepath.Join(r, filepath.FromSlash(instructions)), func(s string) bool { return strings.Contains(s, block) }) {
 		out = append(out, Item{What: ItemInstructions, Module: rec.Module, Path: filepath.Join(r, filepath.FromSlash(instructions)), Marker: block,
 			Hints: []string{"it keeps working; delete the block from " + block + " to <!-- lola:module:" + rec.Module + ":end --> when you no longer want it"}})
+	}
+	if mdc := filepath.Join(r, ".cursor", "rules", rec.Module+"-instructions.mdc"); id == "cursor" &&
+		(rec.HasInstructions || len(rec.AppendContext) > 0) && holds(mdc, func(string) bool { return true }) {
+		out = append(out, Item{What: ItemInstructions, Module: rec.Module, Path: mdc,
+			Hints: []string{"it keeps working; delete " + mdc + " when you no longer want it"}})
 	}
 	if id == "gemini-cli" && len(rec.Skills) > 0 && holds(filepath.Join(r, "GEMINI.md"), func(s string) bool {
 		_, rest, ok := strings.Cut(s, "<!-- lola:skills:start -->")

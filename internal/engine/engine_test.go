@@ -2,11 +2,14 @@ package engine_test
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"io/fs"
+	"maps"
 	"os"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"strings"
 	"time"
 
@@ -569,6 +572,117 @@ var _ = Describe("Engine", func() {
 		Expect(errs.Hints(err)).To(BeEmpty(), "no command installs both")
 	})
 
+	It("refuses a flat rule file another module's rule already wrote under the same joined name", func() {
+		copilot := engine.Options{Targets: []string{"copilot"}}
+		a, ab := filepath.Join(tmp, "src", "a"), filepath.Join(tmp, "src", "a-b")
+		writeTree(a, map[string]string{"lola.yml": "name: a\n", "rules/b-c.md": "From a.\n"})
+		writeTree(ab, map[string]string{"lola.yml": "name: a-b\n", "rules/c.md": "From a-b.\n"})
+		_, err := install(copilot, a)
+		Expect(err).NotTo(HaveOccurred())
+		_, err = install(copilot, ab)
+		Expect(err).To(MatchError(ContainSubstring(`copilot: .github/instructions/a-b-c.instructions.md: wanted by module "a-b", owned by module "a"; --force cannot override it`)))
+		Expect(read(".github/instructions/a-b-c.instructions.md")).To(Equal("---\napplyTo: '**'\n---\nFrom a.\n"))
+	})
+
+	It("writes a server claude-code and copilot both read to .mcp.json once, and keeps it while either is installed", func() {
+		_, err := install(engine.Options{Targets: []string{"claude-code", "copilot"}}, src)
+		Expect(err).NotTo(HaveOccurred())
+		Expect(read(".mcp.json")).To(ContainSubstring(`"lola-gh"`))
+		Expect(status()).To(ContainElements("example/claude-code=ok", "example/copilot=ok"))
+
+		_, err = e.Uninstall(ctx, sc, []string{"example"}, engine.Options{Targets: []string{"claude-code"}})
+		Expect(err).NotTo(HaveOccurred())
+		Expect(read(".mcp.json")).To(ContainSubstring(`"lola-gh"`), "copilot still reads it")
+
+		_, err = e.Uninstall(ctx, sc, []string{"example"}, engine.Options{})
+		Expect(err).NotTo(HaveOccurred())
+		Expect(filepath.Join(proj, ".mcp.json")).NotTo(BeAnExistingFile(), "lola made the file and no target keeps a server in it")
+	})
+
+	Describe(".mcp.json, which claude-code and copilot edit on different servers", func() {
+		both := engine.Options{Targets: []string{"claude-code", "copilot"}}
+		// serversIn writes, under parent, a module named name whose inline MCP servers are the given
+		// component entries.
+		serversIn := func(parent, name string, entries ...string) string {
+			GinkgoHelper()
+			dir := filepath.Join(parent, name)
+			writeTree(dir, map[string]string{"lola.yml": "name: " + name + "\ncomponents:\n  mcp:\n" + strings.Join(entries, "")})
+			return dir
+		}
+		servers := func(name string, entries ...string) string {
+			return serversIn(filepath.Join(tmp, "src"), name, entries...)
+		}
+		server := func(name, targets string) string {
+			return "    - {name: " + name + ", server: {type: stdio, command: " + name + "}" + targets + "}\n"
+		}
+		names := func() []string {
+			GinkgoHelper()
+			var v struct{ MCPServers map[string]any }
+			Expect(json.Unmarshal([]byte(read(".mcp.json")), &v)).To(Succeed())
+			return slices.Sorted(maps.Keys(v.MCPServers))
+		}
+
+		It("installs a server only copilot takes beside a shared one, and uninstalling copilot first keeps claude-code's", func() {
+			m := servers("mixed", server("x", ""), server("y", ", targets: [copilot]"))
+			_, err := install(both, m)
+			Expect(err).NotTo(HaveOccurred())
+			Expect(names()).To(Equal([]string{"x", "y"}))
+
+			_, err = e.Uninstall(ctx, sc, []string{"mixed"}, engine.Options{Targets: []string{"copilot"}})
+			Expect(err).NotTo(HaveOccurred())
+			Expect(names()).To(Equal([]string{"x"}), "claude-code still reads x")
+			Expect(status()).To(ConsistOf("mixed/claude-code=ok"))
+
+			_, err = e.Uninstall(ctx, sc, []string{"mixed"}, engine.Options{})
+			Expect(err).NotTo(HaveOccurred())
+			Expect(filepath.Join(proj, ".mcp.json")).NotTo(BeAnExistingFile())
+		})
+
+		It("installs and uninstalls one module's claude-code server and another's copilot server in one run", func() {
+			a := servers("a", server("x", ", targets: [claude-code]"))
+			b := servers("b", server("y", ", targets: [copilot]"))
+			_, err := install(both, a, b)
+			Expect(err).NotTo(HaveOccurred())
+			Expect(names()).To(Equal([]string{"x", "y"}))
+
+			_, err = e.Uninstall(ctx, sc, []string{"a", "b"}, engine.Options{})
+			Expect(err).NotTo(HaveOccurred())
+			Expect(filepath.Join(proj, ".mcp.json")).NotTo(BeAnExistingFile())
+		})
+
+		It("syncs and switches profiles that change both targets' servers in one run", func() {
+			serversIn(proj, "shared", server("s", "")) // project.yml takes local sources inside the project
+			cc := servers("cc", server("x", ", targets: [claude-code]"))
+			cop := servers("cop", server("y", ", targets: [copilot]"))
+			project := func(entries string) {
+				writeTree(proj, map[string]string{".lola/project.yml": "version: 1\ntargets: [claude-code, copilot]\nmodules:" + entries + "\n"})
+			}
+			entry := func(name, src string) string { return "\n  - {name: " + name + ", source: " + src + "}" }
+			writeTree(p.UserProfiles, map[string]string{
+				"work.yml": "version: 1\ntargets: [claude-code, copilot]\nmodules:" + entry("cop", cop) + "\n",
+				"home.yml": "version: 1\ntargets: [claude-code, copilot]\nmodules:" + entry("cc", cc) + "\n",
+			})
+			yes := func([]engine.Removal) (bool, error) { return true, nil }
+			trustAll := func(engine.TrustReport) (engine.TrustAnswer, error) { return engine.TrustAnswer{All: true}, nil }
+			sync := func(change *engine.ProfileChange) {
+				GinkgoHelper()
+				_, err := e.Sync(ctx, engine.SyncRequest{Scope: sc, Profiles: change, ConfirmRemovals: yes, Trust: trustAll})
+				Expect(err).NotTo(HaveOccurred())
+			}
+
+			project(entry("shared", "shared"))
+			sync(nil)
+			Expect(names()).To(Equal([]string{"s"}))
+			sync(&engine.ProfileChange{Action: engine.ProfileSwitch, Name: "work"})
+			Expect(names()).To(Equal([]string{"s", "y"}))
+			sync(&engine.ProfileChange{Action: engine.ProfileSwitch, Name: "home"})
+			Expect(names()).To(Equal([]string{"s", "x"}), "copilot's y removed and claude-code's x written in one run")
+			project("")
+			sync(nil)
+			Expect(names()).To(Equal([]string{"x"}), "the server both targets shared is gone for both")
+		})
+	})
+
 	It("uninstall refuses a hand-edited file whole, saying it would delete the edits, and hints the run with --force", func() {
 		_, err := install(engine.Options{Targets: []string{"claude-code"}}, src)
 		Expect(err).NotTo(HaveOccurred())
@@ -798,7 +912,7 @@ var _ = Describe("Engine", func() {
 			Expect(rep.Modules).To(HaveLen(1))
 			m := rep.Modules[0]
 			Expect(m.Name).To(Equal("example"))
-			Expect(m.Targets).To(Equal([]string{"claude-code", "gemini-cli", "opencode"}), "agents is neither set up here nor in the scope's targets")
+			Expect(m.Targets).To(Equal([]string{"claude-code", "gemini-cli", "opencode", "cursor", "copilot", "windsurf"}), "agents is neither set up here nor in the scope's targets")
 			Expect(m.Findings).To(ContainElement(SatisfyAll(HaveField("Kind", "module"), HaveField("Code", "module-warning"))))
 			Expect(m.Findings).To(ContainElement(SatisfyAll(HaveField("Severity", target.SeveritySkip), HaveField("Artifact", "bare"),
 				HaveField("Module", "example"))))
@@ -818,15 +932,15 @@ var _ = Describe("Engine", func() {
 				return rep.Modules[0].Targets
 			}
 			Expect(os.MkdirAll(filepath.Join(proj, ".agents"), 0o755)).To(Succeed())
-			Expect(check()).To(Equal([]string{"claude-code", "gemini-cli", "opencode"}), "a bare .agents/ is not set up")
+			Expect(check()).To(Equal([]string{"claude-code", "gemini-cli", "opencode", "cursor", "copilot", "windsurf"}), "a bare .agents/ is not set up")
 			Expect(os.MkdirAll(filepath.Join(proj, ".agents", "skills"), 0o755)).To(Succeed())
-			Expect(check()).To(Equal([]string{"claude-code", "gemini-cli", "opencode", "agents"}))
+			Expect(check()).To(Equal([]string{"claude-code", "gemini-cli", "opencode", "cursor", "copilot", "windsurf", "agents"}))
 			Expect(os.RemoveAll(filepath.Join(proj, ".agents"))).To(Succeed())
 			writeTree(filepath.Join(proj, ".lola"), map[string]string{"project.yml": "version: 1\ntargets: [agents]\nmodules: []\n"})
-			Expect(check()).To(Equal([]string{"claude-code", "gemini-cli", "opencode", "agents"}), "the scope's targets name it")
+			Expect(check()).To(Equal([]string{"claude-code", "gemini-cli", "opencode", "cursor", "copilot", "windsurf", "agents"}), "the scope's targets name it")
 			writeTree(filepath.Join(proj, ".lola"), map[string]string{"project.yml": "version: 1\ntargets: [claude-code]\nmodules:\n" +
 				"  - name: other\n    source: ../src/example\n    targets: [agents]\n"})
-			Expect(check()).To(Equal([]string{"claude-code", "gemini-cli", "opencode", "agents"}), "an entry's targets name it")
+			Expect(check()).To(Equal([]string{"claude-code", "gemini-cli", "opencode", "cursor", "copilot", "windsurf", "agents"}), "an entry's targets name it")
 
 			user := engine.Scope{Kind: target.User}
 			checkUser := func() []string {
@@ -835,12 +949,12 @@ var _ = Describe("Engine", func() {
 				return rep.Modules[0].Targets
 			}
 			writeTree(p.UserProfiles, map[string]string{"go.yml": "version: 1\ntargets: [agents]\nmodules: []\n"})
-			Expect(checkUser()).To(Equal([]string{"claude-code", "gemini-cli", "opencode"}), "go is not on")
+			Expect(checkUser()).To(Equal([]string{"claude-code", "gemini-cli", "opencode", "cursor", "copilot", "windsurf"}), "go is not on")
 			led, err := e.Ledger(user)
 			Expect(err).NotTo(HaveOccurred())
 			led.Profile = &ledger.Active{Name: "user:go", By: ledger.ByOn}
 			Expect(led.Save(p.UserLedger)).To(Succeed())
-			Expect(checkUser()).To(Equal([]string{"claude-code", "gemini-cli", "opencode", "agents"}), "the active profile's own targets name it")
+			Expect(checkUser()).To(Equal([]string{"claude-code", "gemini-cli", "opencode", "cursor", "copilot", "windsurf", "agents"}), "the active profile's own targets name it")
 		})
 
 		It("detects a plugin format in a source it checks", func() {
@@ -878,7 +992,7 @@ var _ = Describe("Engine", func() {
 		Expect(e.CheckTargets([]string{"claude-code", "opencode"})).To(Succeed())
 		err := e.CheckTargets([]string{"claude-code", "vim"})
 		Expect(err).To(MatchError(`unknown target "vim"`))
-		Expect(errs.Hints(err)).To(Equal([]string{"valid targets: claude-code, gemini-cli, opencode, agents"}))
+		Expect(errs.Hints(err)).To(Equal([]string{"valid targets: claude-code, gemini-cli, opencode, cursor, copilot, windsurf, agents"}))
 	})
 
 	It("requires targets and validates them", func() {
@@ -886,7 +1000,7 @@ var _ = Describe("Engine", func() {
 		Expect(err).To(MatchError("no targets selected"))
 		_, err = install(engine.Options{Targets: []string{"vim"}}, src)
 		Expect(err).To(MatchError(`unknown target "vim"`))
-		Expect(errs.Hints(err)).To(ContainElement("valid targets: claude-code, gemini-cli, opencode, agents"))
+		Expect(errs.Hints(err)).To(ContainElement("valid targets: claude-code, gemini-cli, opencode, cursor, copilot, windsurf, agents"))
 	})
 
 	It("refuses --ref for a folder source", func() {
@@ -1068,10 +1182,10 @@ var _ = Describe("Engine", func() {
 		}
 
 		It("Detect reports installed binaries and project markers without running anything", func() {
-			Expect(e.Detect(sc)).To(Equal([]engine.Assistant{{Target: "claude-code"}, {Target: "gemini-cli"}, {Target: "opencode"}, {Target: "agents"}}))
+			Expect(e.Detect(sc)).To(Equal([]engine.Assistant{{Target: "claude-code"}, {Target: "gemini-cli"}, {Target: "opencode"}, {Target: "cursor"}, {Target: "copilot"}, {Target: "windsurf"}, {Target: "agents"}}))
 			bin := assistant("claude", "touch \""+filepath.Join(tmp, "ran")+"\"\n")
 			Expect(os.MkdirAll(filepath.Join(proj, ".claude"), 0o755)).To(Succeed())
-			Expect(e.Detect(sc)).To(Equal([]engine.Assistant{{Target: "claude-code", Binary: bin, Marked: true}, {Target: "gemini-cli"}, {Target: "opencode"}, {Target: "agents"}}))
+			Expect(e.Detect(sc)).To(Equal([]engine.Assistant{{Target: "claude-code", Binary: bin, Marked: true}, {Target: "gemini-cli"}, {Target: "opencode"}, {Target: "cursor"}, {Target: "copilot"}, {Target: "windsurf"}, {Target: "agents"}}))
 			Expect(filepath.Join(tmp, "ran")).NotTo(BeAnExistingFile())
 		})
 

@@ -166,7 +166,7 @@ var _ = Describe("lola migrate", func() {
 
 	It("says where nothing migrates and counts the records, in human, plain and JSON output", func() {
 		writeTree(home, map[string]string{"installed.yml": "version: '1.0'\ninstallations:\n- module: review\n  assistant: claude-code\n  scope: project\n  project_path: " + proj +
-			"\n  skills: [review, review_review]\n  commands: [ship]\n- module: review\n  assistant: cursor\n  scope: user\n"})
+			"\n  skills: [review, review_review]\n  commands: [ship]\n- module: review\n  assistant: openclaw\n  scope: user\n"})
 		r := lola("migrate", "--dry-run")
 		Expect(r.code).To(Equal(0), r.err)
 		Expect(r.out).To(ContainSubstring("⚠ nothing to migrate at user scope: 1 record(s) left as they are\n"))
@@ -197,7 +197,7 @@ var _ = Describe("lola migrate", func() {
 
 	It("breaks the report into headed sections, bold when color is on", func() {
 		writeTree(home, map[string]string{"installed.yml": "version: '1.0'\ninstallations:\n- module: review\n  assistant: claude-code\n  scope: project\n  project_path: " + proj +
-			"\n  skills: [review, review_review]\n  commands: [ship]\n- module: review\n  assistant: cursor\n  scope: user\n"})
+			"\n  skills: [review, review_review]\n  commands: [ship]\n- module: review\n  assistant: openclaw\n  scope: user\n"})
 		r := lola("migrate", "--dry-run")
 		Expect(r.code).To(Equal(0), r.err)
 		Expect(r.out).To(MatchRegexp(`\n\nproject \S+:\n`), "a blank line before each destination")
@@ -337,7 +337,7 @@ var _ = Describe("lola migrate", func() {
 		Expect(r.err).To(Equal("error: --map-root \"Users/alice=/home/alice\": \"Users/alice\" is not an absolute path\n"))
 		r = lola("migrate", "--map-target", "claude-code=vim")
 		Expect(r.code).To(Equal(1))
-		Expect(r.err).To(Equal("error: --map-target \"claude-code=vim\": \"vim\" is not an assistant lola installs for; write claude-code, gemini-cli, opencode, agents\n"))
+		Expect(r.err).To(Equal("error: --map-target \"claude-code=vim\": \"vim\" is not an assistant lola installs for; write claude-code, gemini-cli, opencode, cursor, copilot, windsurf, agents\n"))
 	})
 
 	It("ends with the consent a run skipped, under next steps", func() {
@@ -357,12 +357,12 @@ var _ = Describe("lola migrate", func() {
 	})
 
 	It("lists what it keeps and why when nothing is left to migrate", func() {
-		writeTree(home, map[string]string{"installed.yml": "version: '1.0'\ninstallations:\n- module: review\n  assistant: cursor\n  project_path: " + proj + "\n"})
+		writeTree(home, map[string]string{"installed.yml": "version: '1.0'\ninstallations:\n- module: review\n  assistant: openclaw\n  project_path: " + proj + "\n"})
 		r := lola("migrate")
 		Expect(r.code).To(Equal(5), r.err)
 		Expect(r.out).To(HavePrefix("nothing more to migrate; what lola leaves as it is, and what to do about it, follows\n"))
 		Expect(r.out).NotTo(ContainSubstring("nothing to migrate\n"), "the header may not say nothing and then list records")
-		Expect(r.out).To(ContainSubstring("unmappable review (cursor): lola-go has no target for cursor"))
+		Expect(r.out).To(ContainSubstring("unmappable review (openclaw): lola-go has no target for openclaw"))
 		Expect(r.out).To(ContainSubstring("the Python lola's home " + home + " stays: 1 record(s) lola-go cannot migrate are still in installed.yml"))
 	})
 
@@ -371,7 +371,7 @@ var _ = Describe("lola migrate", func() {
 			fakeAssistant(tmp, "claude", "1.0.0")
 			writeTree(home, map[string]string{"installed.yml": "version: '1.0'\ninstallations:\n" +
 				"- {module: review, assistant: claude-code, scope: user, skills: [review]}\n" +
-				"- {module: other, assistant: cursor, scope: project, project_path: " + proj + "}\n"})
+				"- {module: other, assistant: openclaw, scope: project, project_path: " + proj + "}\n"})
 		})
 
 		It("exits 5 after printing what it migrated, with -y and with --json", func() {
@@ -381,7 +381,7 @@ var _ = Describe("lola migrate", func() {
 			Expect(r.err).To(BeEmpty(), "the code alone says it: the summary was the report")
 
 			writeTree(home, map[string]string{"installed.yml": "version: '1.0'\ninstallations:\n" +
-				"- {module: other, assistant: cursor, scope: project, project_path: " + proj + "}\n"})
+				"- {module: other, assistant: openclaw, scope: project, project_path: " + proj + "}\n"})
 			r = lola("migrate", "-y", "--json")
 			Expect(r.code).To(Equal(5), r.err)
 			Expect(json.Valid([]byte(r.out))).To(BeTrue(), r.out)

@@ -74,8 +74,7 @@ func claudeMCP(id string, s module.MCPServer, ctx target.PlanContext) (map[strin
 			v["env"] = target.ExpandMap(s.Env, ctx)
 		}
 		if s.Cwd != "" {
-			finds = append(finds, target.Finding{Severity: target.SeverityWarn, Target: id, Kind: "mcp", Artifact: s.Name, Class: target.ClassDetail,
-				Code: "mcp-cwd-dropped", Text: fmt.Sprintf("%s has no working-directory setting; cwd %q dropped", id, s.Cwd)})
+			finds = append(finds, cwdDropped(id, s))
 		}
 		return v, finds
 	}

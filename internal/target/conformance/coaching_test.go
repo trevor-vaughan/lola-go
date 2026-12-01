@@ -35,6 +35,16 @@ var nothingToDo = map[string]map[string]string{
 		"warn command-sidecar-dropped": "opencode would read the sidecar files as commands; the command installs, and no module change gives opencode the directory",
 		"info opencode/env-reference":  "a lossless adaptation: ${VAR} becomes {env:VAR}",
 	},
+	"cursor": {
+		"skip kind-unsupported": "cursor has no place for the kind; no change to the module or the run gives it one",
+	},
+	"copilot": {
+		"skip kind-unsupported": "copilot has no place for the kind; no change to the module or the run gives it one",
+	},
+	"windsurf": {
+		"skip kind-unsupported":       "windsurf has no place for the kind; no change to the module or the run gives it one",
+		"info windsurf/env-reference": "a lossless adaptation: ${VAR} becomes ${env:VAR}",
+	},
 	"agents": {
 		"skip kind-unsupported": ".agents holds skills only; no change to the module or the run gives the kind a place there",
 	},
@@ -50,6 +60,8 @@ var ruleBodies = map[string]string{
 	"opencode/shell-fence":            "```!\ngit status\n```\n",
 	"skill-shell-dropped":             "Run !`git diff`\n",
 	"skill-arguments-dropped":         "Fix $1\n",
+	"command-shell-dropped":           "Run !`git diff`\n",
+	"command-arguments-dropped":       "Fix $1\n",
 }
 
 // misfit is a YAML value that no Value of shape accepts; for a key with no shape, which only a
@@ -206,6 +218,15 @@ func own(id string) []producer {
 			{"info opencode/env-reference", server(module.MCPServer{Env: map[string]string{"A": "${X}"}}), nil},
 			{"warn opencode/env-default-dropped", server(module.MCPServer{Env: map[string]string{"A": "${X:-d}"}}), nil},
 			{"warn mcp-cwd-dropped", server(module.MCPServer{Cwd: "/srv"}), nil},
+		}
+	case "copilot":
+		return []producer{}
+	case "cursor":
+		// Its own codes (agent-tools-unenforceable, frontmatter-key-dropped) are pinned in cursor_test.go.
+		return []producer{}
+	case "windsurf":
+		return []producer{
+			{"info windsurf/env-reference", server(module.MCPServer{Env: map[string]string{"A": "${X}"}}), nil},
 		}
 	case "agents":
 		return []producer{

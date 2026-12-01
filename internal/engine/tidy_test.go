@@ -303,6 +303,35 @@ var _ = Describe("lola tidy: what it sees", func() {
 		Expect(res.Moved).To(BeEmpty())
 	})
 
+	It("says so, rather than dropping one, when two targets declare a directory with different extensions", func() {
+		specs := t.p.Targets
+		Expect(os.MkdirAll(specs, 0o755)).To(Succeed())
+		Expect(os.WriteFile(filepath.Join(specs, "quill.yaml"), []byte(`id: quill
+readers: "the quill editor"
+roots: {project: "{project}", user: "{home}"}
+detect: {project: {any: [.quill/]}, user: {any: [.quill/]}}
+eras:
+  - since: "0"
+    layout:
+      agent: {mech: markdown-file, path: .claude/agents, ext: .agent.md}
+`), 0o600)).To(Succeed())
+		reg, err := targets.Load(t.p)
+		Expect(err).NotTo(HaveOccurred())
+		t.e = engine.New(t.p, reg)
+		t.e.Getwd = func() (string, error) { return t.proj, nil }
+		t.files(t.proj, map[string]string{".claude/agents/scout.agent.md": "scout\n"})
+		res := t.dry(t.sc, "claude-code", "quill")
+		Expect(listed(res.Candidates)).To(BeEmpty(), "neither extension's units can be told from the other's")
+		Expect(noticeTexts(res.Notices)).To(ContainElement(".claude/agents leads to where .claude/agents is; lola tidy skips it"))
+	})
+
+	It("lists a server map two targets declare once, under the first target", func() {
+		t.files(t.proj, map[string]string{".mcp.json": `{"mcpServers":{"team":{"command":"team-mcp"}}}`})
+		res := t.dry(t.sc, "claude-code", "copilot")
+		Expect(listed(res.Candidates)).To(ContainElement("claude-code mcp/team"))
+		Expect(listed(res.Candidates)).NotTo(ContainElement("copilot mcp/team"))
+	})
+
 	It("an entry holding anything lola owns is never offered, and never entered", func() {
 		t.files(t.proj, map[string]string{".claude/skills/review/stray.md": "stray\n", ".claude/skills/review/CLAUDE.md": "x\n"})
 		locked := filepath.Join(t.proj, ".claude", "skills", "review", "locked")

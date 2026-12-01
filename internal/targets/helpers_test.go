@@ -39,3 +39,24 @@ func builtin(id string) target.Target {
 	Expect(ok).To(BeTrue(), id)
 	return t
 }
+
+// everyKind is a module with one artifact of each kind.
+func everyKind() *module.Module {
+	return &module.Module{Name: "example",
+		Skills:       []module.Skill{{Name: "review", Dir: "skills/review", Doc: doc("---\ndescription: r\n---\nReview.\n")}},
+		Commands:     []module.Command{{Name: "ship", Doc: doc("---\ndescription: s\n---\nShip it.\n")}},
+		Agents:       []module.Agent{{Name: "rev", Doc: doc("---\ndescription: d\n---\nReview.\n")}},
+		MCPServers:   []module.MCPServer{{Name: "gh", Transport: "stdio", Command: "gh"}},
+		Rules:        []module.Rule{{Name: "tone", Body: "Be brief.\n"}},
+		RuntimeHooks: []module.RuntimeHookSet{{Source: "hooks/hooks.json", Hooks: []byte(`{}`)}},
+	}
+}
+
+// layoutOf lists where intents write: each path, with a JSON member's pointer after it.
+func layoutOf(ins []plan.Intent) []string {
+	out := []string{}
+	for _, in := range ins {
+		out = append(out, in.Path+in.Pointer)
+	}
+	return out
+}

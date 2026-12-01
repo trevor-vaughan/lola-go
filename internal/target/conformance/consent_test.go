@@ -55,6 +55,27 @@ var executed = map[string]map[string]map[string]string{
 		"command": {"hooks": dropped, "Hooks": dropped, "mcpServers": dropped, "MCPSERVERS": dropped},
 		"agent":   {"hooks": dropped, "Hooks": dropped, "mcpServers": dropped, "MCPSERVERS": dropped},
 	},
+	"cursor": {
+		// Cursor runs no hooks from a skill's frontmatter and starts no MCP servers from one
+		// (docs.grok.com/build/agents-window/skills); a subagent's keys are the closed set of its
+		// page (/subagents), which lola's agent keys drop the rest of; commands have no place.
+		"skill":   {"hooks": dropped, "Hooks": dropped, "mcpServers": dropped, "MCPSERVERS": dropped},
+		"command": {"hooks": unwritten, "mcpServers": unwritten},
+		"agent":   {"hooks": dropped, "Hooks": dropped, "mcpServers": dropped, "MCPSERVERS": dropped},
+	},
+	"copilot": {
+		"skill":   {"hooks": dropped, "Hooks": dropped, "mcpServers": dropped, "MCPSERVERS": dropped},
+		"command": {"hooks": dropped, "Hooks": dropped, "mcpServers": dropped, "MCPSERVERS": dropped},
+		"agent":   {"hooks": dropped, "Hooks": dropped, "mcpServers": dropped, "MCPSERVERS": dropped},
+	},
+	"windsurf": {
+		// Devin runs no hooks from a skill's frontmatter and starts no MCP servers from one
+		// (docs.devin.ai/desktop/cascade/skills); a workflow is Markdown lola writes from
+		// description alone; agents have no place.
+		"skill":   {"hooks": dropped, "Hooks": dropped, "mcpServers": dropped, "MCPSERVERS": dropped},
+		"command": {"hooks": dropped, "Hooks": dropped, "mcpServers": dropped, "MCPSERVERS": dropped},
+		"agent":   {"hooks": unwritten, "mcpServers": unwritten},
+	},
 	"agents": {
 		// The agentskills format (agentskills.io/specification) has no hooks or MCP key, and lola
 		// drops Claude's in case a tool reading .agents/skills starts them; .agents holds skills

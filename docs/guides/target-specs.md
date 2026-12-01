@@ -4,7 +4,7 @@ A guide for lola users; back to the [README](../../README.md).
 
 A *target* is an assistant lola installs modules into. Each one is a YAML *spec* that says where the
 assistant reads skills, commands, agents, MCP servers and rules, how lola finds it, and what its
-frontmatter accepts. lola ships specs for `claude-code`, `gemini-cli`, `opencode` and `agents`. You
+frontmatter accepts. lola ships specs for `claude-code`, `gemini-cli`, `opencode`, `cursor`, `copilot`, `windsurf` and `agents`. You
 can add a spec for a tool lola does not know, or write one with a built-in's id to replace it. No
 Go change and no rebuild is needed.
 
@@ -25,7 +25,7 @@ Put one file per target in `$XDG_CONFIG_HOME/lola/targets/` (normally `~/.config
 - If `targets` exists but is not a directory, every command stops and says so.
 
 `lola install --help` lists the targets, built-ins first (`claude-code`, `gemini-cli`, `opencode`,
-`agents`), then your own by id. `-t <id>` and `targets:` accept your id like any other.
+`cursor`, `copilot`, `windsurf`, `agents`), then your own by id. `-t <id>` and `targets:` accept your id like any other.
 
 ## A complete example
 
@@ -61,7 +61,7 @@ take (a `kind-unsupported` finding) and the rest installs. `lola uninstall pen` 
 | Field                   | Meaning                                                                                                                                                        |
 |-------------------------|----------------------------------------------------------------------------------------------------------------------------------------------------------------|
 | `id`                    | The target's name: lowercase letters, digits and single inner hyphens (`my-tool`).                                                                             |
-| `readers`               | For a target with no `exec` probe: what reads the files it writes. Required then, and refused when there is an `exec` probe.                                   |
+| `readers`               | For a target with no `exec` probe and no `detect.binaries`: what reads the files it writes. Required then, and refused otherwise.                              |
 | `kind_unsupported_note` | Optional text added to the finding for an artifact of a kind the target does not place.                                                                        |
 | `probe`                 | How lola reads the installed assistant's version: a list of methods, `exec` and `file`, tried in order. Omit it for a tool with no binary and no version file. |
 | `roots`                 | The directory lola writes into: `project:` and `user:`, each a root variable alone or followed by a clean relative path (`{config_home}/mytool`).              |
@@ -96,7 +96,8 @@ probe:
 lola tries the methods in order and uses the first version one yields. A method whose binary is
 not on `PATH`, or whose file does not exist, is passed over to the next; if none yields a
 version, the note is `probe/unknown-version` for the first method that failed, else
-`probe/not-found`. A target with no `exec` method needs `readers`, so a file probe alone still does.
+`probe/not-found`. A target with no `exec` method and no `detect.binaries` needs `readers`, so a
+file probe alone still does.
 The version read only adds findings; it never changes what lola writes (see `eras`).
 
 ### `roots`
@@ -113,6 +114,11 @@ Each scope takes exactly one of:
 - `dir: <path>`: set up when that directory exists under the root. `dir: .` means the root itself.
 
 Markers and `dir` are clean relative paths that stay inside the root.
+
+`binaries: [names]` beside the scopes lists extra commands lola looks up on `PATH` to see the tool
+installed. lola never runs them, so they give no version; with an `exec` probe, that probe's
+commands are looked up too. A target with an `exec` probe or `binaries` is an assistant lola offers
+where it is installed; one with neither is offered only where it is set up, like `agents`.
 
 ### `eras`
 
@@ -140,7 +146,7 @@ earlier output.
 | `summary`           | Optional. What this era reads differently, in plain text of at most 80 characters, shown beside the era's label when `lola install` asks which version to write for. An era with `extends` keeps the previous era's summary unless it gives its own. |
 | `extends: previous` | Start from the era before and change only what differs. Not allowed on the first era.                                                                                                                                                                |
 | `remove`            | With `extends`, delete from the previous era: `layout.<kind>`, `kinds.<kind>.keys.<key>` or `behaviors.<id>`.                                                                                                                                        |
-| `vars`              | Your own path variables, `{project: ..., user: ...}` each, for use in `layout`.                                                                                                                                                                      |
+| `vars`              | Your own variables, `{project: ..., user: ...}` each, for use in `layout` paths and `shape`.                                                                                                                                                         |
 | `layout`            | Where each artifact kind goes. At least one entry.                                                                                                                                                                                                   |
 | `kinds`             | What frontmatter each kind accepts.                                                                                                                                                                                                                  |
 | `behaviors`         | Constructs in a command body the tool treats differently from Claude Code.                                                                                                                                                                           |
@@ -152,6 +158,11 @@ earlier output.
 entry. The entry's `mech` names the Go mechanism that writes it; the other fields are that
 mechanism's parameters, and any it does not take is an error.
 
+Every entry also takes `scopes`: the scopes the kind is placed at, `[project]`, `[user]` or both
+(the default). At a scope it leaves out, an artifact of that kind gets a `kind-unsupported` finding
+ending `at user scope` (or `at project scope`), and the rest of the module installs. A path needs to
+be valid only at the scopes the entry is placed at.
+
 | `mech`            | Places             | Required                   | Optional                                                                             |
 |-------------------|--------------------|----------------------------|--------------------------------------------------------------------------------------|
 | `skill-dir`       | `skill`            | `path`                     | `shared`, `reads_shared_skills`, `name_matches_dir`, `prepend_name`, `hook_settings` |
@@ -159,7 +170,7 @@ mechanism's parameters, and any it does not take is an error.
 | `markdown-file`   | `command`, `agent` | `path`, `ext`              | `prepend_name`, `defaults`, `arguments`, `sidecar`, `hook_settings`                  |
 | `toml-command`    | `command`          | `path`, `ext`              | `sidecar`                                                                            |
 | `json-servers`    | `mcp`              | `file`, `pointer`, `shape` | none                                                                                 |
-| `rules-dir`       | `rule`             | `path`                     | `concat`, `register`                                                                 |
+| `rules-dir`       | `rule`             | `path`                     | `ext`, `frontmatter`, `flat`, `concat`, `register`                                   |
 | `claude-hooks`    | `runtime-hook`     | `file`                     | none                                                                                 |
 
 Parameters:
@@ -174,20 +185,34 @@ Parameters:
 - `prepend_name: true`: add `name:` from the file name when the frontmatter has none.
 - `defaults` (agents): frontmatter keys added to an agent that lacks them (`{mode: subagent}`).
 - `arguments` (commands): `keep` leaves `$ARGUMENTS`, `$0`, `$1` as written; `one-based` renumbers
-  them from 1 and reports it.
+  them from 1 and reports it; `as-text` is for a tool that neither fills placeholders nor runs
+  shell in a command: lola writes the body as it is and warns (`command-arguments-dropped`,
+  `command-shell-dropped`).
 - `sidecar` (commands, and required for them): `copy` copies a command's sidecar directory
   beside the command; `drop` does not. `markdown-file` and `toml-command` commands need one or the
   other.
 - `file` (`json-servers`, `claude-hooks`, `register`): a path, or `{first: [a, b]}` for the first
   that exists, else the last. `first:` needs two or more candidates. `claude-hooks` takes a plain
   path only.
-- `pointer` (`json-servers`): a JSON Pointer to the servers object (`/mcpServers`). `shape` is
-  `claude`, `gemini` or `opencode`.
+- `pointer` (`json-servers`): a JSON Pointer to the servers object (`/mcpServers`). `shape` is the
+  server object's form: `claude`, `gemini`, `opencode`, `copilot` (Copilot CLI's: `type: local`,
+  `command`, `args`, `env`, `cwd`, or `type: http`/`sse`, `url`, `headers`; `tools: ["*"]` on
+  each), `cursor` (`{command, args, env}` or `{url, headers}`; `${VAR}` becomes `${env:VAR}`) or
+  `windsurf` (as `cursor`, with `transport: http` or `sse` on a remote server). It may be one of
+  the era's `vars` (`shape: "{mcp_shape}"`), for a tool that reads a different form at each scope.
 - `concat` (`rules-dir`): one file name; the module's rules are joined into
-  `<path>/<module>/<concat>` instead of one `<path>/<module>/<rule>.md` each.
+  `<path>/<module>/<concat>` instead of one file each. It takes no `ext`, `frontmatter` or `flat`.
+- `ext` (`rules-dir`): the extension of each rule file, `.md` unless set (`.mdc`,
+  `.instructions.md`).
+- `frontmatter` (`rules-dir`): keys written at the top of every rule file, each a string, number or
+  boolean (`frontmatter: {alwaysApply: true}`). The rule's body follows unchanged.
+- `flat: true` (`rules-dir`): write `<path>/<module>-<rule><ext>` with no module directory, for a
+  tool that reads only the top level of its rules directory. It takes no `register`. Two modules
+  whose names join to the same file (`a` with rule `b-c`, `a-b` with rule `c`) cannot both be
+  installed: the second install is refused, naming the module that owns the file.
 - `register` (`rules-dir`): after writing, add a member to the JSON list `list` (a JSON Pointer
   such as `/instructions`) in `file`. `member: dir` adds the module's directory; `member: glob`
-  adds `<dir>/*.md`. For example, `register: {file: .gemini/settings.json, list: /context/includeDirectories,
+  adds `<dir>/*<ext>`. For example, `register: {file: .gemini/settings.json, list: /context/includeDirectories,
   member: dir}`.
 
 ### Path variables
@@ -288,7 +313,7 @@ the built-in:
 
 1. Copy its spec from
    [`internal/targetspec/specs/`](../../internal/targetspec/specs/) (`claude-code.yaml`,
-   `gemini-cli.yaml`, `opencode.yaml`, `agents.yaml`) to `~/.config/lola/targets/<id>.yaml`.
+   `gemini-cli.yaml`, `opencode.yaml`, `cursor.yaml`, `copilot.yaml`, `windsurf.yaml`, `agents.yaml`) to `~/.config/lola/targets/<id>.yaml`.
 2. Edit the copy.
 
 lola tells you each time:

@@ -891,6 +891,287 @@ var _ = Describe("Compute", func() {
 		})
 	})
 
+	Describe("a destination two targets share", func() {
+		const other, rel = "agents", ".agents/skills/x/SKILL.md"
+		skill := func(t, data string) plan.Intent {
+			return plan.Intent{Target: t, Kind: "skill", Name: "x", Op: plan.OpWriteFile, Path: rel, Data: []byte(data), Mode: 0o644}
+		}
+		server := func(t, value string) plan.Intent {
+			return plan.Intent{Target: t, Kind: "mcp", Name: "gh", Op: plan.OpSetJSON, Path: ".mcp.json", Pointer: "/mcpServers/gh", Value: []byte(value)}
+		}
+		on := func(targets []string, name string, intents ...plan.Intent) plan.Request {
+			return plan.Request{Roots: map[string]string{tgt: root, other: root}, Ledger: led, Changes: []plan.ModuleChange{
+				{Name: name, Entry: &ledger.Entry{Source: "/s/" + name, Digest: "sha256:new"}, Targets: targets, Intents: intents}}}
+		}
+		gone := func(targets ...string) plan.Request {
+			return plan.Request{Roots: map[string]string{tgt: root, other: root}, Ledger: led,
+				Changes: []plan.ModuleChange{{Name: "m", Targets: targets}}}
+		}
+		path := func() string { return filepath.Join(root, rel) }
+
+		It("writes a member two targets of one run want once, records it for both, and removes it once", func() {
+			both := on([]string{tgt, other}, "m", server(tgt, `{"command":"gh"}`), server(other, `{"command":"gh"}`))
+			p, err := plan.Compute(both)
+			Expect(err).NotTo(HaveOccurred())
+			Expect(p.Steps).To(ConsistOf(
+				And(HaveField("Target", tgt), HaveField("Action", plan.ActionCreate)),
+				And(HaveField("Target", other), HaveField("Action", plan.ActionAdopt), HaveField("Note", "written for claude-code"))))
+			Expect(p.Files).To(HaveLen(1))
+			apply(p)
+			Expect(led.Modules["m"].Artifacts).To(ConsistOf(HaveField("Target", tgt), HaveField("Target", other)))
+
+			p, err = plan.Compute(on([]string{tgt, other}, "m", server(tgt, `{"command":"gh"}`), server(other, `{"command":"gh"}`)))
+			Expect(err).NotTo(HaveOccurred())
+			Expect(p.Steps).To(BeEmpty(), "an unchanged shared member plans nothing")
+
+			p, err = plan.Compute(gone(tgt, other))
+			Expect(err).NotTo(HaveOccurred())
+			Expect(p.Steps).To(ConsistOf(
+				And(HaveField("Target", other), HaveField("Action", plan.ActionDelete)),
+				And(HaveField("Target", tgt), HaveField("Action", plan.ActionForget), HaveField("Note", "removed for agents"))))
+			Expect(p.Files).To(HaveLen(1))
+		})
+
+		It("removes the file it created for one target when the other drops its last member", func() {
+			p, err := plan.Compute(on([]string{tgt, other}, "m", server(tgt, `{"command":"gh"}`), server(other, `{"command":"gh"}`)))
+			Expect(err).NotTo(HaveOccurred())
+			apply(p)
+			p, err = plan.Compute(gone(tgt, other))
+			Expect(err).NotTo(HaveOccurred())
+			Expect(p.Files).To(ConsistOf(And(HaveField("Logical", ".mcp.json"), HaveField("Delete", true))))
+			Expect(p.Ledger.Created).To(BeEmpty())
+		})
+
+		It("refuses another target's different content for a destination one target keeps, even with --force", func() {
+			p, err := plan.Compute(on([]string{tgt}, "m", server(tgt, `{"command":"gh"}`)))
+			Expect(err).NotTo(HaveOccurred())
+			apply(p)
+			r := on([]string{other}, "m", server(other, `{"command":"other"}`))
+			r.Force = true
+			_, err = plan.Compute(r)
+			Expect(conflicts(err)).To(ConsistOf(And(HaveField("Target", other), HaveField("Forceable", false),
+				HaveField("Reason", "also written for claude-code with different content; one destination cannot hold both"))))
+		})
+
+		It("adopts for a target added beside the one that wrote the file, whichever intent comes first", func() {
+			p, err := plan.Compute(on([]string{tgt}, "m", skill(tgt, "v1")))
+			Expect(err).NotTo(HaveOccurred())
+			apply(p)
+			p, err = plan.Compute(on([]string{tgt, other}, "m", skill(other, "v1"), skill(tgt, "v1")))
+			Expect(err).NotTo(HaveOccurred())
+			Expect(p.Files).To(BeEmpty())
+			Expect(p.Steps).To(ConsistOf(And(HaveField("Target", other), HaveField("Action", plan.ActionAdopt), HaveField("Note", "written for claude-code"))))
+			Expect(p.Ledger.Modules["m"].Artifacts).To(ConsistOf(HaveField("Target", tgt), HaveField("Target", other)))
+		})
+
+		It("takes over a file another module releases on another target as its owner", func() {
+			p, err := plan.Compute(on([]string{tgt}, "a", skill(tgt, "v1")))
+			Expect(err).NotTo(HaveOccurred())
+			apply(p)
+			p, err = plan.Compute(plan.Request{Roots: map[string]string{tgt: root, other: root}, Ledger: led, Changes: []plan.ModuleChange{
+				{Name: "a", Targets: []string{tgt}},
+				{Name: "b", Entry: &ledger.Entry{Source: "/s/b", Digest: "sha256:new"}, Targets: []string{other}, Intents: []plan.Intent{skill(other, "v2")}}}})
+			Expect(err).NotTo(HaveOccurred())
+			Expect(p.Steps).To(ConsistOf(
+				And(HaveField("Module", "b"), HaveField("Action", plan.ActionUpdate), HaveField("Forced", "")),
+				And(HaveField("Module", "a"), HaveField("Action", plan.ActionForget), HaveField("Note", "still installed for agents"))))
+		})
+
+		It("does not take a file another target created under another root as its own", func() {
+			Expect(os.WriteFile(filepath.Join(root, ".mcp.json"), []byte(`{}`), 0o644)).To(Succeed())
+			p, err := plan.Compute(on([]string{tgt}, "m", server(tgt, `{"command":"gh"}`)))
+			Expect(err).NotTo(HaveOccurred())
+			apply(p)
+			led.Created = append(led.Created, ledger.FileRef{Target: other, Path: ".mcp.json"})
+			p, err = plan.Compute(plan.Request{Roots: map[string]string{tgt: root, other: filepath.Join(root, "elsewhere")}, Ledger: led,
+				Changes: []plan.ModuleChange{{Name: "m", Targets: []string{tgt}}}})
+			Expect(err).NotTo(HaveOccurred())
+			Expect(p.Files).To(ConsistOf(And(HaveField("Logical", ".mcp.json"), HaveField("Delete", false))))
+			Expect(p.Ledger.Created).To(ConsistOf(ledger.FileRef{Target: other, Path: ".mcp.json"}))
+		})
+
+		Describe("against a module that keeps it, planned later in the same run", func() {
+			run := func(force bool, data string) (*plan.Plan, error) {
+				r := plan.Request{Roots: map[string]string{tgt: root, other: root}, Ledger: led, Force: force, Changes: []plan.ModuleChange{
+					{Name: "b", Entry: &ledger.Entry{Source: "/s/b", Digest: "sha256:new"}, Targets: []string{other}, Intents: []plan.Intent{skill(other, data)}},
+					{Name: "z", Entry: &ledger.Entry{Source: "/s/z", Digest: "sha256:new"}, Targets: []string{tgt}, Intents: []plan.Intent{skill(tgt, "v1")}}}}
+				return plan.Compute(r)
+			}
+			BeforeEach(func() {
+				p, err := plan.Compute(on([]string{tgt}, "z", skill(tgt, "v1")))
+				Expect(err).NotTo(HaveOccurred())
+				apply(p)
+			})
+
+			It("adopts the same content with a step", func() {
+				p, err := run(false, "v1")
+				Expect(err).NotTo(HaveOccurred())
+				Expect(p.Files).To(BeEmpty())
+				Expect(p.Steps).To(ConsistOf(And(HaveField("Module", "b"), HaveField("Action", plan.ActionAdopt), HaveField("Note", "written for claude-code"))))
+			})
+
+			It("refuses different content, even with --force", func() {
+				for _, force := range []bool{false, true} {
+					_, err := run(force, "v2")
+					Expect(conflicts(err)).To(ConsistOf(And(HaveField("Target", other), HaveField("Forceable", false),
+						HaveField("Reason", "also written for claude-code with different content; one destination cannot hold both"))), "force=%v", force)
+				}
+			})
+		})
+
+		It("rewrites the file a kept owner lost instead of adopting it, and refuses one it hand-edited", func() {
+			p, err := plan.Compute(on([]string{tgt}, "z", skill(tgt, "v1")))
+			Expect(err).NotTo(HaveOccurred())
+			apply(p)
+			Expect(os.Remove(path())).To(Succeed())
+			p, err = plan.Compute(on([]string{other}, "b", skill(other, "v1")))
+			Expect(err).NotTo(HaveOccurred())
+			Expect(p.Steps).To(ConsistOf(And(HaveField("Module", "b"), HaveField("Action", plan.ActionCreate))))
+			Expect(p.Files).To(ConsistOf(HaveField("Data", []byte("v1"))))
+
+			Expect(os.WriteFile(path(), []byte("mine"), 0o644)).To(Succeed())
+			_, err = plan.Compute(on([]string{other}, "b", skill(other, "v1")))
+			Expect(conflicts(err)).To(ConsistOf(And(HaveField("Target", other), HaveField("Reason", "hand-edited since lola wrote it"))))
+		})
+
+		It("refuses two targets writing different content to one destination, even with --force", func() {
+			r := on([]string{tgt, other}, "m", server(tgt, `{"command":"gh"}`), server(other, `{"command":"other"}`))
+			r.Force = true
+			_, err := plan.Compute(r)
+			Expect(conflicts(err)).To(ConsistOf(And(HaveField("Target", other), HaveField("Forceable", false),
+				HaveField("Reason", "also written for claude-code with different content; one destination cannot hold both"))))
+		})
+
+		It("hands the file to the other target without deleting it", func() {
+			p, err := plan.Compute(on([]string{tgt}, "m", skill(tgt, "v1")))
+			Expect(err).NotTo(HaveOccurred())
+			apply(p)
+			p, err = plan.Compute(on([]string{tgt, other}, "m", skill(other, "v1")))
+			Expect(err).NotTo(HaveOccurred())
+			Expect(p.Files).To(BeEmpty())
+			Expect(p.Steps).To(ConsistOf(And(HaveField("Target", tgt), HaveField("Action", plan.ActionForget), HaveField("Note", "still installed for agents"))))
+			apply(p)
+			Expect(path()).To(BeAnExistingFile())
+			Expect(led.Modules["m"].Artifacts).To(ConsistOf(HaveField("Target", other)))
+		})
+
+		It("updates the file it takes over as its owner, not as a stranger's", func() {
+			p, err := plan.Compute(on([]string{tgt}, "m", skill(tgt, "v1")))
+			Expect(err).NotTo(HaveOccurred())
+			apply(p)
+			p, err = plan.Compute(on([]string{tgt, other}, "m", skill(other, "v2")))
+			Expect(err).NotTo(HaveOccurred())
+			Expect(p.Steps).To(ConsistOf(
+				And(HaveField("Target", other), HaveField("Action", plan.ActionUpdate), HaveField("Forced", "")),
+				And(HaveField("Target", tgt), HaveField("Action", plan.ActionForget))))
+			apply(p)
+			Expect(os.ReadFile(path())).To(Equal([]byte("v2")))
+		})
+
+		It("forgets the file when one owning target leaves and the other keeps it, and deletes it once when both leave", func() {
+			p, err := plan.Compute(on([]string{tgt}, "m", skill(tgt, "v1")))
+			Expect(err).NotTo(HaveOccurred())
+			apply(p)
+			p, err = plan.Compute(on([]string{other}, "m", skill(other, "v1")))
+			Expect(err).NotTo(HaveOccurred())
+			Expect(p.Steps).To(ConsistOf(And(HaveField("Target", other), HaveField("Action", plan.ActionAdopt), HaveField("Note", "written for claude-code"))))
+			apply(p)
+
+			p, err = plan.Compute(gone(tgt))
+			Expect(err).NotTo(HaveOccurred())
+			Expect(p.Steps).To(ConsistOf(And(HaveField("Action", plan.ActionForget), HaveField("Note", "still installed for agents"))))
+			Expect(p.Files).To(BeEmpty())
+
+			p, err = plan.Compute(gone(tgt, other))
+			Expect(err).NotTo(HaveOccurred())
+			Expect(p.Steps).To(ContainElements(
+				And(HaveField("Target", other), HaveField("Action", plan.ActionDelete)),
+				And(HaveField("Target", tgt), HaveField("Action", plan.ActionForget), HaveField("Note", "removed for agents"))))
+			Expect(p.Files).To(ConsistOf(HaveField("Delete", true)))
+			apply(p)
+			Expect(path()).NotTo(BeAnExistingFile())
+		})
+
+		Describe("one file two targets edit on different keys", func() {
+			srv := func(t, name, value string) plan.Intent {
+				return plan.Intent{Target: t, Kind: "mcp", Name: name, Op: plan.OpSetJSON, Path: ".mcp.json", Pointer: "/mcpServers/" + name, Value: []byte(value)}
+			}
+			mod := func(name string, targets []string, intents ...plan.Intent) plan.ModuleChange {
+				return plan.ModuleChange{Name: name, Entry: &ledger.Entry{Source: "/s/" + name, Digest: "sha256:new"}, Targets: targets, Intents: intents}
+			}
+			run := func(changes ...plan.ModuleChange) (*plan.Plan, error) {
+				return plan.Compute(plan.Request{Roots: map[string]string{tgt: root, other: root}, Ledger: led, Changes: changes})
+			}
+			mcpFile := func() string {
+				b, err := os.ReadFile(filepath.Join(root, ".mcp.json"))
+				Expect(err).NotTo(HaveOccurred())
+				return string(b)
+			}
+
+			It("writes one module's server for one target and another module's for the other in one run", func() {
+				p, err := run(mod("a", []string{tgt}, srv(tgt, "x", `{"command":"x"}`)), mod("b", []string{other}, srv(other, "y", `{"command":"y"}`)))
+				Expect(err).NotTo(HaveOccurred())
+				Expect(p.Files).To(HaveLen(1))
+				apply(p)
+				Expect(mcpFile()).To(MatchJSON(`{"mcpServers":{"x":{"command":"x"},"y":{"command":"y"}}}`))
+				Expect(led.Created).To(HaveLen(1))
+			})
+
+			It("removes both modules' servers in one run, and the file lola created with them", func() {
+				for _, c := range []plan.ModuleChange{mod("a", []string{tgt}, srv(tgt, "x", `{"command":"x"}`)), mod("b", []string{other}, srv(other, "y", `{"command":"y"}`))} {
+					p, err := run(c)
+					Expect(err).NotTo(HaveOccurred())
+					apply(p)
+				}
+				p, err := run(plan.ModuleChange{Name: "a", Targets: []string{tgt}}, plan.ModuleChange{Name: "b", Targets: []string{other}})
+				Expect(err).NotTo(HaveOccurred())
+				Expect(p.Steps).To(ConsistOf(
+					And(HaveField("Module", "a"), HaveField("Action", plan.ActionDelete)),
+					And(HaveField("Module", "b"), HaveField("Action", plan.ActionDelete))))
+				Expect(p.Files).To(ConsistOf(HaveField("Delete", true)))
+				apply(p)
+				Expect(filepath.Join(root, ".mcp.json")).NotTo(BeAnExistingFile())
+				Expect(led.Created).To(BeEmpty())
+			})
+
+			It("installs a server both targets take beside one only the second takes, and removes them target by target", func() {
+				p, err := run(mod("m", []string{tgt, other}, srv(tgt, "x", `{"command":"x"}`), srv(other, "x", `{"command":"x"}`), srv(other, "y", `{"command":"y"}`)))
+				Expect(err).NotTo(HaveOccurred())
+				Expect(p.Steps).To(ConsistOf(
+					And(HaveField("Target", tgt), HaveField("Key", "/mcpServers/x"), HaveField("Action", plan.ActionCreate)),
+					And(HaveField("Target", other), HaveField("Key", "/mcpServers/x"), HaveField("Action", plan.ActionAdopt), HaveField("Note", "written for claude-code")),
+					And(HaveField("Target", other), HaveField("Key", "/mcpServers/y"), HaveField("Action", plan.ActionCreate))))
+				Expect(p.Files).To(HaveLen(1))
+				apply(p)
+				Expect(mcpFile()).To(MatchJSON(`{"mcpServers":{"x":{"command":"x"},"y":{"command":"y"}}}`))
+
+				p, err = run(plan.ModuleChange{Name: "m", Targets: []string{other}})
+				Expect(err).NotTo(HaveOccurred())
+				Expect(p.Steps).To(ConsistOf(
+					And(HaveField("Key", "/mcpServers/x"), HaveField("Action", plan.ActionForget), HaveField("Note", "still installed for claude-code")),
+					And(HaveField("Key", "/mcpServers/y"), HaveField("Action", plan.ActionDelete))))
+				apply(p)
+				Expect(mcpFile()).To(MatchJSON(`{"mcpServers":{"x":{"command":"x"}}}`))
+				Expect(led.Created).To(HaveLen(1), "the file stays lola's while claude-code keeps a server in it")
+
+				p, err = run(plan.ModuleChange{Name: "m", Targets: []string{tgt}})
+				Expect(err).NotTo(HaveOccurred())
+				Expect(p.Files).To(ConsistOf(HaveField("Delete", true)))
+				apply(p)
+				Expect(led.Created).To(BeEmpty())
+			})
+
+			It("still refuses different content for one server of the shared file, even with --force", func() {
+				r := plan.Request{Roots: map[string]string{tgt: root, other: root}, Ledger: led, Force: true, Changes: []plan.ModuleChange{
+					mod("a", []string{tgt}, srv(tgt, "x", `{"command":"x"}`), srv(tgt, "z", `{"command":"z"}`)),
+					mod("b", []string{other}, srv(other, "x", `{"command":"other"}`))}}
+				_, err := plan.Compute(r)
+				Expect(conflicts(err)).To(ConsistOf(And(HaveField("Target", other), HaveField("Key", "/mcpServers/x"), HaveField("Forceable", false),
+					HaveField("Reason", "also written for claude-code with different content; one destination cannot hold both"))))
+			})
+		})
+	})
+
 	It("Observe reports current hashes and absence", func() {
 		put(".claude/commands/x.md", "X")
 		Expect(plan.Observe(root, fileArt(".claude/commands/x.md", "X"))).To(Equal(sum("X")))

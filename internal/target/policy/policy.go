@@ -15,8 +15,9 @@ import (
 // era's mechanisms contribute, follow the era's behaviors and precede its shared fragments.
 func Capabilities(id string, era targetspec.Era, mechRules []target.ContentRule) target.Capabilities {
 	caps := target.Capabilities{Kinds: map[string]target.KindSpec{}}
-	layout := era.Layout(false) // whether hook_settings is set does not depend on scope
-	for kind, entry := range layout {
+	// Every entry, whatever its scopes: a kind placed at one scope is still one the target takes,
+	// and whether hook_settings is set does not depend on scope.
+	for kind, entry := range era.Entries {
 		caps.Kinds[kind] = kindSpec(id, kind, era.Kinds[kind], entry.HookSettings == "")
 	}
 	for _, b := range era.Behaviors {

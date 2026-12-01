@@ -110,6 +110,19 @@ func SkillRules(id string) []ContentRule {
 	}
 }
 
+// CommandTextRules are lola's findings for a command whose body a target sends to the model as
+// written: it runs no shell and fills no argument placeholders.
+func CommandTextRules(id string) []ContentRule {
+	return []ContentRule{
+		{Kind: "command", Pattern: Shell, Severity: SeverityWarn,
+			Code: "command-shell-dropped", Text: id + " does not run shell in commands; it reaches the model as text",
+			Hint: `wrap the shell in {% if target != "` + id + `" %}…{% endif %} in the command's .md.liquid template`},
+		{Kind: "command", Pattern: placeholder, Severity: SeverityWarn,
+			Code: "command-arguments-dropped", Text: id + " does not fill argument placeholders in commands; they reach the model as written",
+			Hint: `wrap the placeholders in {% if target != "` + id + `" %}…{% endif %} in the command's .md.liquid template`},
+	}
+}
+
 // argument is one of Claude's argument placeholders: $ARGUMENTS[N], $ARGUMENTS, $N or
 // $name. Arguments drops a $ARGUMENTS followed by [ and undeclared names.
 var argument = regexp.MustCompile(`\$(?:ARGUMENTS\[(\d+)\]|(ARGUMENTS)|(\d+)|([A-Za-z_][A-Za-z0-9_]*))`)

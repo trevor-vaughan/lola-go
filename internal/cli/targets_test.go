@@ -41,7 +41,7 @@ var _ = Describe("user target specs", func() {
 		write("quill.yaml", quillSpec)
 		r := lola("install", "--help")
 		Expect(r.code).To(Equal(0), r.err)
-		Expect(r.out).To(ContainSubstring("claude-code, gemini-cli, opencode, agents, quill."))
+		Expect(r.out).To(ContainSubstring("claude-code, gemini-cli, opencode, cursor, copilot, windsurf, agents, quill."))
 	})
 
 	It("installs into a user target and accepts it in a module entry's targets", func() {

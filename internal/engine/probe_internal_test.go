@@ -71,6 +71,22 @@ var _ = Describe("reading an assistant's version through its probes", func() {
 		run     = `exec: {binaries: [quill], args: [--version], match: '(\d+\.\d+\.\d+)'}`
 	)
 
+	It("finds an assistant by a binary its spec only looks up, and never runs it", func() {
+		s, err := targetspec.Parse("quill.yaml", []byte("id: quill\nroots: {project: \"{project}\", user: \"{home}\"}\n"+
+			"detect: {binaries: [quill], project: {any: [.quill/]}, user: {any: [.quill/]}}\n"+
+			"eras:\n  - since: \"1.0\"\n    layout:\n      agent: {mech: markdown-file, path: .quill/agents, ext: .md}\n"))
+		Expect(err).NotTo(HaveOccurred())
+		t := spec.New(s)
+		ran := filepath.Join(root, "ran")
+		binary("quill", "touch '"+ran+"'\necho 1.2.3\n")
+		e.Targets = []target.Target{t}
+		Expect(e.Detect(Scope{Kind: target.User})).To(Equal([]Assistant{{Target: "quill", Binary: filepath.Join(e.Paths.Search[0], "quill"), Marked: true}}))
+		v, f := read(t)
+		Expect(v).To(BeEmpty())
+		Expect(f).To(BeNil())
+		Expect(ran).NotTo(BeAnExistingFile())
+	})
+
 	It("reads a version from a JSON file by its pointer", func() {
 		put("state.json", `{"app": {"version": "1.4.0"}}`)
 		Expect(read(quill(pointer))).To(Equal("1.4.0"))

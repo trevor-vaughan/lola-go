@@ -185,6 +185,132 @@ var _ = Describe("Migrate", func() {
 		Expect(res.Nothing).To(BeTrue(), "a second run does nothing")
 	})
 
+	It("installs for Cursor, replaces with backup, moves the commands it does not write, and keeps the rule file", func() {
+		writeTree(proj, map[string]string{
+			".cursor/skills/review/SKILL.md":              "python skill\n",
+			".cursor/skills/review/ref/checks.md":         "checks\n",
+			".cursor/commands/ship.md":                    "python ship\n",
+			".cursor/commands/ship/notes.txt":             "python sidecar\n",
+			".cursor/agents/critic.md":                    "python critic\n",
+			".cursor/mcp.json":                            `{"mcpServers":{"lola-gh":{"command":"gh-mcp"}}}` + "\n",
+			".cursor/rules/review-instructions.mdc":       "---\nalwaysApply: true\n---\nBe kind.\n",
+			".lola/modules/review/skills/review/SKILL.md": "python copy\n",
+		})
+		h.install(rec{"module": "review", "assistant": "cursor", "project_path": proj, "skills": []string{"review"},
+			"commands": []string{"ship"}, "agents": []string{"critic"}, "mcps": []string{"lola-gh"}, "has_instructions": true})
+		res, err := run(migrate.Options{})
+		Expect(err).NotTo(HaveOccurred())
+		d, t := res.Destinations[0], trashOf(res)
+		Expect(d.Status).To(Equal(migrate.StatusMigrated))
+		Expect(d.Installs).To(ConsistOf(And(HaveField("Module", "review"), HaveField("Targets", []string{"cursor"}),
+			HaveField("Status", migrate.InstallNew))))
+
+		Expect(read(filepath.Join(proj, ".cursor/skills/review/SKILL.md"))).To(ContainSubstring("Review it."))
+		Expect(read(filepath.Join(proj, ".cursor/agents/critic.md"))).To(ContainSubstring("Criticize."))
+		Expect(read(filepath.Join(proj, ".cursor/mcp.json"))).To(ContainSubstring(`"--stdio"`))
+		Expect(read(filepath.Join(t, ".cursor/skills/review/SKILL.md"))).To(Equal("python skill\n"), "replaced files are backed up first")
+		Expect(read(filepath.Join(t, ".cursor/agents/critic.md"))).To(Equal("python critic\n"))
+		Expect(read(filepath.Join(t, ".cursor/mcp.json"))).To(ContainSubstring(`"gh-mcp"`))
+		Expect(d.Replaced).To(ContainElements(
+			migrate.Moved{Path: filepath.Join(proj, ".cursor/skills/review"), Kind: migrate.KindSkill, Trash: filepath.Join(t, ".cursor/skills/review")},
+			migrate.Moved{Path: filepath.Join(proj, ".cursor/agents/critic.md"), Kind: migrate.KindAgent, Trash: filepath.Join(t, ".cursor/agents/critic.md")},
+			migrate.Moved{Path: filepath.Join(proj, ".cursor/mcp.json"), Key: "/mcpServers/lola-gh", Kind: migrate.KindMCP, Trash: filepath.Join(t, ".cursor/mcp.json")},
+		))
+		Expect(d.Moved).To(ConsistOf(
+			migrate.Moved{Path: filepath.Join(proj, ".cursor/commands/ship.md"), Kind: migrate.KindCommand, Trash: filepath.Join(t, ".cursor/commands/ship.md")},
+			migrate.Moved{Path: filepath.Join(proj, ".cursor/commands/ship"), Kind: migrate.KindCommand, Trash: filepath.Join(t, ".cursor/commands/ship")},
+		), "Cursor commands are no place lola writes")
+		Expect(filepath.Join(proj, ".cursor/commands/ship.md")).NotTo(BeAnExistingFile())
+		Expect(d.NotMigrated).To(ContainElement(And(HaveField("What", migrate.ItemInstructions),
+			HaveField("Path", filepath.Join(proj, ".cursor/rules/review-instructions.mdc")))))
+		Expect(read(filepath.Join(proj, ".cursor/rules/review-instructions.mdc"))).To(ContainSubstring("Be kind."), "instructions are never edited")
+		Expect(res.Home.Action).To(Equal(migrate.HomeMove))
+
+		res, err = run(migrate.Options{})
+		Expect(err).NotTo(HaveOccurred())
+		Expect(res.Nothing).To(BeTrue(), "a second run does nothing")
+	})
+
+	It("installs for both Copilots, replaces with backup, moves the prompt sidecar, and leaves VS Code's MCP entries and the instruction block", func() {
+		writeTree(proj, map[string]string{
+			".github/skills/review/SKILL.md":              "python skill\n",
+			".github/prompts/ship.prompt.md":              "python ship\n",
+			".github/prompts/ship.prompt/notes.txt":       "python sidecar\n",
+			".github/agents/critic.agent.md":              "python critic\n",
+			".vscode/mcp.json":                            `{"mcpServers":{"lola-gh":{"command":"gh-mcp"}},"servers":{"lola-gh":{"command":"gh-mcp","type":"stdio"}}}` + "\n",
+			".github/copilot-instructions.md":             "<!-- lola:instructions:start -->\n<!-- lola:module:review:start -->\nBe kind.\n<!-- lola:module:review:end -->\n<!-- lola:instructions:end -->\n",
+			".lola/modules/review/skills/review/SKILL.md": "python copy\n",
+		})
+		copilot := func(assistant string) rec {
+			return rec{"module": "review", "assistant": assistant, "project_path": proj, "skills": []string{"review"},
+				"commands": []string{"ship"}, "agents": []string{"critic"}, "mcps": []string{"lola-gh"}, "has_instructions": true}
+		}
+		h.install(copilot("copilot-cli"), copilot("copilot-vscode"))
+		res, err := run(migrate.Options{})
+		Expect(err).NotTo(HaveOccurred())
+		d, t := res.Destinations[0], trashOf(res)
+		Expect(d.Status).To(Equal(migrate.StatusMigrated))
+		Expect(d.Installs).To(ConsistOf(And(HaveField("Module", "review"), HaveField("PythonModules", []string{"review"}),
+			HaveField("Targets", []string{"copilot"}), HaveField("Status", migrate.InstallNew))))
+
+		Expect(read(filepath.Join(proj, ".github/skills/review/SKILL.md"))).To(ContainSubstring("Review it."))
+		Expect(read(filepath.Join(proj, ".github/prompts/ship.prompt.md"))).To(ContainSubstring("Ship $ARGUMENTS"))
+		Expect(read(filepath.Join(proj, ".github/agents/critic.agent.md"))).To(ContainSubstring("Criticize."))
+		Expect(read(filepath.Join(proj, ".mcp.json"))).To(ContainSubstring(`"--stdio"`))
+		Expect(read(filepath.Join(t, ".github/prompts/ship.prompt.md"))).To(Equal("python ship\n"), "replaced files are backed up first")
+		Expect(d.Replaced).To(ContainElements(
+			migrate.Moved{Path: filepath.Join(proj, ".github/skills/review"), Kind: migrate.KindSkill, Trash: filepath.Join(t, ".github/skills/review")},
+			migrate.Moved{Path: filepath.Join(proj, ".github/prompts/ship.prompt.md"), Kind: migrate.KindCommand, Trash: filepath.Join(t, ".github/prompts/ship.prompt.md")},
+			migrate.Moved{Path: filepath.Join(proj, ".github/agents/critic.agent.md"), Kind: migrate.KindAgent, Trash: filepath.Join(t, ".github/agents/critic.agent.md")},
+		))
+		Expect(d.Moved).To(ConsistOf(migrate.Moved{Path: filepath.Join(proj, ".github/prompts/ship.prompt"), Kind: migrate.KindCommand,
+			Trash: filepath.Join(t, ".github/prompts/ship.prompt")}), "lola drops a prompt's sidecar")
+		Expect(read(filepath.Join(proj, ".vscode/mcp.json"))).To(ContainSubstring(`"servers"`), "lola never edits .vscode/mcp.json")
+		Expect(d.NotMigrated).To(ContainElement(And(HaveField("What", migrate.ItemInstructions),
+			HaveField("Path", filepath.Join(proj, ".github/copilot-instructions.md")))))
+		Expect(read(filepath.Join(proj, ".github/copilot-instructions.md"))).To(ContainSubstring("Be kind."), "instructions are never edited")
+
+		res, err = run(migrate.Options{})
+		Expect(err).NotTo(HaveOccurred())
+		Expect(res.Nothing).To(BeTrue(), "a second run does nothing")
+	})
+
+	Describe("the hint for a Copilot MCP entry left in .vscode/mcp.json", func() {
+		BeforeEach(func() {
+			Expect(os.MkdirAll(filepath.Join(proj, ".github", "agents"), 0o755)).To(Succeed()) // Copilot is set up here
+			writeFile(filepath.Join(proj, ".vscode/mcp.json"), `{"mcpServers":{"lola-gh":{"command":"gh-mcp"}},"servers":{"lola-gh":{"command":"gh-mcp","type":"stdio"}}}`+"\n")
+			h.install(rec{"module": "review", "assistant": "copilot-cli", "project_path": proj, "mcps": []string{"lola-gh"}},
+				rec{"module": "review", "assistant": "copilot-vscode", "project_path": proj, "mcps": []string{"lola-gh"}})
+		})
+		left := func(res *migrate.Result) []migrate.Item {
+			var out []migrate.Item
+			for _, it := range res.Destinations[0].NotMigrated {
+				if it.What == migrate.ItemMCP {
+					out = append(out, it)
+				}
+			}
+			return out
+		}
+		item := func(key, hint string) migrate.Item {
+			return migrate.Item{What: migrate.ItemMCP, Module: "review", Path: filepath.Join(proj, ".vscode/mcp.json"), Marker: key, Hints: []string{hint}}
+		}
+
+		It("lists both entries, saying lola wrote the server to .mcp.json when the run did", func() {
+			res, err := run(migrate.Options{})
+			Expect(err).NotTo(HaveOccurred())
+			hint := "lola wrote the server to .mcp.json, which Copilot reads; remove the old entry from .vscode/mcp.json"
+			Expect(left(res)).To(ConsistOf(item("/mcpServers/lola-gh", hint), item("/servers/lola-gh", hint)))
+			Expect(read(filepath.Join(proj, ".mcp.json"))).To(ContainSubstring("lola-gh"))
+		})
+
+		It("does not on a dry run, which writes nothing", func() {
+			res, err := run(migrate.Options{Options: engine.Options{DryRun: true}})
+			Expect(err).NotTo(HaveOccurred())
+			generic := "it keeps working; remove the entry by hand when you no longer need it"
+			Expect(left(res)).To(ConsistOf(item("/mcpServers/lola-gh", generic), item("/servers/lola-gh", generic)))
+		})
+	})
+
 	It("writes nothing on a dry run, and shows what it would replace and move", func() {
 		python(proj)
 		h.install(record(proj))
@@ -646,14 +772,14 @@ var _ = Describe("Migrate", func() {
 			h.source("tools", map[string]string{"source": tools, "type": "folder"})
 			writeTree(proj, map[string]string{".lola/modules/tools/commands/t.md": "T\n", ".claude/commands/t.md": "python t\n"})
 			h.install(rec{"module": "tools", "assistant": "claude-code", "project_path": proj, "commands": []string{"t"}},
-				rec{"module": "tools", "assistant": "cursor", "project_path": proj})
+				rec{"module": "tools", "assistant": "openclaw", "project_path": proj})
 			before := snapshot(proj)
 			res, err := run(migrate.Options{})
 			Expect(err).NotTo(HaveOccurred())
 			d := res.Destinations[0]
 			Expect(d.Installs).To(BeEmpty())
-			Expect(d.Unmappable).To(ConsistOf(HaveField("Assistant", "cursor"),
-				HaveField("Reason", "kept with tools for cursor, which lola-go cannot migrate: they share the Python lola's copy of tools")))
+			Expect(d.Unmappable).To(ConsistOf(HaveField("Assistant", "openclaw"),
+				HaveField("Reason", "kept with tools for openclaw, which lola-go cannot migrate: they share the Python lola's copy of tools")))
 			Expect(snapshot(proj)).To(Equal(before))
 			Expect(res.Home.Action).To(Equal(migrate.HomeKeep))
 			Expect(res.Home.Reason).To(HavePrefix("2 record(s) lola-go cannot migrate are still in installed.yml"))
@@ -1229,7 +1355,7 @@ var _ = Describe("Migrate", func() {
 
 	It("reports a destination where every record is left as it is as nothing, and counts the records", func() {
 		python(proj)
-		h.install(record(proj), rec{"module": "review", "assistant": "cursor", "scope": "user"})
+		h.install(record(proj), rec{"module": "review", "assistant": "openclaw", "scope": "user"})
 		dry, err := run(migrate.Options{Options: engine.Options{DryRun: true}})
 		Expect(err).NotTo(HaveOccurred())
 		Expect(dry.Destinations[0].Status).To(Equal(migrate.StatusPlanned))

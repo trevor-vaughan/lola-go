@@ -1279,14 +1279,21 @@ func covers(rec Recorded, tgt, path, key string) bool {
 
 // leftMCP is an MCP entry the Python lola added at d that lola-go does not write. The user-scope
 // ~/.mcp.json is no user scope to Claude Code, so its hint says so, and says lola wrote the server
-// to ~/.claude.json only when the run is real and steps, the destination's install, write that server.
+// to ~/.claude.json only when the run is real and steps, the destination's install, write that
+// server; an entry of either Copilot in a project's .vscode/mcp.json is hinted the same way, for
+// the .mcp.json lola writes Copilot's servers to.
 func (r *runner) leftMCP(d *Destination, rec Recorded, why string, steps []plan.Step) Item {
 	hint := "it keeps working; remove the entry by hand when you no longer need it"
-	wrote := slices.ContainsFunc(steps, func(st plan.Step) bool {
-		return st.Target == "claude-code" && st.Path == ".claude.json" && st.Key == rec.Key && st.Action != plan.ActionDelete && st.Action != plan.ActionForget
-	})
-	if !r.opts.DryRun && wrote && d.Scope.Kind == target.User && rec.Target == "claude-code" && rec.Rel == ".mcp.json" {
+	wrote := func(path, key string) bool {
+		return !r.opts.DryRun && slices.ContainsFunc(steps, func(st plan.Step) bool {
+			return st.Target == rec.Target && st.Path == path && st.Key == key && st.Action != plan.ActionDelete && st.Action != plan.ActionForget
+		})
+	}
+	switch {
+	case d.Scope.Kind == target.User && rec.Target == "claude-code" && rec.Rel == ".mcp.json" && wrote(".claude.json", rec.Key):
 		hint = "Claude Code reads ~/.mcp.json only for sessions started in ~; lola wrote the server to ~/.claude.json, which every session reads. Remove the old entry from ~/.mcp.json"
+	case d.Scope.Kind == target.Project && rec.Target == "copilot" && rec.Rel == ".vscode/mcp.json" && wrote(".mcp.json", "/mcpServers/"+escapePointer(rec.Name)):
+		hint = "lola wrote the server to .mcp.json, which Copilot reads; remove the old entry from .vscode/mcp.json"
 	}
 	if why != "" {
 		hint = why
