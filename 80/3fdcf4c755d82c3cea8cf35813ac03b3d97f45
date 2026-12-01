@@ -1,0 +1,23 @@
+scripts/demo.sh
+  s_ab224f3f952910::t_aa6b9992615d65 16,32-39,42
+Taskfile.yml
+  s_ab224f3f952910::t_aa6b9992615d65 67
+.taskfiles/go.yml
+  s_ab224f3f952910::t_aa6b9992615d65 57,74-85
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "803fdcf4c755d82c3cea8cf35813ac03b3d97f45",
+  "prompts": {},
+  "sessions": {
+    "s_ab224f3f952910": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "639bef0e-fbce-4204-89ce-73756f8ac0b5",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "LLM (riotbox) <llm@riotbox>"
+    }
+  }
+}
