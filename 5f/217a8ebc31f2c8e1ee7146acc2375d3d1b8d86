@@ -1,0 +1,29 @@
+scripts/dist/archive_test.go
+  s_ab224f3f952910::t_50a5a28e1819ce 1-136
+scripts/dist/dist_suite_test.go
+  s_ab224f3f952910::t_50a5a28e1819ce 1-13
+scripts/dist/release_test.go
+  s_ab224f3f952910::t_50a5a28e1819ce 1-93
+.gitignore
+  s_ab224f3f952910::t_447bf33b3dfd97 9
+.taskfiles/release.yml
+  s_ab224f3f952910::t_b961d7355574cb 50-54
+scripts/dist/main.go
+  s_ab224f3f952910::t_00f123e513310c 1-270
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "5f217a8ebc31f2c8e1ee7146acc2375d3d1b8d86",
+  "prompts": {},
+  "sessions": {
+    "s_ab224f3f952910": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "639bef0e-fbce-4204-89ce-73756f8ac0b5",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "LLM (riotbox) <llm@riotbox>"
+    }
+  }
+}
