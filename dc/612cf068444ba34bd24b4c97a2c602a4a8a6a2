@@ -1,0 +1,29 @@
+AGENTS.md
+  s_ab224f3f952910::t_6b84dd0fa1f173 12-14
+README.md
+  s_ab224f3f952910::t_6b84dd0fa1f173 119-155,172-175,178,181,184
+docs/release.md
+  s_ab224f3f952910::t_6b84dd0fa1f173 92-143
+scripts/install.sh
+  s_ab224f3f952910::t_6b84dd0fa1f173 86
+docs/testing.md
+  s_ab224f3f952910::t_6b84dd0fa1f173 323-326,330-335
+docs/usage.md
+  s_ab224f3f952910::t_6b84dd0fa1f173 612-614
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "dc612cf068444ba34bd24b4c97a2c602a4a8a6a2",
+  "prompts": {},
+  "sessions": {
+    "s_ab224f3f952910": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "639bef0e-fbce-4204-89ce-73756f8ac0b5",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "LLM (riotbox) <llm@riotbox>"
+    }
+  }
+}
