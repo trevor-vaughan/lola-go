@@ -1,0 +1,32 @@
+scripts/install.sh
+  s_ab224f3f952910::t_50e00994ea223e 42-51,53-63,65-78,80-90,92-94,96-110,112-145,147
+e2e/release/release.venom.yml
+  s_ab224f3f952910::t_09fcd2b3a04335 163,276,285,332-364,366-378
+  s_ab224f3f952910::t_33838174bfa6d7 365
+  s_ab224f3f952910::t_39b089d4de19bb 379
+e2e/release/scripts/host.sh
+  s_ab224f3f952910::t_09fcd2b3a04335 67,71-72,83-87
+e2e/release/scripts/setup.sh
+  s_ab224f3f952910::t_09fcd2b3a04335 9-10,36-40
+scripts/dist/main.go
+  s_ab224f3f952910::t_09fcd2b3a04335 6-9
+  s_ab224f3f952910::t_bb2d4306328624 4-5
+docs/testing.md
+  s_ab224f3f952910::t_1666bf7a2500d1 330-332
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "53ba3e02e7a1d91a895e075674fa5d796479a4f7",
+  "prompts": {},
+  "sessions": {
+    "s_ab224f3f952910": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "639bef0e-fbce-4204-89ce-73756f8ac0b5",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "LLM (riotbox) <llm@riotbox>"
+    }
+  }
+}
