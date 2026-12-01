@@ -1,0 +1,22 @@
+internal/engine/tidy_apply_test.go
+  s_ab224f3f952910::t_c56a04467d073a 375-387
+internal/engine/codex_test.go
+  s_ab224f3f952910::t_c56a04467d073a 122-124
+  s_ab224f3f952910::t_fab48f899e01bb 1-121,125-127
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "4d251d6e29b3dab96285a12451524208f57e729e",
+  "prompts": {},
+  "sessions": {
+    "s_ab224f3f952910": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "639bef0e-fbce-4204-89ce-73756f8ac0b5",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "LLM (riotbox) <llm@riotbox>"
+    }
+  }
+}
