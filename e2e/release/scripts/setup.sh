@@ -56,6 +56,7 @@ exec /usr/bin/sha256sum "$@"
 SHIM
 chmod 0755 /opt/release/shim/uname/uname /opt/release/shim/gh/gh /opt/release/shim/shasum/shasum
 for tool in curl uname mktemp rm awk cut tr tar gzip mkdir install; do
-  ln -s "$(command -v "$tool")" "/opt/release/shim/min/$tool"
+  bin=$(command -v "$tool")
+  ln -s "$bin" "/opt/release/shim/min/$tool"
 done
 echo "release server ready"

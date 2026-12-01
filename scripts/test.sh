@@ -11,7 +11,7 @@ mkdir -p "$TEST_DIR"
 # below home, as it does on GitHub's Linux and macOS runners; /tmp otherwise.
 base="$(cd "${RUNNER_TEMP:-/tmp}" && pwd -P)"
 home="$(cd "$HOME" && pwd -P)"
-case "$base/" in "$home"/*) base=/tmp ;; esac
+case "$base/" in "$home"/*) base=/tmp ;; *) ;; esac
 TMPDIR="$(mktemp -d "$base/lola-test.XXXXXX")"
 # Go on Windows takes its temp dir from TMP/TEMP, not TMPDIR (Git Bash converts all three to
 # Windows paths for a native go.exe); on Linux and macOS the two extra names are inert.

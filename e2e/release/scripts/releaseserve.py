@@ -1,10 +1,12 @@
 # ruff: noqa: INP001  # standalone script run by path in the e2e image, not a package
-"""Serve a directory over HTTPS in the layout of GitHub's release downloads, for the release
-suite's install script: /releases/download/<tag>/<file> is <root>/releases/download/<tag>/<file>,
-/releases/latest redirects (302) to /releases/tag/<latest-tag>, and /releases/tag/<tag> answers
-200 for a tag that has downloads, as github.com does. Anything else is 404. Every request appends
-"<METHOD> <path>" to /run/gitserve/releases.log (a tmpfs the runner mounts), so a case asserts
-that a step made no request by comparing the file's line count before and after it.
+"""Serve a directory over HTTPS in the layout of GitHub's release downloads.
+
+The release suite's install script reads it: /releases/download/<tag>/<file> is
+<root>/releases/download/<tag>/<file>, /releases/latest redirects (302) to
+/releases/tag/<latest-tag>, and /releases/tag/<tag> answers 200 for a tag that has
+downloads, as github.com does. Anything else is 404. Every request appends
+"<METHOD> <path>" to /run/gitserve/releases.log (a tmpfs the runner mounts), so a case
+asserts that a step made no request by comparing the file's line count before and after.
 
 usage: releaseserve.py <root> <port> <cert> <key> <latest-tag>"""
 import functools
@@ -29,7 +31,7 @@ TAG = "/releases/tag/"
 
 
 class Handler(http.server.SimpleHTTPRequestHandler):
-    def do_GET(self):  # noqa: N802  # http.server dispatches to do_<METHOD> by name
+    def do_GET(self):
         path = self.path.partition("?")[0]
         with LOG_LOCK, LOG.open("a", encoding="utf-8") as log:
             log.write(f"{self.command} {path}\n")
@@ -60,7 +62,7 @@ class Handler(http.server.SimpleHTTPRequestHandler):
 
 
 server = http.server.ThreadingHTTPServer(
-    ("127.0.0.1", PORT), functools.partial(Handler, directory=str(ROOT))
+    ("127.0.0.1", PORT), functools.partial(Handler, directory=str(ROOT)),
 )
 # DevSkim DS440072: PROTOCOL_TLS_SERVER negotiates the highest version both ends
 # support (Python 3.10+ floors it at TLS 1.2); it pins no old protocol.

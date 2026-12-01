@@ -46,7 +46,8 @@ list) find "$src/dist" -mindepth 1 -maxdepth 1 -printf '%f\n' | LC_ALL=C sort | 
 sums)
   cd "$src/dist"
   sha256sum --quiet -c SHA256SUMS
-  echo "$(wc -l <SHA256SUMS) files verified"
+  count=$(wc -l <SHA256SUMS)
+  echo "$count files verified"
   ;;
 contents)
   # Mode, owner and name of each entry; the time column is left out (cases never assert a time).

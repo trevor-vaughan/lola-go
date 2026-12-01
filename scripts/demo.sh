@@ -18,8 +18,8 @@
 set -euo pipefail
 
 if [[ $# -ne 4 ]]; then
-	echo "usage: demo.sh <root_dir> <scenario> <tape> <output_gif>" >&2
-	exit 2
+  echo "usage: demo.sh <root_dir> <scenario> <tape> <output_gif>" >&2
+  exit 2
 fi
 
 ROOT_DIR=$1
@@ -30,36 +30,38 @@ OUTPUT_GIF=$4
 export PATH="$ROOT_DIR/.tools/bin:$PATH"
 
 case "$SCENARIO" in
-tour | team) ;;
-*)
-	echo "demo.sh: unknown scenario '$SCENARIO' (want tour or team)" >&2
-	exit 2
-	;;
+  tour) seed=seed_tour ;;
+  team) seed=seed_team ;;
+  *)
+    echo "demo.sh: unknown scenario '$SCENARIO' (want tour or team)" >&2
+    exit 2
+    ;;
 esac
 
 missing_hint() {
-	case "$1" in
-	vhs) echo "run 'task go:demo-tools'" ;;
-	*) echo "install it with your package manager" ;;
-	esac
+  case "$1" in
+    vhs) echo "run 'task go:demo-tools'" ;;
+    *) echo "install it with your package manager" ;;
+  esac
 }
 for tool in go vhs ttyd ffmpeg fc-list; do
-	command -v "$tool" >/dev/null 2>&1 || {
-		echo "demo.sh: '$tool' not found on PATH: $(missing_hint "$tool")" >&2
-		exit 1
-	}
+  command -v "$tool" >/dev/null 2>&1 || {
+    hint=$(missing_hint "$tool")
+    echo "demo.sh: '$tool' not found on PATH: $hint" >&2
+    exit 1
+  }
 done
 
 # The default font lacks the check, warning, cross and arrow glyphs lola prints; they would
 # render as solid blocks.
 fc-list ':charset=2713 26a0 2717 2192 25b8' family | grep -q 'DejaVu Sans Mono' || {
-	echo "demo.sh: font 'DejaVu Sans Mono' not found: install dejavu-sans-mono-fonts (fonts-dejavu-core on Debian)" >&2
-	exit 1
+  echo "demo.sh: font 'DejaVu Sans Mono' not found: install dejavu-sans-mono-fonts (fonts-dejavu-core on Debian)" >&2
+  exit 1
 }
 
 [[ -f "$TAPE" ]] || {
-	echo "demo.sh: tape not found: $TAPE" >&2
-	exit 1
+  echo "demo.sh: tape not found: $TAPE" >&2
+  exit 1
 }
 
 WORK=$(mktemp -d "${TMPDIR:-/tmp}/lola-demo.XXXXXX")
@@ -88,12 +90,12 @@ mkdir -p "$XDG_CONFIG_HOME/lola"
 printf 'version: 1\ntheme: dark\n' >"$XDG_CONFIG_HOME/lola/config.yaml"
 
 seed_tour() {
-	mkdir -p "$WORK/my-project"
-	git -C "$WORK/my-project" init -q -b main
-	printf '# Demo project\n' >"$WORK/my-project/README.md"
-	git -C "$WORK/my-project" add README.md
-	git -C "$WORK/my-project" commit -qm "docs: add a README"
-	DEMO_DIR="$WORK/my-project"
+  mkdir -p "$WORK/my-project"
+  git -C "$WORK/my-project" init -q -b main
+  printf '# Demo project\n' >"$WORK/my-project/README.md"
+  git -C "$WORK/my-project" add README.md
+  git -C "$WORK/my-project" commit -qm "docs: add a README"
+  DEMO_DIR="$WORK/my-project"
 }
 
 # A teammate's fresh clone of a project that shares a module through .lola/project.yml.
@@ -103,40 +105,37 @@ seed_tour() {
 # the recording's git (and so lola) reads. The author installs from their own home; the
 # teammate's home starts with an empty cache and no trust.
 seed_team() {
-	local remote_url=https://git.example.com/acme
-	mkdir -p "$WORK/remote"
-	printf '[url "file://%s/remote/"]\n\tinsteadOf = %s/\n[protocol "file"]\n\tallow = always\n' \
-		"$WORK" "$remote_url" >"$WORK/gitconfig"
-	export GIT_CONFIG_GLOBAL="$WORK/gitconfig"
+  local remote_url=https://git.example.com/acme
+  mkdir -p "$WORK/remote"
+  printf '[url "file://%s/remote/"]\n\tinsteadOf = %s/\n[protocol "file"]\n\tallow = always\n' \
+    "$WORK" "$remote_url" >"$WORK/gitconfig"
+  export GIT_CONFIG_GLOBAL="$WORK/gitconfig"
 
-	lola init "$WORK/review-kit" >/dev/null
-	git -C "$WORK/review-kit" init -q -b main
-	git -C "$WORK/review-kit" add -A
-	git -C "$WORK/review-kit" commit -qm "feat: add review-kit"
-	git clone -q --bare "$WORK/review-kit" "$WORK/remote/review-kit.git"
+  lola init "$WORK/review-kit" >/dev/null
+  git -C "$WORK/review-kit" init -q -b main
+  git -C "$WORK/review-kit" add -A
+  git -C "$WORK/review-kit" commit -qm "feat: add review-kit"
+  git clone -q --bare "$WORK/review-kit" "$WORK/remote/review-kit.git"
 
-	mkdir -p "$WORK/api"
-	git -C "$WORK/api" init -q -b main
-	printf '# API\n' >"$WORK/api/README.md"
-	git -C "$WORK/api" add README.md
-	git -C "$WORK/api" commit -qm "docs: add a README"
-	(
-		export HOME="$WORK/author-home" XDG_CONFIG_HOME="$WORK/author-home/.config" \
-			XDG_DATA_HOME="$WORK/author-home/.local/share" XDG_CACHE_HOME="$WORK/author-home/.cache" \
-			XDG_STATE_HOME="$WORK/author-home/.local/state"
-		lola install "$remote_url/review-kit.git" --scope project -t claude-code -C "$WORK/api" -y >/dev/null
-	)
-	git -C "$WORK/api" add .lola
-	git -C "$WORK/api" commit -qm "chore: share review-kit with lola"
-	git clone -q --bare "$WORK/api" "$WORK/remote/api.git"
-	git clone -q "$WORK/remote/api.git" "$WORK/project"
-	DEMO_DIR="$WORK/project"
+  mkdir -p "$WORK/api"
+  git -C "$WORK/api" init -q -b main
+  printf '# API\n' >"$WORK/api/README.md"
+  git -C "$WORK/api" add README.md
+  git -C "$WORK/api" commit -qm "docs: add a README"
+  (
+    export HOME="$WORK/author-home" XDG_CONFIG_HOME="$WORK/author-home/.config" \
+      XDG_DATA_HOME="$WORK/author-home/.local/share" XDG_CACHE_HOME="$WORK/author-home/.cache" \
+      XDG_STATE_HOME="$WORK/author-home/.local/state"
+    lola install "$remote_url/review-kit.git" --scope project -t claude-code -C "$WORK/api" -y >/dev/null
+  )
+  git -C "$WORK/api" add .lola
+  git -C "$WORK/api" commit -qm "chore: share review-kit with lola"
+  git clone -q --bare "$WORK/api" "$WORK/remote/api.git"
+  git clone -q "$WORK/remote/api.git" "$WORK/project"
+  DEMO_DIR="$WORK/project"
 }
 
-case "$SCENARIO" in
-tour) seed_tour ;;
-team) seed_team ;;
-esac
+"$seed"
 
 # `lola check` probes the assistants on PATH; the recorded shell gets a PATH without the
 # host's own installs, so the recording shows no host paths or versions.
