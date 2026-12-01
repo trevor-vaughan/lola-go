@@ -1,0 +1,24 @@
+docs/usage.md
+  s_ab224f3f952910::t_8df72933eb1649 180,591
+docs/guides/target-specs.md
+  s_ab224f3f952910::t_8df72933eb1649 169-170,174,184,199-201,204-217
+README.md
+  s_ab224f3f952910::t_8df72933eb1649 16,19
+  s_ab224f3f952910::t_7fbc315b91133e 20-21,209
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "a484d1e9acac1377532d56536e5e8a93dab862f5",
+  "prompts": {},
+  "sessions": {
+    "s_ab224f3f952910": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "639bef0e-fbce-4204-89ce-73756f8ac0b5",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "LLM (riotbox) <llm@riotbox>"
+    }
+  }
+}
