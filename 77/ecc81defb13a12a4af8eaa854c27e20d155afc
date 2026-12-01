@@ -1,0 +1,32 @@
+scripts/install.sh
+  s_9f8d889ccbc4ec::t_495cb748cb3aa8 14-15
+  s_9f8d889ccbc4ec::t_c60ec98b200ac6 13
+  s_9f8d889ccbc4ec::t_b0a143948dc644 22-27,32,38-43,47-55,57-67,69-82,84-94,96-98,100-115,117-126,128-149
+scripts/demo.sh
+  s_9f8d889ccbc4ec::t_edc851ee560f57 138
+  s_9f8d889ccbc4ec::t_b0a143948dc644 21-22,33-38,42-45,48-52,58-59,63-64,93-98,108-135
+e2e/release/scripts/setup.sh
+  s_9f8d889ccbc4ec::t_edc851ee560f57 59-60
+scripts/test.sh
+  s_9f8d889ccbc4ec::t_edc851ee560f57 14
+e2e/release/scripts/releaseserve.py
+  s_9f8d889ccbc4ec::t_b8da696b9b8df7 2-9,34,65
+e2e/release/scripts/host.sh
+  s_9f8d889ccbc4ec::t_edc851ee560f57 49-50
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "77ecc81defb13a12a4af8eaa854c27e20d155afc",
+  "prompts": {},
+  "sessions": {
+    "s_9f8d889ccbc4ec": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "b0166eeb-fe51-484c-ad6c-91f834e2458e",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "LLM (riotbox) <llm@riotbox>"
+    }
+  }
+}
