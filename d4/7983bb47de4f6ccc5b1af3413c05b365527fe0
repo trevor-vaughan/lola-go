@@ -1,0 +1,24 @@
+internal/fsx/toml.go
+  s_ab224f3f952910::t_3c5ea3e0c1fb73 6,8,10,12,277-332,335-463
+  s_ab224f3f952910::t_a411e5776e42be 333-334
+  s_ab224f3f952910::t_0c66b12426c047 206-209
+internal/fsx/toml_test.go
+  s_ab224f3f952910::t_b8034953491ceb 109-110,126,128,130-131,155,163-164,172
+  s_ab224f3f952910::t_4ea24a74f7398d 93-108,111-125,127,129,132-154,156-162,165-171,173-197
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "d47983bb47de4f6ccc5b1af3413c05b365527fe0",
+  "prompts": {},
+  "sessions": {
+    "s_ab224f3f952910": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "639bef0e-fbce-4204-89ce-73756f8ac0b5",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "LLM (riotbox) <llm@riotbox>"
+    }
+  }
+}
