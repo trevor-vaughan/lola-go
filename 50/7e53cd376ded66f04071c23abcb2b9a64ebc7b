@@ -1,0 +1,21 @@
+internal/fsx/dirsync_windows.go
+  s_9f8d889ccbc4ec::t_a92de3b36d102b 1-6
+internal/fsx/dirsync_unix.go
+  s_9f8d889ccbc4ec::t_a92de3b36d102b 1-17
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "507e53cd376ded66f04071c23abcb2b9a64ebc7b",
+  "prompts": {},
+  "sessions": {
+    "s_9f8d889ccbc4ec": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "b0166eeb-fe51-484c-ad6c-91f834e2458e",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "LLM (riotbox) <llm@riotbox>"
+    }
+  }
+}
