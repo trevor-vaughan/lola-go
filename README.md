@@ -116,6 +116,49 @@ stateDiagram-v2
 
 ## Install
 
+On Linux or macOS, download the install script of a release and run it. Pick the version from
+the [releases page](https://github.com/trevor-vaughan/lola-go/releases):
+
+```sh
+version=vX.Y.Z    # the release you picked
+curl --proto '=https' --tlsv1.2 -fsSLO "https://github.com/trevor-vaughan/lola-go/releases/download/$version/install.sh"
+gh attestation verify install.sh --repo trevor-vaughan/lola-go \
+  --signer-workflow trevor-vaughan/lola-go/.github/workflows/release.yml \
+  --source-ref "refs/tags/$version"    # when gh is available
+LOLA_VERSION=$version sh install.sh
+```
+
+Without `gh`, download `SHA256SUMS` from the same release and check that `sha256sum install.sh`
+matches its `install.sh` line before running the script.
+
+The script downloads the archive for your OS and architecture (amd64 or arm64) and the
+release's `SHA256SUMS`, refuses an archive whose checksum does not match, and installs only the
+`lola` binary into `~/.local/bin` (`LOLA_INSTALL_DIR` picks another directory) without sudo. With
+the [GitHub CLI](https://cli.github.com) installed and signed in, it also checks the archive's
+build provenance: that this repository's release workflow built it. Without `LOLA_VERSION` it
+installs the latest release.
+
+To check a download by hand, fetch the archive and `SHA256SUMS` from the release, then:
+
+```sh
+sha256sum -c --ignore-missing SHA256SUMS         # macOS: shasum -a 256 -c --ignore-missing SHA256SUMS
+gh attestation verify lola_X.Y.Z_linux_amd64.tar.gz --repo trevor-vaughan/lola-go \
+  --signer-workflow trevor-vaughan/lola-go/.github/workflows/release.yml \
+  --source-ref refs/tags/vX.Y.Z
+```
+
+**Windows** (built and vetted for Windows, not tested on Windows): download
+`lola_X.Y.Z_windows_amd64.zip` (or `_arm64`) and `SHA256SUMS` from the release, then in
+PowerShell compare the hash with the archive's line in `SHA256SUMS`, verify it, and unpack it:
+
+```powershell
+(Get-FileHash lola_X.Y.Z_windows_amd64.zip -Algorithm SHA256).Hash.ToLower()
+gh attestation verify lola_X.Y.Z_windows_amd64.zip --repo trevor-vaughan/lola-go --signer-workflow trevor-vaughan/lola-go/.github/workflows/release.yml --source-ref refs/tags/vX.Y.Z
+Expand-Archive lola_X.Y.Z_windows_amd64.zip -DestinationPath lola
+```
+
+### Build from source
+
 You need Go 1.26 or later, [Task](https://taskfile.dev) (the task runner that builds lola;
 its site lists ways to install it), and git. `go.mod` pins a toolchain
 release that fixes a reachable standard-library vulnerability; Go fetches it automatically
@@ -132,15 +175,19 @@ git clone https://github.com/trevor-vaughan/lola-go && cd lola-go
 task build          # writes bin/lola
 ```
 
+`go install github.com/trevor-vaughan/lola-go/cmd/lola@latest` does not work: `go.mod` replaces
+`github.com/osteele/liquid` with the patched copy in `third_party/liquid`, and `go install`
+refuses a module with a `replace` directive.
+
 ## Quickstart
 
-Run these in the `lola-go` checkout after `task build`. They make `my-project` and
+Run these in an empty directory once lola is [installed](#install). They make `my-project` and
 `my-module` side by side in it.
 
-1. Put lola on your `PATH`:
+1. Put lola on your `PATH`, if the install script said it is not there:
 
    ```sh
-   export PATH="$PWD/bin:$PATH"          # in the lola-go checkout, after task build
+   export PATH="$HOME/.local/bin:$PATH"  # or "$PWD/bin" in a lola-go checkout after task build
    ```
 
 2. Make a project directory and scaffold a module. `lola init` writes an Agent Plugins module

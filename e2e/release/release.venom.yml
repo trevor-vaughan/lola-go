@@ -1,0 +1,386 @@
+name: lola release archives and the install script
+# Run by scripts/e2e.sh (task e2e -- release). Unlike the other suites, the H cases run on the
+# host: a release build needs Go, git, Task and this checkout, none of which the container has.
+# They run scripts/host.sh from the suite's copy, {{.host}}/suite, against {{.repo}}, the
+# checkout, and write only under {{.host}}, the runner's mktemp -d directory for the suite; what
+# they publish into {{.host}}/mount the container sees read-only at /e2e-host.
+# The R cases run in the container, as every other suite's steps do: scripts/setup.sh serves
+# /e2e-host over HTTPS at https://git.lola.test:9443 in GitHub's release URL layout, with the
+# test CA of e2e/common/tls.sh, which curl trusts through CURL_CA_BUNDLE alone, and each case runs
+# the published install.sh against it as a user would, with LOLA_RELEASE_BASE pointing there.
+# Cases run in order and read the state earlier ones leave.
+vars:
+  runtime: podman
+  container: lola-e2e-release
+  # Passed by scripts/e2e.sh; empty here so a run outside the runner fails at the first case.
+  repo: ""
+  host: ""
+  script: /e2e-host/releases/download/v0.0.0/install.sh
+  base: -e LOLA_RELEASE_BASE=https://git.lola.test:9443/releases -e CURL_CA_BUNDLE=/run/e2e-tls/ca.pem
+  workflow: --repo trevor-vaughan/lola-go --signer-workflow trevor-vaughan/lola-go/.github/workflows/release.yml
+
+testcases:
+  # Reason F (every H case): a real release build with git, go and task on the host.
+  - name: H1 A git repository is made from the checkout's files
+    steps:
+      - type: exec
+        script: "bash '{{.host}}/suite/scripts/host.sh' '{{.repo}}' '{{.host}}' init"
+        assertions:
+          - result.code ShouldEqual 0
+          - result.systemout ShouldEqual "repository ready"
+
+  - name: H2 dist refuses a HEAD with no release tag
+    steps:
+      - type: exec
+        script: "bash '{{.host}}/suite/scripts/host.sh' '{{.repo}}' '{{.host}}' dist"
+        assertions:
+          - result.code ShouldNotEqual 0
+          - 'result.systemerr ShouldContainSubstring "error: HEAD carries no vX.Y.Z tag"'
+          - 'result.systemerr ShouldContainSubstring "hint: task release:bump"'
+
+  - name: H3 dist refuses a lightweight release tag
+    steps:
+      - type: exec
+        script: "bash '{{.host}}/suite/scripts/host.sh' '{{.repo}}' '{{.host}}' lighttag"
+        assertions:
+          - result.code ShouldEqual 0
+      - type: exec
+        script: "bash '{{.host}}/suite/scripts/host.sh' '{{.repo}}' '{{.host}}' dist"
+        assertions:
+          - result.code ShouldNotEqual 0
+          - 'result.systemerr ShouldContainSubstring "error: v0.0.0 is a lightweight tag"'
+      - type: exec
+        script: "bash '{{.host}}/suite/scripts/host.sh' '{{.repo}}' '{{.host}}' untag"
+        assertions:
+          - result.code ShouldEqual 0
+
+  - name: H4 dist refuses a dirty work tree
+    steps:
+      - type: exec
+        script: "bash '{{.host}}/suite/scripts/host.sh' '{{.repo}}' '{{.host}}' tag"
+        assertions:
+          - result.code ShouldEqual 0
+      - type: exec
+        script: "bash '{{.host}}/suite/scripts/host.sh' '{{.repo}}' '{{.host}}' dirty"
+        assertions:
+          - result.code ShouldEqual 0
+      - type: exec
+        script: "bash '{{.host}}/suite/scripts/host.sh' '{{.repo}}' '{{.host}}' dist"
+        assertions:
+          - result.code ShouldNotEqual 0
+          - 'result.systemerr ShouldContainSubstring "error: the work tree is not clean"'
+          - 'result.systemerr ShouldContainSubstring "hint: git status"'
+      - type: exec
+        script: "bash '{{.host}}/suite/scripts/host.sh' '{{.repo}}' '{{.host}}' clean"
+        assertions:
+          - result.code ShouldEqual 0
+
+  - name: H5 dist builds every archive and a SHA256SUMS that verifies
+    steps:
+      - type: exec
+        script: "bash '{{.host}}/suite/scripts/host.sh' '{{.repo}}' '{{.host}}' dist"
+        assertions:
+          - result.code ShouldEqual 0
+          - result.systemerr ShouldContainSubstring "✓ v0.0.0 built into dist/"
+      - type: exec
+        script: "bash '{{.host}}/suite/scripts/host.sh' '{{.repo}}' '{{.host}}' list"
+        assertions:
+          - result.code ShouldEqual 0
+          - result.systemout ShouldEqual "SHA256SUMS install.sh lola_0.0.0_darwin_amd64.tar.gz lola_0.0.0_darwin_arm64.tar.gz lola_0.0.0_linux_amd64.tar.gz lola_0.0.0_linux_arm64.tar.gz lola_0.0.0_windows_amd64.zip lola_0.0.0_windows_arm64.zip"
+      - type: exec
+        script: "bash '{{.host}}/suite/scripts/host.sh' '{{.repo}}' '{{.host}}' sums"
+        assertions:
+          - result.code ShouldEqual 0
+          - result.systemout ShouldEqual "7 files verified"
+      - type: exec
+        script: "bash '{{.host}}/suite/scripts/host.sh' '{{.repo}}' '{{.host}}' contents"
+        assertions:
+          - result.code ShouldEqual 0
+          - result.systemout ShouldEqual "-rw-r--r-- 0/0 LICENSE -rw-r--r-- 0/0 README.md -rwxr-xr-x 0/0 lola -rw-r--r-- 0/0 third_party/liquid/LICENSE"
+      - type: exec
+        script: "bash '{{.host}}/suite/scripts/host.sh' '{{.repo}}' '{{.host}}' snap first"
+        assertions:
+          - result.code ShouldEqual 0
+
+  - name: H6 A second dist over a stale dist/ writes the same bytes and nothing else
+    steps:
+      - type: exec
+        script: "bash '{{.host}}/suite/scripts/host.sh' '{{.repo}}' '{{.host}}' stale"
+        assertions:
+          - result.code ShouldEqual 0
+      - type: exec
+        script: "bash '{{.host}}/suite/scripts/host.sh' '{{.repo}}' '{{.host}}' dist"
+        assertions:
+          - result.code ShouldEqual 0
+      - type: exec
+        script: "bash '{{.host}}/suite/scripts/host.sh' '{{.repo}}' '{{.host}}' list"
+        assertions:
+          - result.code ShouldEqual 0
+          - result.systemout ShouldNotContainSubstring "stale.txt"
+      - type: exec
+        script: "bash '{{.host}}/suite/scripts/host.sh' '{{.repo}}' '{{.host}}' snap second"
+        assertions:
+          - result.code ShouldEqual 0
+      - type: exec
+        script: "bash '{{.host}}/suite/scripts/host.sh' '{{.repo}}' '{{.host}}' same first second"
+        assertions:
+          - result.code ShouldEqual 0
+          - result.systemout ShouldEqual "identical"
+
+  - name: H7 The release is published in GitHub's download layout, with four tampered releases
+    steps:
+      - type: exec
+        script: "bash '{{.host}}/suite/scripts/host.sh' '{{.repo}}' '{{.host}}' publish"
+        assertions:
+          - result.code ShouldEqual 0
+          - result.systemout ShouldEqual "published"
+      - type: exec
+        script: "{{.runtime}} exec {{.container}} test -f /e2e-host/releases/download/v0.0.0/SHA256SUMS"
+        assertions:
+          - result.code ShouldEqual 0
+
+  - name: R0 The release server and the tool shims are ready
+    steps:
+      - type: exec
+        script: "{{.runtime}} exec {{.container}} bash /e2e/scripts/setup.sh"
+        assertions:
+          - result.code ShouldEqual 0
+          - result.systemout ShouldEqual "release server ready"
+
+  # Reason F, B (every R case): real curl over HTTPS, tar and install; the exit status and the
+  # split between the two streams.
+  - name: R1 The script installs the latest release, checked against SHA256SUMS only when gh is absent
+    steps:
+      - type: exec
+        script: "{{.runtime}} exec {{.base}} -e LOLA_INSTALL_DIR=/opt/release/r1 -e TMPDIR=/opt/release/tmp {{.container}} sh {{.script}}"
+        assertions:
+          - result.code ShouldEqual 0
+          - 'result.systemerr ShouldContainSubstring "note: downloading from https://git.lola.test:9443/releases (LOLA_RELEASE_BASE)"'
+          - result.systemout ShouldContainSubstring "Downloading lola v0.0.0 for linux/"
+          - result.systemout ShouldContainSubstring "✓ checksum matches SHA256SUMS"
+          - result.systemout ShouldContainSubstring "⚠ checked against SHA256SUMS only"
+          - result.systemout ShouldContainSubstring "gh attestation verify lola_0.0.0_linux_"
+          - result.systemout ShouldContainSubstring "{{.workflow}} --source-ref refs/tags/v0.0.0"
+          - result.systemout ShouldContainSubstring "✓ installed lola v0.0.0 to /opt/release/r1/lola"
+          - result.systemout ShouldContainSubstring "→ /opt/release/r1 is not on your PATH"
+      - type: exec
+        script: "{{.runtime}} exec {{.container}} /opt/release/r1/lola version"
+        assertions:
+          - result.code ShouldEqual 0
+          - result.systemout ShouldStartWith "lola v0.0.0 ("
+      - type: exec
+        script: "{{.runtime}} exec {{.container}} stat -c %a /opt/release/r1/lola"
+        assertions:
+          - result.systemout ShouldEqual 755
+      - type: exec
+        script: "{{.runtime}} exec {{.container}} ls -A /opt/release/r1"
+        assertions:
+          - result.systemout ShouldEqual lola
+
+  - name: R2 A version named without its v installs into ~/.local/bin, and a PATH that has it gets no hint
+    steps:
+      - type: exec
+        script: "{{.runtime}} exec {{.base}} -e LOLA_VERSION=0.0.0 {{.container}} sh -c 'PATH=/home/tester/.local/bin:$PATH sh {{.script}}'"
+        assertions:
+          - result.code ShouldEqual 0
+          - result.systemout ShouldContainSubstring "✓ installed lola v0.0.0 to /home/tester/.local/bin/lola"
+          - result.systemout ShouldNotContainSubstring "is not on your PATH"
+      - type: exec
+        script: "{{.runtime}} exec {{.container}} stat -c %a /home/tester/.local/bin/lola"
+        assertions:
+          - result.systemout ShouldEqual 755
+
+  - name: R3 An archive that does not match SHA256SUMS is refused and nothing is installed
+    steps:
+      - type: exec
+        script: "{{.runtime}} exec {{.base}} -e LOLA_VERSION=v9.9.9 -e LOLA_INSTALL_DIR=/opt/release/r3 -e TMPDIR=/opt/release/tmp {{.container}} sh {{.script}}"
+        assertions:
+          - result.code ShouldEqual 1
+          - 'result.systemerr ShouldContainSubstring "error: checksum mismatch for lola_9.9.9_linux_"'
+          - result.systemerr ShouldContainSubstring "nothing was installed"
+          - result.systemout ShouldNotContainSubstring "✓ installed"
+      - type: exec
+        script: "{{.runtime}} exec {{.container}} test ! -e /opt/release/r3"
+        assertions:
+          - result.code ShouldEqual 0
+
+  - name: R4 An archive SHA256SUMS lists only under a longer name is refused
+    steps:
+      - type: exec
+        script: "{{.runtime}} exec {{.base}} -e LOLA_VERSION=9.9.8 -e LOLA_INSTALL_DIR=/opt/release/r4 -e TMPDIR=/opt/release/tmp {{.container}} sh {{.script}}"
+        assertions:
+          - result.code ShouldEqual 1
+          - 'result.systemerr ShouldContainSubstring "error: SHA256SUMS of v9.9.8 does not list lola_9.9.8_linux_"'
+      - type: exec
+        script: "{{.runtime}} exec {{.container}} test ! -e /opt/release/r4"
+        assertions:
+          - result.code ShouldEqual 0
+
+  - name: R5 A malformed LOLA_VERSION is refused before any request
+    steps:
+      - type: exec
+        script: "{{.runtime}} exec {{.container}} sh -c 'wc -l < /run/gitserve/releases.log > /tmp/r5.before'"
+        assertions:
+          - result.code ShouldEqual 0
+      - type: exec
+        script: "{{.runtime}} exec {{.base}} -e LOLA_VERSION=1.2 {{.container}} sh {{.script}}"
+        assertions:
+          - result.code ShouldEqual 1
+          - 'result.systemerr ShouldContainSubstring "error: LOLA_VERSION=1.2 is not a version (X.Y.Z or vX.Y.Z)"'
+      - type: exec
+        script: "{{.runtime}} exec {{.base}} -e LOLA_VERSION=v1.2.3-rc1 {{.container}} sh {{.script}}"
+        assertions:
+          - result.code ShouldEqual 1
+          - result.systemerr ShouldContainSubstring "is not a version"
+      - type: exec
+        script: "{{.runtime}} exec {{.base}} -e LOLA_VERSION=0..0 {{.container}} sh {{.script}}"
+        assertions:
+          - result.code ShouldEqual 1
+          - result.systemerr ShouldContainSubstring "is not a version"
+      - type: exec
+        script: '{{.runtime}} exec {{.base}} {{.container}} sh -c ''LOLA_VERSION="$(printf "0.0.0\nx")" sh {{.script}}'''
+        assertions:
+          - result.code ShouldEqual 1
+          - result.systemerr ShouldContainSubstring "is not a version"
+      - type: exec
+        script: "{{.runtime}} exec {{.container}} sh -c 'wc -l < /run/gitserve/releases.log | cmp - /tmp/r5.before'"
+        assertions:
+          - result.code ShouldEqual 0
+
+  - name: R6 An architecture no release is built for is refused
+    steps:
+      - type: exec
+        script: "{{.runtime}} exec {{.base}} -e LOLA_VERSION=0.0.0 {{.container}} sh -c 'PATH=/opt/release/shim/uname:$PATH sh {{.script}}'"
+        assertions:
+          - result.code ShouldEqual 1
+          - 'result.systemerr ShouldContainSubstring "error: no lola release is built for riscv64"'
+
+  - name: R7 With gh signed in, the attestation is verified for the release workflow
+    steps:
+      - type: exec
+        script: "{{.runtime}} exec {{.container}} rm -f /opt/release/gh.log"
+        assertions:
+          - result.code ShouldEqual 0
+      - type: exec
+        script: "{{.runtime}} exec {{.base}} -e LOLA_VERSION=0.0.0 -e LOLA_INSTALL_DIR=/opt/release/r7 -e TMPDIR=/opt/release/tmp {{.container}} sh -c 'PATH=/opt/release/shim/gh:$PATH sh {{.script}}'"
+        assertions:
+          - result.code ShouldEqual 0
+          - 'result.systemout ShouldContainSubstring "✓ provenance verified: trevor-vaughan/lola-go/.github/workflows/release.yml built lola_0.0.0_linux_"'
+          - result.systemout ShouldNotContainSubstring "checked against SHA256SUMS only"
+      - type: exec
+        script: "{{.runtime}} exec {{.container}} cat /opt/release/gh.log"
+        assertions:
+          - result.systemout ShouldStartWith "auth status"
+          - result.systemout ShouldContainSubstring "attestation verify /opt/release/tmp/"
+          - result.systemout ShouldContainSubstring "lola_0.0.0_linux_"
+          - result.systemout ShouldContainSubstring "{{.workflow}} --source-ref refs/tags/v0.0.0"
+
+  - name: R8 An attestation gh rejects is refused and nothing is installed
+    steps:
+      - type: exec
+        script: "{{.runtime}} exec {{.base}} -e LOLA_VERSION=0.0.0 -e LOLA_INSTALL_DIR=/opt/release/r8 -e TMPDIR=/opt/release/tmp -e GH_VERIFY=1 {{.container}} sh -c 'PATH=/opt/release/shim/gh:$PATH sh {{.script}}'"
+        assertions:
+          - result.code ShouldEqual 1
+          - 'result.systemerr ShouldContainSubstring "error: gh attestation verify rejected lola_0.0.0_linux_"'
+          - 'result.systemerr ShouldContainSubstring "hint: update gh, or run this yourself to see why: gh attestation verify lola_0.0.0_linux_"'
+      - type: exec
+        script: "{{.runtime}} exec {{.container}} test ! -e /opt/release/r8"
+        assertions:
+          - result.code ShouldEqual 0
+
+  - name: R9 With gh signed out, the script installs and says the check was checksum-only
+    steps:
+      - type: exec
+        script: "{{.runtime}} exec {{.container}} rm -f /opt/release/gh.log"
+        assertions:
+          - result.code ShouldEqual 0
+      - type: exec
+        script: "{{.runtime}} exec {{.base}} -e LOLA_VERSION=0.0.0 -e LOLA_INSTALL_DIR=/opt/release/r9 -e GH_AUTH=1 {{.container}} sh -c 'PATH=/opt/release/shim/gh:$PATH sh {{.script}}'"
+        assertions:
+          - result.code ShouldEqual 0
+          - result.systemout ShouldContainSubstring "⚠ checked against SHA256SUMS only"
+      - type: exec
+        script: "{{.runtime}} exec {{.container}} cat /opt/release/gh.log"
+        assertions:
+          - result.systemout ShouldEqual "auth status"
+
+  - name: R10 shasum stands in for sha256sum
+    steps:
+      - type: exec
+        script: "{{.runtime}} exec {{.base}} -e LOLA_VERSION=0.0.0 -e LOLA_INSTALL_DIR=/opt/release/r10 {{.container}} sh -c 'PATH=/opt/release/shim/min:/opt/release/shim/shasum /bin/sh {{.script}}'"
+        assertions:
+          - result.code ShouldEqual 0
+          - result.systemout ShouldContainSubstring "✓ checksum matches SHA256SUMS"
+          - result.systemout ShouldContainSubstring "✓ installed lola v0.0.0 to /opt/release/r10/lola"
+
+  - name: R11 With neither sha256sum nor shasum, nothing is downloaded
+    steps:
+      - type: exec
+        script: "{{.runtime}} exec {{.container}} sh -c 'wc -l < /run/gitserve/releases.log > /tmp/r11.before'"
+        assertions:
+          - result.code ShouldEqual 0
+      - type: exec
+        script: "{{.runtime}} exec {{.base}} -e LOLA_VERSION=0.0.0 -e LOLA_INSTALL_DIR=/opt/release/r11 {{.container}} sh -c 'PATH=/opt/release/shim/min /bin/sh {{.script}}'"
+        assertions:
+          - result.code ShouldEqual 1
+          - 'result.systemerr ShouldContainSubstring "error: neither sha256sum nor shasum is installed"'
+      - type: exec
+        script: "{{.runtime}} exec {{.container}} sh -c 'wc -l < /run/gitserve/releases.log | cmp - /tmp/r11.before'"
+        assertions:
+          - result.code ShouldEqual 0
+
+  - name: R13 A version that is not released is refused with a hint
+    steps:
+      - type: exec
+        script: "{{.runtime}} exec {{.base}} -e LOLA_VERSION=9.9.5 -e LOLA_INSTALL_DIR=/opt/release/r13 -e TMPDIR=/opt/release/tmp {{.container}} sh {{.script}}"
+        assertions:
+          - result.code ShouldEqual 1
+          - 'result.systemerr ShouldContainSubstring "error: could not download https://git.lola.test:9443/releases/download/v9.9.5/lola_9.9.5_linux_"'
+          - 'result.systemerr ShouldContainSubstring "hint: is v9.9.5 a lola release?"'
+      - type: exec
+        script: "{{.runtime}} exec {{.container}} test ! -e /opt/release/r13"
+        assertions:
+          - result.code ShouldEqual 0
+
+  - name: R14 SHA256SUMS that lists the archive twice is refused
+    steps:
+      - type: exec
+        script: "{{.runtime}} exec {{.base}} -e LOLA_VERSION=9.9.7 -e LOLA_INSTALL_DIR=/opt/release/r14 -e TMPDIR=/opt/release/tmp {{.container}} sh {{.script}}"
+        assertions:
+          - result.code ShouldEqual 1
+          - 'result.systemerr ShouldContainSubstring "error: SHA256SUMS of v9.9.7 does not list lola_9.9.7_linux_"'
+          - 'result.systemerr ShouldContainSubstring "exactly once"'
+      - type: exec
+        script: "{{.runtime}} exec {{.container}} test ! -e /opt/release/r14"
+        assertions:
+          - result.code ShouldEqual 0
+
+  - name: R15 A checksum that is not 64 hex digits is refused without being printed
+    steps:
+      - type: exec
+        script: "{{.runtime}} exec {{.base}} -e LOLA_VERSION=9.9.6 -e LOLA_INSTALL_DIR=/opt/release/r15 -e TMPDIR=/opt/release/tmp {{.container}} sh {{.script}}"
+        assertions:
+          - result.code ShouldEqual 1
+          - 'result.systemerr ShouldContainSubstring "error: SHA256SUMS of v9.9.6 is malformed"'
+          - result.systemerr ShouldNotContainSubstring "checksum mismatch"
+          - result.systemout ShouldNotContainSubstring "✓ checksum matches"
+      - type: exec
+        script: "{{.runtime}} exec {{.container}} test ! -e /opt/release/r15"
+        assertions:
+          - result.code ShouldEqual 0
+
+  - name: R16 An operating system the script does not install on is refused
+    steps:
+      - type: exec
+        script: "{{.runtime}} exec {{.base}} -e LOLA_VERSION=0.0.0 -e UNAME_S=FreeBSD {{.container}} sh -c 'PATH=/opt/release/shim/uname:$PATH sh {{.script}}'"
+        assertions:
+          - result.code ShouldEqual 1
+          - 'result.systemerr ShouldContainSubstring "error: this script installs lola on Linux and macOS, not FreeBSD"'
+
+  - name: R12 No temporary directory is left behind, after an install or a refusal
+    steps:
+      - type: exec
+        script: "{{.runtime}} exec {{.container}} ls -A /opt/release/tmp"
+        assertions:
+          - result.code ShouldEqual 0
+          - result.systemout ShouldBeEmpty

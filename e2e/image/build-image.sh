@@ -14,7 +14,7 @@ apt-get update -qq
 # The base can lag a Debian security fix to apt itself (DSA-6607-1); take it before apt fetches
 # anything else.
 apt-get install -y -qq --only-upgrade apt >/dev/null
-apt-get install -y -qq --no-install-recommends git zip >/dev/null
+apt-get install -y -qq --no-install-recommends git zip curl >/dev/null
 rm -rf /var/lib/apt/lists/*
 git clone --quiet "$PY_LOLA_REPO" /opt/py-lola
 git -C /opt/py-lola checkout --quiet "$PY_LOLA_COMMIT"

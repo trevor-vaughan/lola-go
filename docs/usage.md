@@ -609,8 +609,9 @@ binary. Each step below was run against a throwaway `HOME`.
    The same locations apply on every platform; lola reads the `XDG_*` variables everywhere, so
    run this with them set or unset as they were when you used lola.
 
-5. Delete the binary: `bin/lola` in your clone of lola-go (`task build` writes it there), or
-   wherever you copied it. Nothing else is installed outside the directories above.
+5. Delete the binary: `~/.local/bin/lola` (or `lola` in your `LOLA_INSTALL_DIR`) if the install
+   script put it there, `bin/lola` in your clone of lola-go if you built it (`task build` writes
+   it there), or wherever you copied it. Nothing else is installed outside the directories above.
 
 ## Safety rules
 

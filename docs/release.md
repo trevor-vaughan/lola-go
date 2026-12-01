@@ -89,6 +89,64 @@ mean to tag, with a clean work tree.
      download, install it there yourself:
      `cargo install --locked git-cliff --version <GIT_CLIFF_VERSION> --root .tools`.
 
-   Nothing on this list publishes anything. `release:bump` never pushes
-   (`git push origin HEAD vX.Y.Z` does, when you are ready), no image is pushed and no binary
-   uploaded; there is no release automation.
+   `release:bump` never pushes, and nothing above publishes anything.
+
+9. **Publish.** Pushing the tag publishes the release, so push only after every item above
+   passed. From `main`, push the release commit and the tag together:
+
+   ```sh
+   git push --atomic origin HEAD vX.Y.Z
+   ```
+
+   - **Before the first release,** add a tag ruleset to the GitHub repository (Settings, Rules,
+     Rulesets; target tags, pattern `v*`) that restricts creating, updating and deleting those
+     tags to maintainers. Without it, anyone who can push a branch could push a tag on a commit
+     that is not on `main`, with an edited workflow, and still get valid attestations. Optionally
+     also create a `release` environment with required reviewers and have the `publish` job use
+     it; the workflow does not name one today.
+   - **What runs:** `.github/workflows/release.yml`, on a pushed `vX.Y.Z` tag. Its `gate` job,
+     which holds no write or signing permission, refuses a tag that is not `vX.Y.Z`, not
+     annotated, or whose commit is not on `main`, and runs `task check`. Its `build` job then
+     builds the release with `task release:dist`; attests the build provenance of every file in
+     `dist/` (GitHub artifact attestations); and passes `dist/` and the tag message's body on.
+     Its `publish` job, the only one that may write to the repository and one that runs none of
+     the repository's code, creates a draft release titled `lola vX.Y.Z` with the tag message's
+     body as its notes, uploads all of `dist/`, then publishes the draft.
+   - **A failed run** leaves at most a draft release when it failed after the draft was created.
+     Fix the cause, then finish or delete the draft by hand (`gh release delete vX.Y.Z` deletes
+     the release and keeps the tag) and re-run the failed workflow run (Actions, Re-run jobs); it
+     is tied to the tag.
+   - **One release at a time.** The workflow runs one release at a time (concurrency group
+     `release`), and GitHub keeps only one pending run in a group: tags pushed in quick
+     succession can cancel a pending release run. Push one release, wait for it, then the next.
+   - **What a release holds:** `lola_X.Y.Z_<os>_<arch>.tar.gz` for linux and darwin and
+     `lola_X.Y.Z_windows_<arch>.zip`, each for amd64 and arm64, holding `lola` (`lola.exe`),
+     `LICENSE`, `README.md` and `third_party/liquid/LICENSE` (the license of the vendored
+     liquid); `install.sh`; and `SHA256SUMS` over the others.
+   - **Building it yourself:** `task release:dist` writes the same files into `dist/`
+     (gitignored). It refuses unless HEAD carries exactly one `vX.Y.Z` tag, annotated, and the
+     work tree is clean. The same commit and Go toolchain give the same bytes on any OS (entries
+     sorted, owned by 0:0, stamped with the tagged commit's time; gzip headers without a name or
+     time), so a published archive can be compared with your own build. That holds for an LF
+     checkout with no Go build variables set (`GOFLAGS`, `GOAMD64`, `GOARM64`, `GOEXPERIMENT`, or
+     `go env -w` settings).
+   - **Verifying a release:** download an archive and `SHA256SUMS`, then
+
+     ```sh
+     sha256sum -c --ignore-missing SHA256SUMS
+     gh attestation verify lola_X.Y.Z_linux_amd64.tar.gz --repo trevor-vaughan/lola-go \
+       --signer-workflow trevor-vaughan/lola-go/.github/workflows/release.yml \
+       --source-ref refs/tags/vX.Y.Z
+     ```
+
+     Verify `install.sh` the same way before running it (`gh attestation verify install.sh` with
+     the same `--repo`, `--signer-workflow` and `--source-ref`), or, without `gh`, check that its
+     `sha256sum` matches the `install.sh` line of `SHA256SUMS`; both are in the release. After the
+     first published release, verify one archive by hand with the command above: the end-to-end
+     suite checks `install.sh`'s handling of `gh` with a stand-in, never a real attestation.
+
+   - **`LOLA_RELEASE_BASE`** is a test hook: `install.sh` downloads from it instead of
+     `https://github.com/trevor-vaughan/lola-go/releases`, and says so on stderr. The `release`
+     end-to-end suite points it at its HTTPS server ([testing.md](testing.md#the-suites)). The
+     script still requires HTTPS and checks `SHA256SUMS`, but both come from that base, so it
+     proves nothing about a base you do not trust.
