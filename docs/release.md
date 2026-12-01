@@ -53,8 +53,9 @@ mean to tag, with a clean work tree.
      heading names a command `lola help` lists;
    - README's "What works today" with what ships: nothing listed that does not work;
    - README's quickstart with the cases it is written from. Without the container wrapper and the
-     suites' own paths and flags, the commands in the quickstart's steps after the `PATH` step are
-     the commands of `Q1` in `e2e/install/install.venom.yml`, and the commands in its teammate
+     suites' own paths and flags (`Q1`'s `/work/qs` is the quickstart's `mktemp -d`), the commands
+     in the quickstart's steps after the `PATH` step are the commands of `Q1` in
+     `e2e/install/install.venom.yml`, and the commands in its teammate
      steps are those of `T1` and `T4` in `e2e/team/team.venom.yml`.
 
 7. **The known marketplaces.** `task release:known` exits 0 (needs network and `jq`): every entry

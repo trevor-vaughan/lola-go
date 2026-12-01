@@ -555,14 +555,16 @@ leaves it is refused before the diff, and neither `--trust` nor `-y` overrides i
 `<module>: local source ../x resolves outside the project (/home/me/x)`, with the hint to install
 it yourself if you trust it (`lola install /home/me/x`), which records the entry as trusted.
 
-`lola install` warns when it writes such a source into `project.yml` (`<module> comes from
-/home/me/x, outside the project: a teammate's sync will refuse it`), and records a `file://`
-URL as the path it names. A source you installed or trusted outside the project is not checked
-while its `source` and
-`path` stay as you trusted them: a vars or targets edit of it is asked about, not refused. A
-relative source is judged after joining it to the project, so `../<project>/x` counts as
-inside and is checked. A project reached through a symbolic link is checked against its real
-root.
+`lola install` warns when it adds such a source to `project.yml`, or changes an entry's source
+to one, in a project inside a git repository (`<module> comes from /home/me/x, outside the
+project: a teammate's sync will refuse it`); an unchanged entry, and a project outside git,
+draw no warning; an entry added before the project became a git repository is not warned about
+later (a teammate's sync still refuses it, with a hint). It records a `file://` URL as the
+path it names. A source you installed or trusted outside the project is not checked while its
+`source` and `path` stay as you trusted them: a vars or targets edit of it is asked about,
+not refused. A relative source is judged after joining it to the project, so `../<project>/x`
+counts as inside and is checked. A project reached through a symbolic link is checked against
+its real root.
 
 **What a sync caches.** Content of entries you have not trusted is fetched into the run's
 private directory and enters your cache only after you trust it.

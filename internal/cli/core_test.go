@@ -1018,7 +1018,8 @@ var _ = Describe("core commands", func() {
 		Expect(string(b)).To(Equal("{\n  \"mcpServers\": {,\n}\n"))
 	})
 
-	It("warns when a project's manifest gets a local source outside the project, and not for one inside", func() {
+	It("warns when a git project's manifest gets a local source outside the project, and not for one inside", func() {
+		gitIn(proj, "init", "-q")
 		r := lola("install", mod, "-C", proj, "-n")
 		Expect(r.out).To(ContainSubstring("example comes from " + mod + ", outside the project: a teammate's sync will refuse it"))
 		inside := filepath.Join(proj, "mods", "inside")
@@ -1035,8 +1036,6 @@ var _ = Describe("core commands", func() {
 		Expect(json.Unmarshal([]byte(r.out), &v)).To(Succeed())
 		Expect(v["dry_run"]).To(BeFalse())
 		Expect(v["notices"]).To(Equal([]any{
-			map[string]any{"level": "warn", "class": "safety", "text": "example comes from " + mod + ", outside the project: a teammate's sync will refuse it; " +
-				"share a module through a git repository or an https:// archive"},
 			map[string]any{"level": "info", "class": "safety", "text": "keep it to yourself: lola profile -C " + proj + " move example --to mine --switch --json"},
 			map[string]any{"level": "info", "class": "safety", "text": "meant for every project? move it from this project into your user base: lola profile --user move example --to base -C " + proj + " --json"}}))
 		Expect(v["modules"]).To(HaveLen(1))

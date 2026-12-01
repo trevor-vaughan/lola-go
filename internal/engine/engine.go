@@ -98,6 +98,9 @@ type Engine struct {
 	// RemoteTip learns a git source's remote tip for CheckMarkets, source.RemoteTip when nil; specs
 	// replace it to count, delay or redirect the checks.
 	RemoteTip func(ctx context.Context, spec source.Spec) (string, error)
+	// WorkTree finds the git work tree a project is in, for install's warning of a local source
+	// outside the project; source.WorkTree when nil. Specs replace it to fail the read.
+	WorkTree func(dir string) (string, error)
 	// staged is the remote profiles an update in a batch keeps until the command's receipt is
 	// answered (CommitStaged), by path; the layers of the command's syncs read them in place.
 	staged map[string]stagedRemote

@@ -324,17 +324,17 @@ var _ = Describe("an install's report", func() {
 	})
 
 	It("keeps a dry run's warning notices, as the real run prints them", func() {
-		Expect(lola("install", kit, "-C", proj, "-t", "claude-code").code).To(Equal(0))
+		gitIn(proj, "init", "-q") // the outside-source warning is for a project git can share
 		outside := "⚠ kit comes from " + kit + ", outside the project"
-		r := lola("install", kit, "-C", proj, "-t", "claude-code")
-		Expect(r.out).To(ContainSubstring(outside))
-		r = lola("install", kit, "-C", proj, "-t", "claude-code", "-n")
+		r := lola("install", kit, "-C", proj, "-t", "claude-code", "-n")
 		Expect(r.code).To(Equal(0), r.err)
 		Expect(r.out).To(ContainSubstring(outside), "a warning is not something to hide")
-		real := lola("install", kit, "-C", proj, "-t", "claude-code").out
-		Expect(real).To(ContainSubstring("Unchanged since last run:\n▸ 1 warning seen before\n"))
-		Expect(r.out).To(Equal("plan (dry run; nothing was written):\n"+strings.Replace(real, "✓ kit already up to date", "→ kit already up to date", 1)),
-			"the dry run's report is the real run's: its seen findings folded and the module up to date")
+		r = lola("install", kit, "-C", proj, "-t", "claude-code")
+		Expect(r.code).To(Equal(0), r.err)
+		Expect(r.out).To(ContainSubstring(outside), "the real run prints what its dry run showed")
+		r = lola("install", kit, "-C", proj, "-t", "claude-code", "-n")
+		Expect(r.code).To(Equal(0), r.err)
+		Expect(r.out).To(Equal("→ kit already up to date (claude-code)\n"), "warned of when the entry was added: an unchanged one has nothing new to show")
 
 		writeTree(filepath.Join(proj, "mods", "other"), map[string]string{"lola.yml": "name: other\n", "commands/o.md": "O\n"})
 		manifest := filepath.Join(proj, ".lola", "project.yml")

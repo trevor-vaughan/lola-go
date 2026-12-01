@@ -1111,7 +1111,7 @@ func (e *Engine) installAll(ctx context.Context, spec InstallSpec, added *[]inst
 	for _, sp := range plans {
 		for _, tw := range sp.writes {
 			if !tw.t.Profile {
-				res.Notices = append(res.Notices, inScope(outsideNotices(sp.sc, tw.entries), sp.sc, spec.many())...)
+				res.Notices = append(res.Notices, inScope(e.outsideNotices(sp.sc, tw.t, tw.entries), sp.sc, spec.many())...)
 			}
 		}
 	}
@@ -1317,12 +1317,25 @@ func (e *Engine) staleEras(sp *scopePlan, probes *probeRun) (stale []staleEra, _
 	return stale, []Notice{{Level: LevelInfo, Text: untrusted.Text(tvFile, untrusted.MaxName) + "'s target_versions " + why}}, nil
 }
 
-// outsideNotices warns of each entry written to a project's manifest whose local source resolves
+// outsideNotices warns of each entry written to t, a project's manifest, whose local source resolves
 // outside the project: the manifest is committed, and a teammate's sync refuses such a source
-// (checkLocalSources). A source that cannot be resolved here adds none; the sync names the problem.
-func outsideNotices(sc Scope, entries []manifest.Entry) []Notice {
+// (checkLocalSources). It warns only where a teammate can get the manifest, a project in a git
+// work tree (an error reading that keeps the warning), and only of an entry the run adds or whose
+// source it changes, judged against t's entry before the write. A source that cannot be resolved
+// here adds none; the sync names the problem.
+func (e *Engine) outsideNotices(sc Scope, t writeTo, entries []manifest.Entry) []Notice {
+	workTree := e.WorkTree
+	if workTree == nil {
+		workTree = source.WorkTree
+	}
+	if wt, err := workTree(sc.ProjectDir); err == nil && wt == "" {
+		return nil
+	}
 	var out []Notice
 	for _, ent := range entries {
+		if prev := t.layerEntry(ent.Name); prev != nil && t.fileEntry(sc, *prev).Source == ent.Source {
+			continue
+		}
 		spec, ok, err := source.Parse(ent.Source, sc.ProjectDir)
 		if err != nil || !ok || !source.IsLocal(spec.Kind, spec.Location) {
 			continue

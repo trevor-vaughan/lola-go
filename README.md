@@ -181,8 +181,8 @@ refuses a module with a `replace` directive.
 
 ## Quickstart
 
-Run these in an empty directory once lola is [installed](#install). They make `my-project` and
-`my-module` side by side in it.
+Run these once lola is [installed](#install). From step 2 on they run in a scratch directory
+outside any git repository, where `my-project` and `my-module` sit side by side.
 
 1. Put lola on your `PATH`, if the install script said it is not there:
 
@@ -190,10 +190,12 @@ Run these in an empty directory once lola is [installed](#install). They make `m
    export PATH="$HOME/.local/bin:$PATH"  # or "$PWD/bin" in a lola-go checkout after task build
    ```
 
-2. Make a project directory and scaffold a module. `lola init` writes an Agent Plugins module
-   with a `hello` skill (`skills/hello/SKILL.md`) and a `hello` command:
+2. Make a scratch directory, a project directory in it, and scaffold a module. `lola init`
+   writes an Agent Plugins module with a `hello` skill (`skills/hello/SKILL.md`) and a `hello`
+   command:
 
    ```sh
+   cd "$(mktemp -d)"                     # a scratch directory, outside any git repository
    mkdir my-project
    lola init my-module                   # plugin.json, one skill, one command (Agent Plugins)
    ```
@@ -214,7 +216,6 @@ Run these in an empty directory once lola is [installed](#install). They make `m
    ```text
    project /tmp/tmp.7PXo8mZbW4/my-project: project.yml
    Notices:
-   ⚠ my-module comes from ../my-module, outside the project: a teammate's sync will refuse it; share a module through a git repository or an https:// archive
    → keep it to yourself: lola profile --project move my-module --to mine --switch
    → meant for every project? move it from this project into your user base: lola profile --user move my-module --to base
    Files:
@@ -233,6 +234,11 @@ Run these in an empty directory once lola is [installed](#install). They make `m
    On a terminal, lola first asks once whether your background is dark or light, then shows the
    install review (`Apply these changes? [y/c/n]`); `-y` answers the review. The block above is
    what a script sees.
+
+   In a project inside a git repository, the install that adds `../my-module` also warns, by
+   design: `⚠ my-module comes from ../my-module, outside the project: a teammate's sync will
+   refuse it; …`. A teammate who clones the project cannot sync a module from outside it; lola
+   says so only when the entry is added or its source changes.
 
 4. Edit the module and install it again, which renders the edited skill into `.claude/`:
 
