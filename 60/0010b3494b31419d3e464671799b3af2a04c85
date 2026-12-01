@@ -1,0 +1,21 @@
+internal/plan/compute.go
+  s_ab224f3f952910::t_f176cf66030a92 125-128,138,141,144-150,431-432,435-441,578-580,583,586-594,602-603
+internal/plan/compute_test.go
+  s_ab224f3f952910::t_e04a95ea3d986c 993-1036
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "600010b3494b31419d3e464671799b3af2a04c85",
+  "prompts": {},
+  "sessions": {
+    "s_ab224f3f952910": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "639bef0e-fbce-4204-89ce-73756f8ac0b5",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "LLM (riotbox) <llm@riotbox>"
+    }
+  }
+}
