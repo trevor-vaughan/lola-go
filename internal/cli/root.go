@@ -104,6 +104,7 @@ type app struct {
 	argvGiven       bool                                 // WithArgs set argv
 	reserved        map[string][]string                  // by noun, the words its commands answer to (engine.Reserved)
 	notes           []engine.Notice                      // the verb-wins note of the run (noteVerbWins), until it prints
+	after           func(time.Duration) <-chan time.Time // lola install --watch's clock (WithWatchClock); nil is time.After
 }
 
 // Option configures the command tree.
@@ -137,6 +138,12 @@ func WithTerminals(out, errw bool) Option {
 // draws, in place of 300ms and 100ms; specs draw every step at once with zeros.
 func WithProgressPace(delay, every time.Duration) Option {
 	return func(a *app) { a.pace = pace{delay: delay, every: every} }
+}
+
+// WithWatchClock makes lola install --watch wait on after between polls, in place of time.After;
+// specs tick it by hand.
+func WithWatchClock(after func(time.Duration) <-chan time.Time) Option {
+	return func(a *app) { a.after = after }
 }
 
 var cobraOnce sync.Once

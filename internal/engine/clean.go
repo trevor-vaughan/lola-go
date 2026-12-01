@@ -111,6 +111,38 @@ func (e *Engine) PlanClean(req CleanRequest) (*CleanResult, error) {
 	return res.total(), nil
 }
 
+// DropSuperseded removes from the cache the version of module name whose content digest is
+// digest when no head points to it, as a bare lola cache clean removes a superseded version
+// (ApplyClean: under the cache lock, checked again, index.yml updated). A version a head points
+// to, one the cache does not hold, a module whose versions directory is not a real directory, and a
+// name that is not a module's are left, removing nothing.
+// lola install --watch drops the version each of its re-installs supersedes, so a long watch
+// does not leave a copy of the module in the cache per save.
+func (e *Engine) DropSuperseded(name, digest string) (*CleanResult, error) {
+	none := &CleanResult{Removed: []CleanItem{}, Kept: []CleanKept{}, Notices: []Notice{}}
+	id := versionID(digest)
+	if module.ValidateName("module", name) != nil || !store.ValidID(id) {
+		return none, nil
+	}
+	o, found, err := e.Store.Origin(name)
+	if err != nil || !found || slices.ContainsFunc(o.Heads, func(h store.Head) bool { return h.Digest == id }) {
+		return none, err
+	}
+	dir := filepath.Join(e.Paths.Store, name, "versions")
+	if !e.realDirs(dir) {
+		return none, nil
+	}
+	abs := filepath.Join(dir, id)
+	if _, err := os.Lstat(abs); errors.Is(err, fs.ErrNotExist) {
+		return none, nil
+	} else if err != nil {
+		return nil, err
+	}
+	plan := &CleanResult{Removed: []CleanItem{}, Kept: []CleanKept{}, Notices: []Notice{}, modules: []string{name}}
+	plan.add(e.cleanItem(plan, abs, CleanSuperseded, name, id))
+	return e.ApplyClean(plan)
+}
+
 // cleanAge is the age of a clean: --unused-for (`--unused-for never` turns the configured one
 // off for one run), else config.yaml's cache_unused_for.
 func (e *Engine) cleanAge(flag string) (config.Age, error) {

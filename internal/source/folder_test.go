@@ -432,3 +432,41 @@ var _ = Describe("Fetch of a folder holding links to directories", func() {
 		})
 	})
 })
+
+var _ = Describe("FolderFiles", func() {
+	var dir string
+	ctx := context.Background()
+	BeforeEach(func() {
+		dir = filepath.Join(testenv.Isolate(), "mod")
+		writeTree(dir, map[string]string{"lola.yml": "name: example\n", "commands/ship.md": "Ship\n",
+			"node_modules/x/index.js": "x\n", "plugins/review/commands/a.md": "A\n", "build/out.txt": "out\n"})
+	})
+
+	It("lists, sorted, every file a fetch of a plain folder copies, relative to its module root", func() {
+		root, files, err := source.FolderFiles(ctx, source.Spec{Kind: source.KindFolder, Location: dir})
+		Expect(err).NotTo(HaveOccurred())
+		Expect(root).To(Equal(dir))
+		Expect(files).To(Equal([]string{filepath.Join("build", "out.txt"), filepath.Join("commands", "ship.md"), "lola.yml",
+			filepath.Join("plugins", "review", "commands", "a.md")}), "node_modules is never copied")
+	})
+
+	It("lists what git ls-files does in a git work tree: tracked and untracked files, not ignored ones", func() {
+		writeTree(dir, map[string]string{".gitignore": "build/\n"})
+		git(dir, "init", "-q")
+		git(dir, "add", "lola.yml")
+		_, files, err := source.FolderFiles(ctx, source.Spec{Kind: source.KindFolder, Location: dir})
+		Expect(err).NotTo(HaveOccurred())
+		Expect(files).To(Equal([]string{".gitignore", filepath.Join("commands", "ship.md"), "lola.yml",
+			filepath.Join("plugins", "review", "commands", "a.md")}))
+	})
+
+	It("lists from the module root --path picks, and refuses one that is not a directory", func() {
+		root, files, err := source.FolderFiles(ctx, source.Spec{Kind: source.KindFolder, Location: dir, Path: "plugins/review"})
+		Expect(err).NotTo(HaveOccurred())
+		Expect(root).To(Equal(filepath.Join(dir, "plugins", "review")))
+		Expect(files).To(Equal([]string{filepath.Join("commands", "a.md")}))
+
+		_, _, err = source.FolderFiles(ctx, source.Spec{Kind: source.KindFolder, Location: dir, Path: "plugins/none"})
+		Expect(err).To(MatchError(ContainSubstring(`--path "plugins/none" is not a directory in the source`)))
+	})
+})

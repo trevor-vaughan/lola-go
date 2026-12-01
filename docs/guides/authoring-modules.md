@@ -558,3 +558,17 @@ flowchart TD
   - The report is info, not a warning: it records your choice, so `--strict` lets it pass.
   - Uninstall leaves your edited group in place.
   - Missing files and JSON keys are rewritten as before; this rule is only for hook groups.
+
+## Iterating on a module
+
+Install your module into a scratch project once, and keep it installed while you edit:
+
+```
+lola install ./my-module -C ~/scratch -t claude-code --watch
+```
+
+Each time you save, lola installs the module again and prints what changed
+(`→ my-module: 2 changes`); open the assistant in `~/scratch` to try it. Run
+`lola check ./my-module` for what each assistant would drop, adapt or skip. Press Ctrl+C to stop.
+[Watching a module directory](../reference/install.md#watching-a-module-directory) lists what
+counts as a change and what each install does.
