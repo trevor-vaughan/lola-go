@@ -1,0 +1,22 @@
+docs/reference/install.md
+  s_ab224f3f952910::t_6bcc504c3f957c 41,50-79
+  s_ab224f3f952910::t_6c0fc71a128866 80
+docs/guides/authoring-modules.md
+  s_ab224f3f952910::t_6bcc504c3f957c 561-574
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "3060271b3cd830e22206367879fb016ed4fa4e49",
+  "prompts": {},
+  "sessions": {
+    "s_ab224f3f952910": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "639bef0e-fbce-4204-89ce-73756f8ac0b5",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "LLM (riotbox) <llm@riotbox>"
+    }
+  }
+}
