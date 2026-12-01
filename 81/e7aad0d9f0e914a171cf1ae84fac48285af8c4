@@ -1,0 +1,86 @@
+internal/targets/targets_test.go
+  s_ab224f3f952910::t_827ca4f467dd77 33
+docs/guides/choosing-what-to-install.md
+  s_ab224f3f952910::t_8c6758cbf95460 540,546,550
+internal/targetspec/specs/codex.yaml
+  s_ab224f3f952910::t_b141edee1c5a3c 1-96
+internal/engine/engine_test.go
+  s_ab224f3f952910::t_5936110e2abe5e 1185,1188
+  s_ab224f3f952910::t_827ca4f467dd77 937,940,943,957,995,1003
+  s_ab224f3f952910::t_e7d034308370dd 915,935,952
+  s_ab224f3f952910::t_dae0be683abf75 919
+internal/cli/targets_test.go
+  s_ab224f3f952910::t_827ca4f467dd77 44
+internal/engine/eras_test.go
+  s_ab224f3f952910::t_827ca4f467dd77 173
+internal/cli/complete_test.go
+  s_ab224f3f952910::t_5936110e2abe5e 198,203,206
+  s_ab224f3f952910::t_1ffae2c1100f2a 212-213,215,217,221,223,225
+internal/targets/targets.go
+  s_ab224f3f952910::t_b141edee1c5a3c 124
+internal/module/components_test.go
+  s_ab224f3f952910::t_827ca4f467dd77 456
+docs/reference/install.md
+  s_ab224f3f952910::t_6cfe23e24509ef 29
+docs/reference/list.md
+  s_ab224f3f952910::t_6cfe23e24509ef 89
+docs/guides/target-specs.md
+  s_ab224f3f952910::t_6cfe23e24509ef 7,28,316
+docs/guides/templating.md
+  s_ab224f3f952910::t_6cfe23e24509ef 136,257,356,358
+internal/cli/migrate_test.go
+  s_ab224f3f952910::t_827ca4f467dd77 340
+docs/reference/migrate.md
+  s_ab224f3f952910::t_6cfe23e24509ef 49
+docs/usage.md
+  s_ab224f3f952910::t_36743720073612 483-485
+  s_ab224f3f952910::t_2f3b328ad73937 82,88,97-98,175-184,192,452,476
+  s_ab224f3f952910::t_6cfe23e24509ef 477-478
+docs/decisions.md
+  s_ab224f3f952910::t_8c6758cbf95460 15
+internal/engine/info_test.go
+  s_ab224f3f952910::t_5936110e2abe5e 311
+docs/guides/authoring-modules.md
+  s_ab224f3f952910::t_6cfe23e24509ef 39
+docs/reference/tidy.md
+  s_ab224f3f952910::t_6cfe23e24509ef 21
+internal/cli/flow_test.go
+  s_ab224f3f952910::t_1ffae2c1100f2a 2667
+internal/module/attrs_test.go
+  s_ab224f3f952910::t_827ca4f467dd77 87-89
+internal/migrate/remap_test.go
+  s_ab224f3f952910::t_827ca4f467dd77 60-63
+internal/cli/core_test.go
+  s_ab224f3f952910::t_1ffae2c1100f2a 241
+  s_ab224f3f952910::t_5936110e2abe5e 738
+  s_ab224f3f952910::t_827ca4f467dd77 1091,1094
+README.md
+  s_ab224f3f952910::t_6cfe23e24509ef 207
+internal/targets/codex_test.go
+  s_ab224f3f952910::t_6e17567795e224 1-40,42-65
+  s_ab224f3f952910::t_c00f9b5c64e005 41
+e2e/user-target/user-target.venom.yml
+  s_ab224f3f952910::t_e11c74d69f6aca 32
+internal/target/conformance/coaching_test.go
+  s_ab224f3f952910::t_4346c4d31e7b1a 48-51,235-237
+internal/target/conformance/consent_test.go
+  s_ab224f3f952910::t_9b98e2ce5925ba 79-88
+internal/target/conformance/templates_test.go
+  s_ab224f3f952910::t_4d6f0a50295a53 86
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "81e7aad0d9f0e914a171cf1ae84fac48285af8c4",
+  "prompts": {},
+  "sessions": {
+    "s_ab224f3f952910": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "639bef0e-fbce-4204-89ce-73756f8ac0b5",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "LLM (riotbox) <llm@riotbox>"
+    }
+  }
+}
