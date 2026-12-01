@@ -8,10 +8,12 @@ mkdir -p "$TEST_DIR"
 # Specs build projects in temp dirs, and lola finds a project by walking up to the nearest .lola/.
 # A TMPDIR below the developer's home would find the Python lola's ~/.lola, so use a private
 # temp dir outside home: the CI runner's RUNNER_TEMP (Windows has no system /tmp), unless it lies
-# below home, as it does on GitHub's Linux and macOS runners; /tmp otherwise.
+# below home, as it does on GitHub's Linux and macOS runners; /tmp otherwise. The path is resolved,
+# since lola prints resolved paths and specs compare them with the ones they built (macOS's /tmp
+# is a link to /private/tmp).
 base="$(cd "${RUNNER_TEMP:-/tmp}" && pwd -P)"
 home="$(cd "$HOME" && pwd -P)"
-case "$base/" in "$home"/*) base=/tmp ;; *) ;; esac
+case "$base/" in "$home"/*) base="$(cd /tmp && pwd -P)" ;; *) ;; esac
 TMPDIR="$(mktemp -d "$base/lola-test.XXXXXX")"
 # Go on Windows takes its temp dir from TMP/TEMP, not TMPDIR (Git Bash converts all three to
 # Windows paths for a native go.exe); on Linux and macOS the two extra names are inert.

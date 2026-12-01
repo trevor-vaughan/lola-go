@@ -41,6 +41,9 @@ var _ = Describe("lola migrate", func() {
 		// onTerminal runs lola migrate -n with stderr a terminal, as it is when a person waits,
 		// drawing every step at once.
 		onTerminal := func() result {
+			// Wide enough that no step naming a temp path is cut (macOS's resolved /private/tmp
+			// paths overrun 80); progress_internal_test specs the cut.
+			GinkgoT().Setenv("COLUMNS", "200")
 			root, err := cli.NewRootCmd(os.Getenv, cli.WithTerminals(false, true), cli.WithProgressPace(0, 0))
 			Expect(err).NotTo(HaveOccurred())
 			var out, errb bytes.Buffer
