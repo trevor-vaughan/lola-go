@@ -1,0 +1,22 @@
+docs/guides/sync-and-trust.md
+  s_ab224f3f952910::t_b469630f7ead02 216
+README.md
+  s_ab224f3f952910::t_b469630f7ead02 201-213
+  s_ab224f3f952910::t_25e5d27e104f50 214
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "0b62e38552f2c751f25ea8eaa6c532f4acbcc3a0",
+  "prompts": {},
+  "sessions": {
+    "s_ab224f3f952910": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "639bef0e-fbce-4204-89ce-73756f8ac0b5",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "LLM (riotbox) <llm@riotbox>"
+    }
+  }
+}
