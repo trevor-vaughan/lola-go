@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Runs every Go spec. MODE=human (default) streams full output; MODE=llm prints only
+# Runs the Go specs of PKGS (default ./...). MODE=human (default) streams full output; MODE=llm prints only
 # failure lines, or a single ok line. Log and coverage are written to $TEST_DIR.
 set -euo pipefail
 MODE="${MODE:-human}"
@@ -7,11 +7,21 @@ TEST_DIR="${TEST_DIR:-.test-output}"
 mkdir -p "$TEST_DIR"
 # Specs build projects in temp dirs, and lola finds a project by walking up to the nearest .lola/.
 # A TMPDIR below the developer's home would find the Python lola's ~/.lola, so use a private
-# system temp dir.
-TMPDIR="$(mktemp -d /tmp/lola-test.XXXXXX)"
+# temp dir outside home: the CI runner's RUNNER_TEMP (Windows has no system /tmp), unless it lies
+# below home, as it does on GitHub's Linux and macOS runners; /tmp otherwise.
+base="$(cd "${RUNNER_TEMP:-/tmp}" && pwd -P)"
+home="$(cd "$HOME" && pwd -P)"
+case "$base/" in "$home"/*) base=/tmp ;; esac
+TMPDIR="$(mktemp -d "$base/lola-test.XXXXXX")"
+# Go on Windows takes its temp dir from TMP/TEMP, not TMPDIR (Git Bash converts all three to
+# Windows paths for a native go.exe); on Linux and macOS the two extra names are inert.
+TMP="$TMPDIR" TEMP="$TMPDIR"
+export TMP TEMP
 export TMPDIR
 trap 'rm -rf "$TMPDIR"' EXIT
-args=(./... -count=1 -coverprofile="$TEST_DIR/coverage.out")
+# PKGS: space-separated package patterns (task go:test:portable passes the Windows subset).
+read -r -a pkgs <<<"${PKGS:-./...}"
+args=("${pkgs[@]}" -count=1 -coverprofile="$TEST_DIR/coverage.out")
 if [[ "$MODE" == "llm" ]]; then
   if go test "${args[@]}" -args -ginkgo.no-color >"$TEST_DIR/unit.log" 2>&1; then
     echo "ok: all specs passed (log: $TEST_DIR/unit.log)"

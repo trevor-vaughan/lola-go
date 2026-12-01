@@ -21,16 +21,17 @@ tasks:
       task --list 2>/dev/null
 
   build:
-    desc: Build bin/lola with the version stamped from git describe
+    desc: Build bin/lola (bin/lola.exe on Windows) with the version stamped from git describe
     dir: "{{.ROOT_DIR}}"
-    cmd: go build -trimpath -ldflags "-X github.com/trevor-vaughan/lola-go/internal/cli.version={{.VERSION}}" -o bin/lola ./cmd/lola
+    cmd: go build -trimpath -ldflags "-X github.com/trevor-vaughan/lola-go/internal/cli.version={{.VERSION}}" -o bin/lola{{exeExt}} ./cmd/lola
 
   test:
-    desc: Run unit and CLI specs (MODE=human|llm); artifacts in .test-output/
+    desc: Run unit and CLI specs (MODE=human|llm; PKGS="<pkg>..." for some); artifacts in .test-output/
     dir: "{{.ROOT_DIR}}"
     env:
       MODE: "{{.MODE}}"
       TEST_DIR: "{{.OUT_DIR}}"
+      PKGS: "{{.PKGS}}"
       # Task-level, not file-level: Task applies an included Taskfile's top-level env to every
       # task, so release:bump would commit and tag as lola-test without the user's git config.
       GIT_CONFIG_GLOBAL: /dev/null
@@ -40,6 +41,17 @@ tasks:
       GIT_COMMITTER_NAME: lola-test
       GIT_COMMITTER_EMAIL: lola-test@invalid
     cmd: bash "{{.ROOT_DIR}}/scripts/test.sh"
+
+  smoke:
+    desc: Run the built binary through init, check, install, list and uninstall in a temp home (MODE=human|llm)
+    deps: [build]
+    dir: "{{.ROOT_DIR}}"
+    env:
+      MODE: "{{.MODE}}"
+      TEST_DIR: "{{.OUT_DIR}}"
+      GIT_CONFIG_GLOBAL: /dev/null
+      GIT_CONFIG_SYSTEM: /dev/null
+    cmd: bash "{{.ROOT_DIR}}/scripts/smoke.sh" "{{.ROOT_DIR}}/bin/lola{{exeExt}}"
 
   tools:
     desc: Build the pinned golangci-lint, govulncheck and deadcode into .tools/bin with the go on PATH

@@ -24,7 +24,7 @@ tasks:
       - task: go:build
 
   test:
-    desc: "Alias for go:test (MODE=llm for errors-only output)"
+    desc: "Alias for go:test (MODE=llm for errors-only output; PKGS=\"<pkg>...\" for some)"
     cmds:
       - task: go:test
 

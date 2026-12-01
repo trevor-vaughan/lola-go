@@ -172,7 +172,7 @@ The clone lands in a `lola-go` directory:
 
 ```sh
 git clone https://github.com/trevor-vaughan/lola-go && cd lola-go
-task build          # writes bin/lola
+task build          # writes bin/lola (bin/lola.exe on Windows)
 ```
 
 `go install github.com/trevor-vaughan/lola-go/cmd/lola@latest` does not work: `go.mod` replaces
