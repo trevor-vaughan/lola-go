@@ -1272,8 +1272,6 @@ var _ = Describe("Migrate", func() {
 			writeFile(filepath.Join(h.dir, "market", file+".yml"), "enabled: true\nname: "+file+"\nurl: '"+url+"'\n")
 		}
 		writeFile(filepath.Join(h.dir, "market", "bad\x1b[2J.yml"), "enabled: true\nname: bad\nurl: file://"+filepath.Join(folder, "market.yml")+"\n")
-		writeFile(filepath.Join(h.dir, "market", "Foo.yml"), "enabled: true\nname: Foo\nurl: file://"+filepath.Join(folder, "market.yml")+"\n")
-		writeFile(filepath.Join(h.dir, "market", "foo.yml"), "enabled: true\nname: foo\nurl: file://"+filepath.Join(folder, "market.yml")+"\n")
 		h.install()
 		res, err := run(migrate.Options{Options: engine.Options{DryRun: true}})
 		Expect(err).NotTo(HaveOccurred())
@@ -1286,7 +1284,7 @@ var _ = Describe("Migrate", func() {
 		for _, m := range res.Markets {
 			by[m.Name] = m
 		}
-		Expect(by).To(HaveLen(9), "the file whose name holds an escape is skipped")
+		Expect(by).To(HaveLen(7), "the file whose name holds an escape is skipped")
 		for _, name := range []string{"userinfo", "query", "scp", "scp-path", "scp-at"} {
 			Expect(by[name]).To(And(HaveField("Status", migrate.MarketSkipped), HaveField("Hints", BeEmpty()),
 				HaveField("Reason", ContainSubstring("must not"))), name)
@@ -1300,6 +1298,26 @@ var _ = Describe("Migrate", func() {
 			Expect(by[name]).To(And(HaveField("Status", migrate.MarketSkipped), HaveField("Hints", BeEmpty()), HaveField("Source", ""),
 				HaveField("Reason", "lola reads no marketplace from a "+scheme+":// URL")), "%s: never a folder here", name)
 		}
+	})
+
+	It("never hints a Python marketplace a slug the plan registers for another", func() {
+		folder := filepath.Join(tmp, "folder-market")
+		writeTree(folder, map[string]string{"market.yml": "name: m\nmodules: []\n"})
+		writeFile(filepath.Join(h.dir, "market", "Foo.yml"), "enabled: true\nname: Foo\nurl: file://"+filepath.Join(folder, "market.yml")+"\n")
+		writeFile(filepath.Join(h.dir, "market", "foo.yml"), "enabled: true\nname: foo\nurl: file://"+filepath.Join(folder, "market.yml")+"\n")
+		entries, err := os.ReadDir(filepath.Join(h.dir, "market"))
+		Expect(err).NotTo(HaveOccurred())
+		if len(entries) != 2 {
+			Skip("needs a case-sensitive file system: Foo.yml and foo.yml are one file here")
+		}
+		h.install()
+		res, err := run(migrate.Options{Options: engine.Options{DryRun: true}})
+		Expect(err).NotTo(HaveOccurred())
+		by := map[string]migrate.Market{}
+		for _, m := range res.Markets {
+			by[m.Name] = m
+		}
+		Expect(by).To(HaveLen(2))
 		Expect(by["foo"]).To(And(HaveField("Status", migrate.MarketRegister), HaveField("Market", "foo")))
 		Expect(by["Foo"].Hints).To(Equal([]string{"lola market add " + folder + " foo-2 --path market.yml"}),
 			"a slug never takes a name the plan registers")

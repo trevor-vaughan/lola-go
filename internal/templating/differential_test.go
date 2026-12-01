@@ -119,7 +119,9 @@ var corpus = map[string][]row{
 	"divided_by": {{expr: "7 | divided_by: 2"}, {expr: "-7 | divided_by: 2"}, {expr: "7.9 | divided_by: 2"}, {expr: "7 | divided_by: 2.0"},
 		{expr: "-7 | divided_by: -2.5"}, {expr: "1 | divided_by: 0"}, {expr: "1 | divided_by: 0.0"},
 		{expr: "attrs.min | divided_by: -1", differs: "template-value-too-large"},
-		{expr: "attrs.max | divided_by: 1", differs: "output", want: "9223372036854775807"}, {expr: "attrs.big | divided_by: 1", differs: "output", want: "9007199254740993"}, {expr: "'7' | divided_by: 2", differs: "template-value-type"}},
+		// No row divides attrs.max: liquid divides via float64, and converting the out-of-range
+		// 2^63 back to int64 is up to the CPU (MinInt64 on amd64, MaxInt64 on arm64).
+		{expr: "attrs.big | divided_by: 1", differs: "output", want: "9007199254740993"}, {expr: "'7' | divided_by: 2", differs: "template-value-type"}},
 	"modulo": {{expr: "7 | modulo: 3"}, {expr: "-7 | modulo: 3"}, {expr: "7 | modulo: -3"}, {expr: "5.5 | modulo: 2"}, {expr: "0 | modulo: 5"},
 		{expr: "1 | modulo: 0", differs: "template-syntax"}, {expr: "'7' | modulo: 2", differs: "template-value-type"}},
 	"at_least": {{expr: "1 | at_least: 2"}, {expr: "3 | at_least: 2.5"}, {expr: "-1 | at_least: -2"}, {expr: "-0.0 | at_least: 0.0"}, {expr: "0.0 | at_least: -0.0"}, {expr: "'1' | at_least: 2", differs: "template-value-type"}},

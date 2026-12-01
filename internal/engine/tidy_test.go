@@ -469,11 +469,20 @@ eras:
 	})
 
 	It("units named .git or .lola are locked", func() {
-		t.files(t.proj, map[string]string{".claude/skills/.git/HEAD": "ref\n", ".claude/commands/.LOLA": "x\n", ".claude/skills/.Lola/x": "x\n"})
+		t.files(t.proj, map[string]string{".claude/skills/.git/HEAD": "ref\n", ".claude/commands/.LOLA": "x\n"})
 		res := t.dry(t.sc)
 		Expect(res.Candidates).To(BeEmpty())
-		Expect(codes(res.Protected)).To(ConsistOf("claude-code skill/.git reserved_name", "claude-code skill/.Lola reserved_name",
-			"claude-code command/.LOLA reserved_name"))
+		Expect(codes(res.Protected)).To(ConsistOf("claude-code skill/.git reserved_name", "claude-code command/.LOLA reserved_name"))
+	})
+
+	It("a unit directory named .lola in another letter case is locked", func() {
+		t.files(t.proj, map[string]string{".claude/skills/.Lola/x": "x\n"})
+		if _, err := os.Stat(filepath.Join(t.proj, ".claude", "skills", ".lola")); err == nil {
+			Skip("needs a case-sensitive file system: .Lola is .lola here, so .claude/skills holds a lola project")
+		}
+		res := t.dry(t.sc)
+		Expect(res.Candidates).To(BeEmpty())
+		Expect(codes(res.Protected)).To(ConsistOf("claude-code skill/.Lola reserved_name"))
 	})
 
 	It("a destination inside another lola project is skipped, from either scope", func() {
