@@ -1,0 +1,25 @@
+Taskfile.yml
+  s_ab224f3f952910::t_f27bc2b9b5549f 27
+docs/testing.md
+  s_ab224f3f952910::t_f27bc2b9b5549f 12
+.taskfiles/go.yml
+  s_ab224f3f952910::t_45d5ee00a8ab90 29,34
+scripts/test.sh
+  s_ab224f3f952910::t_45d5ee00a8ab90 2,10-19,22-24
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "8bdc131fdff1d1d439b9cbb66ac04e983a1806aa",
+  "prompts": {},
+  "sessions": {
+    "s_ab224f3f952910": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "639bef0e-fbce-4204-89ce-73756f8ac0b5",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "LLM (riotbox) <llm@riotbox>"
+    }
+  }
+}
