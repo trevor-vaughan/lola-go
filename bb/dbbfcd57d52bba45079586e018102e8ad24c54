@@ -1,0 +1,44 @@
+docs/guides/migrating.md
+  s_ab224f3f952910::t_fe4fc4e9fb2dab 156,173
+e2e/migrate/migrate.venom.yml
+  s_ab224f3f952910::t_bde308a510046c 39-40,107
+e2e/migrate/scripts/python-setup.sh
+  s_ab224f3f952910::t_bde308a510046c 4,28
+internal/cli/misc2_paths_test.go
+  s_ab224f3f952910::t_fe4fc4e9fb2dab 479-480,484-485
+docs/reference/migrate.md
+  s_ab224f3f952910::t_fe4fc4e9fb2dab 57
+internal/migrate/plan_test.go
+  s_ab224f3f952910::t_4f789b1c54081c 358,366,369,687,693,719,721-722,724,732,735
+  s_ab224f3f952910::t_b8efdad2b701cc 108-109
+internal/migrate/plan.go
+  s_ab224f3f952910::t_4f789b1c54081c 27-28
+internal/migrate/remap.go
+  s_ab224f3f952910::t_4f789b1c54081c 272
+internal/migrate/run_test.go
+  s_ab224f3f952910::t_ad3d62ff467d8d 649,655-656,1232
+internal/cli/migrate_test.go
+  s_ab224f3f952910::t_bde308a510046c 169,200,360,365,374,384
+docs/architecture/tui-flows.md
+  s_ab224f3f952910::t_fe4fc4e9fb2dab 1795,1806
+internal/target/conformance/coaching_test.go
+  s_ab224f3f952910::t_31d0b80935cad0 214
+internal/target/conformance/conformance_test.go
+  s_ab224f3f952910::t_584e015cf179de 19,30-38,99-120,270,335
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "bbdbbfcd57d52bba45079586e018102e8ad24c54",
+  "prompts": {},
+  "sessions": {
+    "s_ab224f3f952910": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "639bef0e-fbce-4204-89ce-73756f8ac0b5",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "LLM (riotbox) <llm@riotbox>"
+    }
+  }
+}
