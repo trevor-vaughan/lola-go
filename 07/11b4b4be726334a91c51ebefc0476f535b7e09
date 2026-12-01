@@ -1,0 +1,27 @@
+internal/targetspec/parse_test.go
+  s_ab224f3f952910::t_8b6d9b82c09da7 329-330
+internal/target/conformance/conformance_test.go
+  s_ab224f3f952910::t_e8a0886fad5930 225
+internal/target/mech/mech.go
+  s_ab224f3f952910::t_9d18e572cb27b8 42-43
+internal/target/mech/servers.go
+  s_ab224f3f952910::t_c8db8461914ef2 9,14,223-348
+internal/target/spec/toml_mech_test.go
+  s_ab224f3f952910::t_1c7b78b9b96e8e 4-5,96-138
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "0711b4b4be726334a91c51ebefc0476f535b7e09",
+  "prompts": {},
+  "sessions": {
+    "s_ab224f3f952910": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "639bef0e-fbce-4204-89ce-73756f8ac0b5",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "LLM (riotbox) <llm@riotbox>"
+    }
+  }
+}
