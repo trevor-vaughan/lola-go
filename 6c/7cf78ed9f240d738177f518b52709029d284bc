@@ -1,0 +1,21 @@
+internal/cli/migrate_test.go
+  s_9f8d889ccbc4ec::t_641753f015ad89 44-46
+scripts/test.sh
+  s_9f8d889ccbc4ec::t_6f468ec4d87d01 11-13,16
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "6c7cf78ed9f240d738177f518b52709029d284bc",
+  "prompts": {},
+  "sessions": {
+    "s_9f8d889ccbc4ec": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "b0166eeb-fe51-484c-ad6c-91f834e2458e",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "LLM (riotbox) <llm@riotbox>"
+    }
+  }
+}
