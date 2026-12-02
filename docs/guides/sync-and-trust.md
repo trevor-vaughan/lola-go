@@ -213,6 +213,34 @@ flowchart TD
       see the notice and the trust diff.
   - `lola cache rm <name>` removes every source's copy of the module.
 
+**Trust states.** An entry of `project.yml` is in one of three states while sync runs:
+
+```mermaid
+%%{init: {'theme': 'base', 'themeVariables': {
+  'primaryColor': '#2f6dab',
+  'primaryTextColor': '#1e1e1e',
+  'primaryBorderColor': '#7c8ba1',
+  'lineColor': '#7c8ba1',
+  'edgeLabelBackground': '#eef2f8',
+  'tertiaryColor': 'transparent',
+  'tertiaryTextColor': '#7c8ba1',
+  'tertiaryBorderColor': '#7c8ba1',
+  'clusterBkg': 'transparent',
+  'clusterBorder': '#7c8ba1',
+  'titleColor': '#7c8ba1',
+  'noteBkgColor': '#eef2f8',
+  'noteTextColor': '#1e1e1e',
+  'fontFamily': 'system-ui, sans-serif'
+}, 'themeCSS': '.node .nodeLabel{color:#ffffff!important;fill:#ffffff!important;}'}}%%
+stateDiagram-v2
+  [*] --> Untrusted : fresh clone or moved project
+  Untrusted --> Trusted : you accept it, or --trust=entries
+  Untrusted --> Untrusted : declined, not installed, asked again next sync
+  Trusted --> Changed : a pull changes or removes it, or sync would write a pin
+  Changed --> Trusted : you accept the change, or --trust=entries
+  Changed --> Changed : declined, left as installed, asked again next sync
+```
+
 **The trust diff.** At project scope, sync compares `project.yml`, with the pins it would write,
 to what you last trusted (`$XDG_STATE_HOME/lola/trust.json`): what lola wrote there, or what you
 accepted in an earlier sync. Any difference is shown before anything is cached or installed, with
@@ -555,14 +583,16 @@ leaves it is refused before the diff, and neither `--trust` nor `-y` overrides i
 `<module>: local source ../x resolves outside the project (/home/me/x)`, with the hint to install
 it yourself if you trust it (`lola install /home/me/x`), which records the entry as trusted.
 
-`lola install` warns when it writes such a source into `project.yml` (`<module> comes from
-/home/me/x, outside the project: a teammate's sync will refuse it`), and records a `file://`
-URL as the path it names. A source you installed or trusted outside the project is not checked
-while its `source` and
-`path` stay as you trusted them: a vars or targets edit of it is asked about, not refused. A
-relative source is judged after joining it to the project, so `../<project>/x` counts as
-inside and is checked. A project reached through a symbolic link is checked against its real
-root.
+`lola install` warns when it adds such a source to `project.yml`, or changes an entry's source
+to one, in a project inside a git repository (`<module> comes from /home/me/x, outside the
+project: a teammate's sync will refuse it`); an unchanged entry, and a project outside git,
+draw no warning; an entry added before the project became a git repository is not warned about
+later (a teammate's sync still refuses it, with a hint). It records a `file://` URL as the
+path it names. A source you installed or trusted outside the project is not checked while its
+`source` and `path` stay as you trusted them: a vars or targets edit of it is asked about,
+not refused. A relative source is judged after joining it to the project, so `../<project>/x`
+counts as inside and is checked. A project reached through a symbolic link is checked against
+its real root.
 
 **What a sync caches.** Content of entries you have not trusted is fetched into the run's
 private directory and enters your cache only after you trust it.

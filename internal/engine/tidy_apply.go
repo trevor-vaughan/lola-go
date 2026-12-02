@@ -214,7 +214,11 @@ func (m *tidyMove) servers(chosen []TidyUnit, fresh map[*tidyDest]*tidyDest) err
 			case d.items[i].Code != "":
 				m.skip(c, d.items[i].Code, d.items[i].Reason)
 			default:
-				out, err := fsx.JSONDeleteMember(edited, c.ID.Key)
+				remove := fsx.JSONDeleteMember
+				if fsx.IsTOML(d.logical) {
+					remove = fsx.TOMLDelete
+				}
+				out, err := remove(edited, c.ID.Key)
 				if err != nil {
 					return err
 				}

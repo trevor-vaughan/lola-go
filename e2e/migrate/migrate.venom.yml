@@ -15,7 +15,7 @@ vars:
   c_env: -e HOME=/home/c -e XDG_CONFIG_HOME=/home/c/.config -e XDG_DATA_HOME=/home/c/.local/share -e XDG_CACHE_HOME=/home/c/.cache -e XDG_STATE_HOME=/home/c/.local/state -e PATH=/home/c/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
 
 testcases:
-  - name: The Python lola installs folder, git and zip modules for four assistants and at user scope
+  - name: The Python lola installs folder, git and zip modules for seven assistants and at user scope
     steps:
       - type: exec
         script: "{{.runtime}} exec {{.container}} bash /e2e/scripts/python-setup.sh"
@@ -35,9 +35,9 @@ testcases:
         assertions:
           - result.code ShouldEqual 0
           - result.systemout ShouldContainSubstring "plan (dry run; nothing was written):"
-          - result.systemout ShouldContainSubstring "install review (claude-code, gemini-cli, opencode)"
-          - result.systemout ShouldContainSubstring "unmappable kit (cursor)"
-          - result.systemout ShouldContainSubstring "kept with kit for cursor, which lola-go cannot migrate"
+          - result.systemout ShouldContainSubstring "install review (claude-code, gemini-cli, opencode, cursor, copilot)"
+          - result.systemout ShouldContainSubstring "unmappable kit (openclaw)"
+          - result.systemout ShouldContainSubstring "kept with kit for openclaw, which lola-go cannot migrate"
           - 'result.systemout ShouldContainSubstring "marketplaces:"'
           - result.systemout ShouldContainSubstring "register general from http://127.0.0.1:8765/market.git"
           - 'result.systemout ShouldContainSubstring "not registered: off (git+http://127.0.0.1:8765/market.git): it is disabled in the Python lola"'
@@ -104,7 +104,7 @@ testcases:
         assertions:
           - result.code ShouldEqual 5
       - type: exec
-        script: "{{.runtime}} exec {{.container}} python3 /e2e/scripts/check.py /tmp/before.json /tmp/result.json --home-action keep --untouched /work/proj/.cursor --untouched /work/proj/.claude/skills/lint --untouched /work/proj/.claude/commands/deploy.md --untouched /work/proj/.lola/modules/kit"
+        script: "{{.runtime}} exec {{.container}} python3 /e2e/scripts/check.py /tmp/before.json /tmp/result.json --home-action keep --untouched /work/proj/.claude/skills/lint --untouched /work/proj/.claude/commands/deploy.md --untouched /work/proj/skills/lint --untouched /work/proj/.openclaw --untouched /work/proj/.lola/modules/kit"
         assertions:
           - result.code ShouldEqual 0
           - result.systemout ShouldNotContainSubstring "FAIL"
@@ -118,8 +118,32 @@ testcases:
           - result.systemout ShouldContainSubstring "review claude-code ok"
           - result.systemout ShouldContainSubstring "review gemini-cli ok"
           - result.systemout ShouldContainSubstring "review opencode ok"
+          - result.systemout ShouldContainSubstring "review cursor ok"
+          - result.systemout ShouldContainSubstring "review copilot ok"
           - result.systemout ShouldNotContainSubstring "kit claude-code"
           - result.systemout ShouldContainSubstring "rooted claude-code ok"
+      - type: exec
+        script: |
+          {{.runtime}} exec {{.container}} python3 -c '
+          import json, os
+          doc = json.load(open("/tmp/result.json"))
+          proj = next(d for d in doc["destinations"] if d.get("root") == "/work/proj")
+          moved = sorted(m["path"] for m in proj["moved"])
+          for p in ("/work/proj/.cursor/commands/ship.md", "/work/proj/.cursor/commands/ship", "/work/proj/.github/prompts/ship.prompt"):
+              assert p in moved and not os.path.lexists(p), (p, moved)
+          left = {(i["what"], i["path"], i.get("marker", "")) for i in proj["not_migrated"]}
+          hint = "lola wrote the server to .mcp.json, which Copilot reads; remove the old entry from .vscode/mcp.json"
+          for key in ("/mcpServers/review-gh", "/servers/review-gh"):
+              assert ("mcp", "/work/proj/.vscode/mcp.json", key) in left, (key, left)
+          assert all(i["hints"] == [hint] for i in proj["not_migrated"] if i["path"] == "/work/proj/.vscode/mcp.json"), proj["not_migrated"]
+          assert ("instructions", "/work/proj/.cursor/rules/review-instructions.mdc", "") in left, left
+          assert ("instructions", "/work/proj/.github/copilot-instructions.md", "<!-- lola:module:review:start -->") in left, left
+          assert "/work/proj/.mcp.json" in [r["path"] for r in proj["replaced"] if r.get("key") == "/mcpServers/review-gh"], proj["replaced"]
+          print("ok Cursor and Copilot migrated with nothing of the Python lola left beside them unreported")
+          '
+        assertions:
+          - result.code ShouldEqual 0
+          - result.systemout ShouldEqual "ok Cursor and Copilot migrated with nothing of the Python lola left beside them unreported"
       - type: exec
         script: "{{.runtime}} exec {{.container}} grep -c 'lola market add http://127.0.0.1:8765/market.git off --path catalog.yml --json' /tmp/result.json"
         assertions:

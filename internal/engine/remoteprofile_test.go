@@ -728,7 +728,9 @@ var _ = Describe("remote profiles", func() {
 
 			Expect(os.WriteFile(p.Pins, []byte("version: 1\n"), 0o600)).To(Succeed())
 			Expect(os.RemoveAll(p.PinsLock)).To(Succeed())
-			Expect(os.MkdirAll(p.PinsLock, 0o700)).To(Succeed()) // a pins.lock that cannot be taken
+			// a pins.lock that cannot be taken: a link to itself fails to open (ELOOP) on Linux and
+			// macOS alike; a directory would not, since macOS opens one read-only and locks it.
+			Expect(os.Symlink(filepath.Base(p.PinsLock), p.PinsLock)).To(Succeed())
 			publish(map[string]string{"profiles/go.yml": pinned() + "description: moved\n", "profiles/docs.yml": "version: 1\ndescription: docs\n"})
 			up, err := e.UpdateProfile(ctx, engine.ProfileUpdateRequest{Scopes: []engine.Scope{user}, Names: []string{"go"}, Consent: yes})
 			Expect(failed(up, err)).NotTo(HaveOccurred())

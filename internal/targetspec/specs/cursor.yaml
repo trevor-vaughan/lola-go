@@ -1,0 +1,77 @@
+# Cursor (the Agents Window generation, documented at docs.grok.com/build/agents-window, where
+# cursor.com/docs now redirects). Verified 2026-12-01:
+#   rules      https://docs.grok.com/build/agents-window/rules
+#   mcp        https://docs.grok.com/build/agents-window/mcp
+#   skills     https://docs.grok.com/build/agents-window/skills
+#   subagents  https://docs.grok.com/build/agents-window/subagents
+#   commands   https://cursor.com/docs/context/commands redirects to the migration of commands to
+#              skills; .cursor/commands is no longer documented, so commands have no place here.
+# Cursor has no runtime hooks lola writes. User rules live in Cursor's settings, not in files.
+id: cursor
+roots: { project: "{project}", user: "{home}" }
+detect:
+  # The editor's launcher and the Cursor CLI. lola never runs them.
+  binaries: [cursor, cursor-agent]
+  project: { any: [.cursor/] }
+  user: { any: [.cursor/] }
+eras:
+  - since: "0"
+    layout:
+      skill:
+        {
+          mech: skill-dir,
+          path: .cursor/skills,
+          reads_shared_skills: true,
+          name_matches_dir: true,
+          prepend_name: true,
+        }
+      agent: { mech: markdown-file, path: .cursor/agents, ext: .md }
+      mcp:
+        {
+          mech: json-servers,
+          file: .cursor/mcp.json,
+          pointer: /mcpServers,
+          shape: cursor,
+        }
+      # Only .mdc files are rules; alwaysApply: true includes one in every session. Folders
+      # under .cursor/rules are read, so each module keeps its own.
+      rule:
+        {
+          mech: rules-dir,
+          path: .cursor/rules,
+          ext: .mdc,
+          frontmatter: { alwaysApply: true },
+          scopes: [project],
+        }
+    kinds:
+      skill:
+        unknown_keys: keep
+        required: [description]
+        name: "^[a-z0-9]+(-[a-z0-9]+)*$"
+        keys:
+          description: { accepts: { shape: string } }
+          hooks:
+            {
+              unsupported: "cursor runs no hooks from a skill's frontmatter",
+              case_insensitive: true,
+            }
+          mcpServers:
+            {
+              unsupported: "cursor starts no MCP servers from a skill's frontmatter",
+              case_insensitive: true,
+            }
+      # A subagent's keys, per the subagents page; it inherits every tool of the parent.
+      agent:
+        keys:
+          name: { accepts: { shape: string, pattern: "^[a-z-]+$" } }
+          description: { accepts: { shape: string } }
+          model: { accepts: { shape: string } }
+          readonly: { accepts: { shape: bool } }
+          is_background: { accepts: { shape: bool } }
+          tools:
+            {
+              unsupported: "cursor subagents have no tool list; they get every tool of the parent",
+              absent_means: unrestricted,
+              alternative: readonly,
+            }
+    shared: [skill-rules]

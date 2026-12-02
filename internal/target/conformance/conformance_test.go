@@ -16,6 +16,7 @@ import (
 	"github.com/trevor-vaughan/lola-go/internal/plan"
 	"github.com/trevor-vaughan/lola-go/internal/target"
 	"github.com/trevor-vaughan/lola-go/internal/targets"
+	"github.com/trevor-vaughan/lola-go/internal/targetspec"
 	"github.com/trevor-vaughan/lola-go/internal/testenv"
 )
 
@@ -26,6 +27,15 @@ func doc(src string) module.Doc {
 }
 
 // kinds are the artifact kinds of the module IR.
+// builtinSpecs are the built-in target specs, whose layouts say at which scope each kind is placed.
+var builtinSpecs = func() []targetspec.Spec {
+	specs, err := targetspec.Builtin()
+	if err != nil {
+		panic(err)
+	}
+	return specs
+}()
+
 var kinds = []string{"skill", "command", "agent", "mcp", "rule", target.KindRuntimeHook}
 
 // clean is a module every target should render without losing anything that matters.
@@ -86,12 +96,28 @@ func alone(m *module.Module) []*module.Module {
 	return out
 }
 
-// skillsOnly reports a target whose capability table declares skills and no other kind, such
-// as agents; only such a target may leave the clean module's other kinds kind-unsupported.
-func skillsOnly(t target.Target) bool {
-	kinds := t.Capabilities().Kinds
-	_, skills := kinds["skill"]
-	return skills && len(kinds) == 1
+// placeless reports a kind-unsupported finding the clean module may draw at scope: the kind is
+// not in the target's capability table (commands for cursor, everything but skills for agents),
+// or the target's spec places the kind at the other scope only (layout scopes:).
+func placeless(t target.Target, scope target.Scope, f target.Finding) bool {
+	if f.Code != "kind-unsupported" {
+		return false
+	}
+	if _, declared := t.Capabilities().Kinds[f.Kind]; !declared {
+		return true
+	}
+	user := scope == target.User
+	for _, s := range builtinSpecs {
+		if s.ID != t.ID() {
+			continue
+		}
+		return slices.ContainsFunc(s.Eras, func(e targetspec.Era) bool {
+			_, here := e.Layout(user)[f.Kind]
+			_, there := e.Layout(!user)[f.Kind]
+			return there && !here
+		})
+	}
+	return false
 }
 
 // restrict sets the per-entry targets of every artifact in m.
@@ -196,7 +222,7 @@ var _ = Describe("every registered target", func() {
 							d, ok := in(i.Kind, i.Path)
 							Expect(ok).To(BeTrue(), "%s %s lies in no declared %s directory %v", i.Op, i.Path, i.Kind, dests.Dirs)
 							received[d] = true
-						case i.Op == plan.OpSetJSON && i.Kind == "mcp":
+						case (i.Op == plan.OpSetJSON || i.Op == plan.OpSetTOML) && i.Kind == "mcp":
 							Expect(dests.Servers).To(ContainElement(SatisfyAll(
 								HaveField("File", i.Path),
 								WithTransform(func(sm target.ServerMap) bool {
@@ -238,10 +264,10 @@ var _ = Describe("every registered target", func() {
 					Expect(written).NotTo(BeZero())
 				})
 
-				It("renders the clean module without skipping anything, but the other kinds of a skills-only target", func() {
+				It("renders the clean module without skipping anything, but the kinds a target has no place for", func() {
 					_, fs := run(clean(), ctx)
 					for _, f := range fs {
-						Expect(f.Severity != target.SeveritySkip || skillsOnly(t) && f.Kind != "skill" && f.Code == "kind-unsupported").To(BeTrue(), f.Describe())
+						Expect(f.Severity != target.SeveritySkip || placeless(t, scope, f)).To(BeTrue(), f.Describe())
 					}
 				})
 
@@ -306,9 +332,8 @@ var _ = Describe("every registered target", func() {
 						Expect(fs).To(BeEmpty())
 						restrict(here, []string{"some-other-target", t.ID()})
 						ins, fs = run(here, ctx)
-						if skillsOnly(t) && len(m.Skills) == 0 {
+						if len(fs) == 1 && placeless(t, scope, fs[0]) {
 							Expect(ins).To(BeEmpty())
-							Expect(fs).To(ConsistOf(HaveField("Code", "kind-unsupported")))
 							continue
 						}
 						Expect(ins).NotTo(BeEmpty())

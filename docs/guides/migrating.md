@@ -19,7 +19,8 @@ consents to a hook; `--trust=<kinds>` does.
 
 1. **Reads the Python lola's home** (`$LOLA_HOME`, else `~/.lola`).
 2. **Finds its records**: every project, and user scope, where the Python lola installed a module
-   for Claude Code, Gemini CLI or OpenCode, and that assistant is installed or set up there
+   for Claude Code, Gemini CLI, OpenCode, Cursor or GitHub Copilot (its `copilot-cli` and
+   `copilot-vscode` both become lola's `copilot`), and that assistant is installed or set up there
    ([From another machine](#from-another-machine)).
 3. **Checks each source.** Before it plans anything else, lola fetches each source and checks
    that the module it finds there has every skill, command, agent and MCP server the Python lola
@@ -97,7 +98,9 @@ flowchart TD
   - With `--keep-python` every such file stays and is listed.
 - **Moved to the trash.**
   - A recorded file lola does not write (a renamed component, OpenCode's command sidecars and
-    legacy `.opencode/command/` and `.opencode/agent/` files) goes to the trash.
+    legacy `.opencode/command/` and `.opencode/agent/` files, Cursor's `.cursor/commands/`, which
+    Cursor no longer documents, Copilot's prompt sidecars, and Copilot CLI's user-scope
+    `~/.copilot/prompts/`) goes to the trash.
   - The module copies in `.lola/modules/` go to the trash. A module copy stays while something
     the Python lola left in place still uses it.
 - **Kept and listed.**
@@ -153,15 +156,18 @@ flowchart TD
 
 Each of these is listed with its file, and how to remove it by hand:
 
-- Installs for Cursor, Copilot and OpenClaw. Their files stay exactly as they are, though
+- Installs for OpenClaw. Their files stay exactly as they are, though
   `--map-target` can install their modules for an assistant lola has.
 - Modules with no recorded source or a source lola cannot fetch (`git://`, `.tar.bz2`, …).
 - Instruction blocks (`<!-- lola:module:<name>:start -->` in `CLAUDE.md`, `GEMINI.md`,
-  `AGENTS.md`, and at user scope `~/.claude/CLAUDE.md`, `~/GEMINI.md`,
-  `$XDG_CONFIG_HOME/opencode/AGENTS.md`), which keep working.
+  `AGENTS.md`, `.github/copilot-instructions.md`, and at user scope `~/.claude/CLAUDE.md`,
+  `~/GEMINI.md`, `$XDG_CONFIG_HOME/opencode/AGENTS.md`, `~/.copilot/copilot-instructions.md`), and
+  Cursor's `.cursor/rules/<module>-instructions.mdc`, which keep working.
 - Gemini's skill sections in `GEMINI.md`.
 - MCP entries lola does not write (the Python lola put Claude Code's user-scope servers in
-  `~/.mcp.json`, lola uses `~/.claude.json`).
+  `~/.mcp.json`, lola uses `~/.claude.json`; it put Copilot's project servers in
+  `.vscode/mcp.json`, lola uses `.mcp.json`). When the run wrote the server to lola's file, the
+  hint says so and to remove the old entry.
 - Plugin data (`.lola/plugin-data/<module>`), which MCP servers keep using.
 - `.lola-req`.
 
@@ -170,7 +176,7 @@ lola keeps rules as files of their own instead of blocks in your instruction fil
 ([Module layout](authoring-modules.md#module-layout)).
 
 A module's installs in one project (or at user scope) migrate together or not at all: when one
-of them cannot be migrated (say, the module is also installed for Cursor there), the others stay
+of them cannot be migrated (say, the module is also installed for OpenClaw there), the others stay
 with it, since they share the Python lola's copy of the module.
 
 ### Before anything is written

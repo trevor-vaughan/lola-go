@@ -36,7 +36,7 @@ license: MIT
 homepage: https://example.com
 repository: https://example.com/repo.git
 keywords: [review, git]
-targets: [claude-code]          # restrict which assistants it supports: claude-code, gemini-cli, opencode, agents (skills only)
+targets: [claude-code]          # restrict which assistants it supports: claude-code, gemini-cli, opencode, cursor, copilot, windsurf, codex, agents (skills only)
 hooks: {pre-install: setup.sh}  # executable, path relative to the module root; run only with your consent (below)
 vars:                           # what templates read as vars, with defaults (templating.md, Vars)
   language: go
@@ -365,7 +365,7 @@ sequenceDiagram
 
 A module's runtime hooks (a Claude plugin's `hooks/hooks.json`, or `components.runtime_hooks`)
 are Claude Code hooks: Claude Code runs them on its own events, inside the session, with your
-permissions. Only `claude-code` installs them; `gemini-cli`, `opencode` and `agents` report them as
+permissions. Only `claude-code` installs them; every other target reports them as
 `kind-unsupported`, which `--force` does not override.
 
 - **Where.** At project scope, `.claude/settings.local.json`; at user scope,
@@ -496,7 +496,7 @@ permissions. Only `claude-code` installs them; `gemini-cli`, `opencode` and `age
 }, 'themeCSS': '.node .nodeLabel{color:#ffffff!important;fill:#ffffff!important;}'}}%%
 flowchart TD
   Key["runtime hooks, frontmatter hooks or inline agent MCP servers"] --> Which{"which assistant?"}
-  Which -->|"gemini-cli, opencode or agents"| Drop["not installed: kind-unsupported or frontmatter-key-dropped"]
+  Which -->|"every other target"| Drop["not installed: kind-unsupported or frontmatter-key-dropped"]
   Which -->|claude-code| Recorded{"recorded consent or --trust=runtime-hooks?"}
   Recorded -->|yes| Install[installed]
   Recorded -->|no| Terminal{"on a terminal and not --dry-run?"}
@@ -558,3 +558,17 @@ flowchart TD
   - The report is info, not a warning: it records your choice, so `--strict` lets it pass.
   - Uninstall leaves your edited group in place.
   - Missing files and JSON keys are rewritten as before; this rule is only for hook groups.
+
+## Iterating on a module
+
+Install your module into a scratch project once, and keep it installed while you edit:
+
+```
+lola install ./my-module -C ~/scratch -t claude-code --watch
+```
+
+Each time you save, lola installs the module again and prints what changed
+(`→ my-module: 2 changes`); open the assistant in `~/scratch` to try it. Run
+`lola check ./my-module` for what each assistant would drop, adapt or skip. Press Ctrl+C to stop.
+[Watching a module directory](../reference/install.md#watching-a-module-directory) lists what
+counts as a change and what each install does.

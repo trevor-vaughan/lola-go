@@ -145,7 +145,7 @@ var _ = Describe("a confirmation's JSON refusal", func() {
 				return out
 			}
 			return confirmCase{
-				args: []string{"migrate"}, plan: "plan (nothing written yet; the question below applies it):", planLines: 13,
+				args: []string{"migrate"}, plan: "plan (nothing written yet; the question below applies it):", planLines: 12,
 				question: "Migrate?", hint: "lola migrate --json -y", done: "✓ migrated project " + proj,
 				keys:  []string{"dry_run", "nothing_to_migrate", "python_home", "trash", "destinations", "unmappable", "not_migrated", "markets", "home", "warnings", "summary", "remap"},
 				steps: steps, did: steps,

@@ -69,10 +69,13 @@ type Exec struct {
 	Match    *Pattern `yaml:"match"`
 }
 
-// DetectScopes is how lola sees the assistant set up, per scope.
+// DetectScopes is how lola sees the assistant installed (Binaries) and set up, per scope.
 type DetectScopes struct {
-	Project Detect `yaml:"project"`
-	User    Detect `yaml:"user"`
+	// Binaries are command names lola looks up on PATH to see the assistant installed, for a tool
+	// it has no version probe for. lola never runs them.
+	Binaries []string `yaml:"binaries"`
+	Project  Detect   `yaml:"project"`
+	User     Detect   `yaml:"user"`
 }
 
 // Detect is set up when any of Any's markers exists under the root (one ending in / must be a
@@ -117,6 +120,8 @@ type Entry struct {
 	Shape             string            `yaml:"shape"`
 	Register          *Register         `yaml:"register"`
 	Concat            string            `yaml:"concat"`
+	Frontmatter       map[string]any    `yaml:"frontmatter"` // rules-dir: written at the top of each rule file
+	Flat              bool              `yaml:"flat"`        // rules-dir: <path>/<module>-<rule><ext>, no module directory
 	ReadsSharedSkills bool              `yaml:"reads_shared_skills"`
 	NameMatchesDir    bool              `yaml:"name_matches_dir"`
 	PrependName       bool              `yaml:"prepend_name"`
@@ -124,6 +129,9 @@ type Entry struct {
 	Arguments         string            `yaml:"arguments"`
 	Sidecar           string            `yaml:"sidecar"`
 	HookSettings      string            `yaml:"hook_settings"`
+	// Scopes are the scopes the kind is placed at, project and/or user; nil places it at both. At
+	// a scope it omits, the kind is reported as one the target has no place for there.
+	Scopes []string `yaml:"scopes"`
 }
 
 // FileRef is a root-relative file: Path, or the first of First that exists, else First's last.
@@ -153,6 +161,14 @@ func (f *FileRef) UnmarshalYAML(n *yaml.Node) error {
 		return nil
 	}
 	return fmt.Errorf("line %d: a file is a path or {first: [paths]}", n.Line)
+}
+
+// paths are f's candidate files: its path, or each of first.
+func (f FileRef) paths() []string {
+	if f.Path != "" {
+		return []string{f.Path}
+	}
+	return f.First
 }
 
 func (f FileRef) set() bool { return f.Path != "" || len(f.First) > 0 }

@@ -7,12 +7,13 @@ untested on purpose. Two layers check the code. Ginkgo specs run in-process on e
 `task check`; the end-to-end suites run the release-built binary in a container, before each
 release ([release.md](release.md)) and whenever you change what they cover.
 
-| Command      | Runs                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
-|--------------|-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| `task test`  | Every Ginkgo spec; `MODE=llm` prints only failures.                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
-| `task check` | `lint`, `test`, `cross` (build and vet, tests included, for Windows and macOS), `vuln` (`govulncheck`) and `flows`: the gate every commit passes. `lint` runs golangci-lint (its default `unused` included) and `deadcode -test`, which fails on any function neither `main` nor a test reaches; `lint` and `vuln` use golangci-lint, deadcode and govulncheck built from source at the versions pinned in `.taskfiles/go.yml` (`go:tools`, into `.tools/bin`), rebuilt whenever a pin or the Go on PATH changes. |
-| `task flows` | `scripts/tuiflows`: every transition row of [TUI flows](architecture/tui-flows.md) is named by a spec or an `also pinned` pointer, and every such name matches a row ([Reading this page](architecture/tui-flows.md#reading-this-page)). A lint, not a spec.                                                                                                                                                                                                                                                      |
-| `task e2e`   | Every end-to-end suite; `task e2e -- <suite>...` runs those named. Not part of `task check`.                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| Command         | Runs                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
+|-----------------|-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `task test`     | Every Ginkgo spec; `MODE=llm` prints only failures; `PKGS="./internal/a ./internal/b"` runs those packages only.                                                                                                                                                                                                                                                                                                                                                                                                  |
+| `task go:smoke` | Builds `bin/lola` and runs it through `version`, `init`, `check`, `install -t claude-code`, `list` and `uninstall` in a temporary home and project; CI runs it on Windows.                                                                                                                                                                                                                                                                                                                                        |
+| `task check`    | `lint`, `test`, `cross` (build and vet, tests included, for Windows and macOS), `vuln` (`govulncheck`) and `flows`: the gate every commit passes. `lint` runs golangci-lint (its default `unused` included) and `deadcode -test`, which fails on any function neither `main` nor a test reaches; `lint` and `vuln` use golangci-lint, deadcode and govulncheck built from source at the versions pinned in `.taskfiles/go.yml` (`go:tools`, into `.tools/bin`), rebuilt whenever a pin or the Go on PATH changes. |
+| `task flows`    | `scripts/tuiflows`: every transition row of [TUI flows](architecture/tui-flows.md) is named by a spec or an `also pinned` pointer, and every such name matches a row ([Reading this page](architecture/tui-flows.md#reading-this-page)). A lint, not a spec.                                                                                                                                                                                                                                                      |
+| `task e2e`      | Every end-to-end suite; `task e2e -- <suite>...` runs those named. Not part of `task check`.                                                                                                                                                                                                                                                                                                                                                                                                                      |
 
 Artifacts go to `.test-output/` (`TEST_DIR` overrides it); the suites write theirs to
 `.test-output/e2e-<suite>/`.
@@ -86,6 +87,7 @@ need podman or docker, and neither is on PATH` and exit 0.
 | `tidy`          | `lola tidy` with the trash on another file system.                                                                                                                                               |
 | `profile-first` | Scenarios S1–S8: base and profile, edits and overrides, moves, a teammate's home, bundles, the listing, and a new machine given only `~/.config/lola`.                                           |
 | `picks`         | A profile's picks: `profile edit --only` and `--exact`, `lola profile <name>` and `lola info` showing them, the re-pick hints run as printed, and a new upstream component an `only:` list leaves out. |
+| `release`       | A tagged release built by `task release:dist` on the host, and installed in the container by its `install.sh` over HTTPS.                                                                              |
 
 ### The runner
 
@@ -94,7 +96,7 @@ runs all suites or those named (`error: no e2e suite named <n>; suites: <list>` 
 name), continues past a failing one, and exits 1 if any failed. It refuses a `TEST_DIR` at or
 above the repository or `$HOME` before it writes anything.
 
-It builds one image once: python:3.13-slim pinned by digest, `git` and `zip`, and the Python lola
+It builds one image once: python:3.13-slim pinned by digest, `git`, `zip` and `curl`, and the Python lola
 from upstream at a full-SHA commit, its packages and build backend installed from
 `e2e/image/requirements.txt` with `--require-hashes`. It builds by `run` and `commit`, because
 buildah cannot mount a build context where overlay mounts nest (`e2e/image/build-image.sh`).
@@ -106,9 +108,10 @@ alone has the network and the default capabilities. Ctrl+C during the build remo
 and exits 130 (143 for TERM).
 
 The runner builds the binary into a `mktemp -d` directory it makes under the artifacts root,
-with read-only copies of the suite and `e2e/common`, and removes it on exit; nothing in the
-source tree, and no directory already under the artifacts root, is mounted, relabeled or built
-into.
+with read-only copies of the suite and `e2e/common` and an empty `mount/` directory, and removes
+it on exit; nothing in the source tree, and no directory already under the artifacts root, is
+mounted, relabeled or built into. Venom gets that directory's path as `--var host` and the
+checkout's as `--var repo`; only the release suite's host steps read them.
 
 ### The container
 
@@ -151,7 +154,8 @@ trusts the repositories), with `--network none`, `--cap-drop ALL` and `no-new-pr
 `/work` crosses file systems), `/run/gitserve` and `/run/e2e-tls` (mode 0700). Git's config is
 `/dev/null`, its identity `lola-e2e` and its dates fixed, so a fixture repository's commits have
 the same SHAs on every run; `NO_COLOR=1`. The binary is `/opt/lola-go/lola-go`, the suite
-`/e2e`, `e2e/common` `/e2e-common`. No assistant is on `PATH`.
+`/e2e`, `e2e/common` `/e2e-common`. The suite directory's `mount/` is `/e2e-host`, read-only:
+what a suite's host steps publish (empty for every suite but release). No assistant is on `PATH`.
 
 The container's main process is `e2e/common/gitserve.py`, a git server for git's smart HTTP
 protocol, on loopback port 8765, serving `/srv/git`, which logs each request as `<METHOD> <path>` to
@@ -165,6 +169,12 @@ shell expands nothing, and no step names a host path: the only one venom sees is
 `--output-dir`. Venom runs each step as a shell string on the host, so a `$XDG_CONFIG_HOME` outside the quotes
 would expand on the host and could write your real `~/.config`. The runner does not enforce
 this; review does.
+
+**The release suite's host steps** are the one exception. A release build needs Go, git, Task
+and the checkout, none of which the container has, so its H cases run
+`bash '{{.host}}/suite/scripts/host.sh' '{{.repo}}' '{{.host}}' <step>` on the host. `host.sh`
+reads the checkout and writes only under `host`, the runner's directory for the suite; what it
+puts in `host/mount` the container sees at `/e2e-host`.
 
 ### Shared helpers (`e2e/common/`)
 
@@ -305,6 +315,27 @@ Its terminals are `script`'s pseudo-terminal in accessible mode
 (`review-kit`, `cc-skills-golang`, `gopls`, `golang-lint`, `team-kit`, `profiles`, `acme`) and
 refuses unless their commits are the recorded SHAs. Refusals are checked with `jsoncheck.py` and
 their hints are run with `hint.py`, so a broken hint fails the case.
+
+The **release** suite builds a release and installs it as a user would. Its H cases run on the
+host (see "Steps run in the container"): from a git repository made of the checkout's files
+(tracked, and untracked but not ignored), `task release:dist` refuses a HEAD with no release tag,
+a lightweight tag and a dirty tree; builds `v0.0.0`, lists its archives and verifies
+`SHA256SUMS`; and builds it again over a planted stale file, byte for byte the same. They publish
+the release in GitHub's download layout with four tampered ones: `v9.9.9`, whose archives are a
+byte longer than `SHA256SUMS` records; `v9.9.8`, whose `SHA256SUMS` names only `<archive>.sig`;
+`v9.9.7`, whose `SHA256SUMS` lists each archive twice; and `v9.9.6`, whose checksums are not 64
+hex digits.
+
+`scripts/setup.sh` serves them over HTTPS on `git.lola.test:9443` (`scripts/releaseserve.py`,
+with `tls.sh`'s test CA, which only curl trusts, through `CURL_CA_BUNDLE`) and makes the tool
+shims under `/opt/release`. The R cases run the published `install.sh`: the latest release and
+a named one, a version nobody released, a checksum mismatch, an archive listed only under a
+longer name or twice, and a checksum that is not 64 hex digits, each refused with nothing
+installed; malformed versions refused before any request; an architecture no release is built
+for or an operating system the script skips; `gh` verifying, rejecting and signed out (R7 to R9 use a `gh` stand-in that records its
+arguments and sets its exit status: they check the arguments and the exit handling, not a real
+attestation);
+`shasum` in place of `sha256sum`, and neither; and no temporary directory left behind.
 
 ## Adding a suite or a case
 

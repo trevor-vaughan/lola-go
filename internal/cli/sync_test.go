@@ -373,7 +373,11 @@ var _ = Describe("lola sync", func() {
 		})
 
 		It("a run that printed the hooks but could not remember them still succeeds, and says so", func() {
-			Expect(os.MkdirAll(filepath.Join(tmp, "state", "lola", "locks", "shown.lock"), 0o755)).To(Succeed())
+			// A lock that links to itself fails to open (ELOOP) on Linux and macOS alike; a directory
+			// would not, since macOS opens one read-only and locks it.
+			locks := filepath.Join(tmp, "state", "lola", "locks")
+			Expect(os.MkdirAll(locks, 0o755)).To(Succeed())
+			Expect(os.Symlink("shown.lock", filepath.Join(locks, "shown.lock"))).To(Succeed())
 			r := lola("sync", "-n", "--trust=entries,runtime-hooks")
 			Expect(r.code).To(Equal(0), r.err)
 			Expect(r.out).To(ContainSubstring("echo hooky"))

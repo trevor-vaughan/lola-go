@@ -4,7 +4,7 @@
 # and, the first time, the network to build the image; it skips, saying why, when no container
 # runtime is on PATH. A failing suite never stops the next; the run exits 1 if any failed.
 #
-# The image (python:3.13-slim pinned by digest, git, zip and the Python lola at a full-SHA
+# The image (python:3.13-slim pinned by digest, git, zip, curl and the Python lola at a full-SHA
 # commit, its packages pinned by hash) is built once by run and commit (e2e/image/build-image.sh
 # says why) and named after every pin and a hash of the recipe, so a change to any rebuilds it.
 # Each suite gets its own container: no network, no capabilities, no privilege gain, root inside
@@ -13,10 +13,12 @@
 # /home/tester/.local/state (the trash, so a move to it from /work crosses file systems),
 # /run/gitserve and /run/e2e-tls (mode 0700: the test CA of a suite that runs
 # e2e/common/tls.sh, which dies with the container). It mounts read-only copies of the suite
-# and e2e/common, and the binary this script builds, all in a mktemp -d directory it makes
-# under $OUT_ROOT and removes on exit, so nothing in the source tree or already under $OUT_ROOT
-# is mounted or relabeled. The Python lola's setup needs no capability (checked under
-# --cap-drop ALL). The container's main process is the git server,
+# and e2e/common, the binary this script builds, and an empty directory at /e2e-host, all in a
+# mktemp -d directory it makes under $OUT_ROOT and removes on exit (venom gets that directory's
+# path as --var host, and the checkout's as --var repo: the release suite's host-side steps
+# build a release and publish it into host/mount, which is /e2e-host), so nothing in the source
+# tree or already under $OUT_ROOT is mounted or relabeled. The Python lola's setup needs no
+# capability (checked under --cap-drop ALL). The container's main process is the git server,
 # e2e/common/gitserve.py; the suite execs into it.
 #
 # MODE=human (default) streams venom's output; MODE=llm prints one ok line per suite or its
@@ -160,6 +162,7 @@ run_suite() {
   copy="$(mktemp -d "$work/$name.XXXXXX")" || return 1
   cp -R "$ROOT/e2e/$name" "$copy/suite" || return 1
   cp -R "$ROOT/e2e/common" "$copy/common" || return 1
+  mkdir "$copy/mount" || return 1
   version="$("$runtime" --version)" || return 1
   if [[ "$runtime" == podman ]]; then
     rootless="$("$runtime" info --format '{{.Host.Security.Rootless}}')" || return 1
@@ -181,6 +184,7 @@ run_suite() {
     -e GIT_AUTHOR_NAME=lola-e2e -e GIT_AUTHOR_EMAIL=lola-e2e@invalid \
     -e GIT_COMMITTER_NAME=lola-e2e -e GIT_COMMITTER_EMAIL=lola-e2e@invalid \
     -e "GIT_AUTHOR_DATE=2026-01-01T00:00:00+00:00" -e "GIT_COMMITTER_DATE=2026-01-01T00:00:00+00:00" -e NO_COLOR=1 \
+    -v "$copy/mount:/e2e-host:ro,z" \
     -v "$copy/suite:/e2e:ro,z" -v "$copy/common:/e2e-common:ro,z" -v "$work/bin:/opt/lola-go:ro,z" \
     "$image" python3 /e2e-common/gitserve.py /srv/git 8765 >"$OUT/venom.log" 2>&1; then
     shown_log="$(shown "$OUT/venom.log")"
@@ -195,10 +199,10 @@ run_suite() {
   local status=0
   # venom writes its own venom.log into --output-dir; its console output replaces it.
   if [[ "$MODE" == llm ]]; then
-    venom run "$copy/suite/$name.venom.yml" --var runtime="$runtime" --var container="$container" \
+    venom run "$copy/suite/$name.venom.yml" --var runtime="$runtime" --var container="$container" --var repo="$ROOT" --var host="$copy" \
       --output-dir "$OUT" >"$OUT/console.log" 2>&1 || status=$?
   else
-    venom run "$copy/suite/$name.venom.yml" --var runtime="$runtime" --var container="$container" \
+    venom run "$copy/suite/$name.venom.yml" --var runtime="$runtime" --var container="$container" --var repo="$ROOT" --var host="$copy" \
       --output-dir "$OUT" 2>&1 | tee "$OUT/console.log" || status=$?
   fi
   mv "$OUT/console.log" "$OUT/venom.log" || status=1

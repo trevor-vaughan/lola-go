@@ -6,115 +6,64 @@ assistant's native layout and records exactly what it wrote, so it can render ag
 uninstall cleanly: it removes only what it wrote, and the empty directories that leaves
 inside an assistant's directory. The assistant's root (`.claude/`) and `.lola/` stay.
 
+![A terminal recording. lola scaffolds a module with lola init, installs it for Claude Code and Gemini CLI, lists it, checks its portability across three assistants, and uninstalls it cleanly.](docs/demo/tour.gif)
+
+Scaffold a module, install it for two assistants, list it, check what each assistant would drop or adapt, and uninstall it leaving only `.lola/` behind.
+
+![A terminal recording. A teammate on a fresh clone runs lola sync and sees an untrusted entry with its source, commit, digest and files. They trust all changes in the picker, run lola list, and a second sync reports already in sync.](docs/demo/team.gif)
+
+A teammate's first `lola sync` on a fresh clone: lola shows what the project pins, waits for your trust, then installs it.
+
+<sub>The GIFs are rendered with [VHS](https://github.com/charmbracelet/vhs) from `.taskfiles/demo/` by `task demo`.</sub>
+
 Already using [LobsterTrap/lola](https://github.com/LobsterTrap/lola)? `lola migrate` installs
 what it installed and moves its files to a trash you can restore from with `lola trash`
 ([docs/guides/migrating.md](docs/guides/migrating.md)).
 
-## What works today
-
-- **Assistants:** Claude Code, Gemini CLI and OpenCode, and through the `agents` target the
-  skills of Codex, Cursor, Copilot and others, at project scope or user scope (`--user`).
-- **Modules:** in lola's native layout (with an optional `lola.yml`), Claude Code plugins and
-  Agent Plugins packages, from a local folder, a git repository (`--ref` for a branch, tag or
-  commit), or a zip or tar archive, local or downloaded.
-- **Portability report:** `lola check ./my-module` shows what each assistant would drop,
-  adapt or skip, without writing anything; `install` counts them in one line per module
-  (`-v` prints them), and `--strict` makes them errors.
-- **Safety:** lola only overwrites or deletes files it wrote and nobody has changed, unless
-  you pass `--force`; an existing file identical to what lola would write is adopted, not
-  rewritten. JSON files keep their comments; a file lola cannot parse is never rewritten.
-  lola never edits your `CLAUDE.md`, `GEMINI.md` or `AGENTS.md`, and a module's install hooks
-  run, and its Claude Code runtime hooks are installed, only with your consent.
-
-```mermaid
-%%{init: {'theme': 'base', 'themeVariables': {
-  'primaryColor': '#2f6dab',
-  'primaryTextColor': '#1e1e1e',
-  'primaryBorderColor': '#7c8ba1',
-  'lineColor': '#7c8ba1',
-  'edgeLabelBackground': '#eef2f8',
-  'tertiaryColor': 'transparent',
-  'tertiaryTextColor': '#7c8ba1',
-  'tertiaryBorderColor': '#7c8ba1',
-  'clusterBkg': 'transparent',
-  'clusterBorder': '#7c8ba1',
-  'titleColor': '#7c8ba1',
-  'noteBkgColor': '#eef2f8',
-  'noteTextColor': '#1e1e1e',
-  'fontFamily': 'system-ui, sans-serif'
-}, 'themeCSS': '.node .nodeLabel{color:#ffffff!important;fill:#ffffff!important;}'}}%%
-flowchart TD
-  file["A file lola would write"] --> exists{"Does it exist?"}
-  exists -->|no| write["Write it"]
-  exists -->|yes| same{"Identical to what lola would write?"}
-  same -->|yes| adopt["Adopt it, not rewritten"]
-  same -->|no| owned{"Did lola write it, unedited since?"}
-  owned -->|yes| write
-  owned -->|no| force{"--force?"}
-  force -->|yes| write
-  force -->|no| conflict["Conflict: change nothing"]
-  classDef sysA fill:#2f6dab,color:#ffffff,stroke:#7c8ba1
-  classDef sysB fill:#1d7848,color:#ffffff,stroke:#7c8ba1
-  classDef sysC fill:#7457b8,color:#ffffff,stroke:#7c8ba1
-  class exists,same,owned,force sysA
-  class write,adopt sysB
-  class conflict sysC
-```
-
-- **Cleanup:** `lola tidy` moves what lola does not manage out of the assistants' directories
-  and MCP server lists into a trash you can restore from with `lola trash`. It never moves an
-  instruction file; what git tracks or your [keep-list](docs/guides/tidying.md#tidying) (the names
-  you protect with `lola tidy --keep`) names moves only if you say so.
-- **Sync and trust:** commit `.lola/project.yml`, and a teammate's `lola sync` installs every
-  module at the version `project.yml` pins for it (its commit and content digest). A fresh clone,
-  a changed pin or a removal is shown and waits until you trust it; `-y` never trusts it for you
-  ([Sync, pins and trust](docs/guides/sync-and-trust.md#sync-pins-and-trust)).
-
-```mermaid
-%%{init: {'theme': 'base', 'themeVariables': {
-  'primaryColor': '#2f6dab',
-  'primaryTextColor': '#1e1e1e',
-  'primaryBorderColor': '#7c8ba1',
-  'lineColor': '#7c8ba1',
-  'edgeLabelBackground': '#eef2f8',
-  'tertiaryColor': 'transparent',
-  'tertiaryTextColor': '#7c8ba1',
-  'tertiaryBorderColor': '#7c8ba1',
-  'clusterBkg': 'transparent',
-  'clusterBorder': '#7c8ba1',
-  'titleColor': '#7c8ba1',
-  'noteBkgColor': '#eef2f8',
-  'noteTextColor': '#1e1e1e',
-  'fontFamily': 'system-ui, sans-serif'
-}, 'themeCSS': '.node .nodeLabel{color:#ffffff!important;fill:#ffffff!important;}'}}%%
-stateDiagram-v2
-  [*] --> Untrusted : fresh clone or moved project
-  Untrusted --> Trusted : you accept it, or --trust=entries
-  Untrusted --> Untrusted : declined, not installed, asked again next sync
-  Trusted --> Changed : a pull changes or removes it, or sync would write a pin
-  Changed --> Trusted : you accept the change, or --trust=entries
-  Changed --> Changed : declined, left as installed, asked again next sync
-```
-
-- **Profiles:** each scope has a base that is always loaded (`default` at user scope, the
-  project's `project.yml`) and at most one profile switched on over it; a bundle combines profiles. Every
-  command that reads a scope names it first (`user scope: profile go-review over default`), and
-  every write names the file it changed ([Profiles](docs/guides/profiles.md#profiles)).
-- **Marketplaces:** `lola market add <source> [<name>]` registers a Claude Code `marketplace.json` or a catalog
-  in lola's YAML format (the source goes first, then the name). `lola market` lists your marketplaces (on a terminal, in a picker that also offers the known ones and, on `u` or `U`, checks them for updates and offers to apply them), `lola market acme` lists one's entries,
-  and `lola market acme formatter` shows an entry, as `lola info @acme/formatter` does;
-  `lola install @acme/formatter` installs it and records its real source, so a teammate needs
-  no marketplace ([Marketplaces](docs/guides/marketplaces.md#marketplaces)). `lola market known`
-  lists the marketplaces this lola ships, each pinned to a commit, and `lola market enable <id>`
-  registers one on request ([Known marketplaces](docs/guides/marketplaces.md#known-marketplaces)).
-- **Templating:** a module's `.md.liquid` files render per assistant, with partials, attribute
-  files and vars a manifest entry can override ([Templates](docs/guides/templating.md#templates)).
-- **Search:** `lola search` finds modules in your cache and in every marketplace catalog you
-  have fetched ([`lola search`](docs/reference/search.md#lola-search)).
-- **Migration:** `lola migrate` installs what LobsterTrap/lola installed and moves its files to
-  a trash you can restore from ([Migrating](docs/guides/migrating.md)).
-
 ## Install
+
+On Linux or macOS, download the install script of a release and run it. Pick the version from
+the [releases page](https://github.com/trevor-vaughan/lola-go/releases):
+
+```sh
+version=vX.Y.Z    # the release you picked
+curl --proto '=https' --tlsv1.2 -fsSLO "https://github.com/trevor-vaughan/lola-go/releases/download/$version/install.sh"
+gh attestation verify install.sh --repo trevor-vaughan/lola-go \
+  --signer-workflow trevor-vaughan/lola-go/.github/workflows/release.yml \
+  --source-ref "refs/tags/$version"    # when gh is available
+LOLA_VERSION=$version sh install.sh
+```
+
+Without `gh`, download `SHA256SUMS` from the same release and check that `sha256sum install.sh`
+matches its `install.sh` line before running the script.
+
+The script downloads the archive for your OS and architecture (amd64 or arm64) and the
+release's `SHA256SUMS`, refuses an archive whose checksum does not match, and installs only the
+`lola` binary into `~/.local/bin` (`LOLA_INSTALL_DIR` picks another directory) without sudo. With
+the [GitHub CLI](https://cli.github.com) installed and signed in, it also checks the archive's
+build provenance: that this repository's release workflow built it. Without `LOLA_VERSION` it
+installs the latest release.
+
+To check a download by hand, fetch the archive and `SHA256SUMS` from the release, then:
+
+```sh
+sha256sum -c --ignore-missing SHA256SUMS         # macOS: shasum -a 256 -c --ignore-missing SHA256SUMS
+gh attestation verify lola_X.Y.Z_linux_amd64.tar.gz --repo trevor-vaughan/lola-go \
+  --signer-workflow trevor-vaughan/lola-go/.github/workflows/release.yml \
+  --source-ref refs/tags/vX.Y.Z
+```
+
+**Windows** (built and vetted for Windows, not tested on Windows): download
+`lola_X.Y.Z_windows_amd64.zip` (or `_arm64`) and `SHA256SUMS` from the release, then in
+PowerShell compare the hash with the archive's line in `SHA256SUMS`, verify it, and unpack it:
+
+```powershell
+(Get-FileHash lola_X.Y.Z_windows_amd64.zip -Algorithm SHA256).Hash.ToLower()
+gh attestation verify lola_X.Y.Z_windows_amd64.zip --repo trevor-vaughan/lola-go --signer-workflow trevor-vaughan/lola-go/.github/workflows/release.yml --source-ref refs/tags/vX.Y.Z
+Expand-Archive lola_X.Y.Z_windows_amd64.zip -DestinationPath lola
+```
+
+### Build from source
 
 You need Go 1.26 or later, [Task](https://taskfile.dev) (the task runner that builds lola;
 its site lists ways to install it), and git. `go.mod` pins a toolchain
@@ -129,30 +78,36 @@ The clone lands in a `lola-go` directory:
 
 ```sh
 git clone https://github.com/trevor-vaughan/lola-go && cd lola-go
-task build          # writes bin/lola
+task build          # writes bin/lola (bin/lola.exe on Windows)
 ```
+
+`go install github.com/trevor-vaughan/lola-go/cmd/lola@latest` does not work: `go.mod` replaces
+`github.com/osteele/liquid` with the patched copy in `third_party/liquid`, and `go install`
+refuses a module with a `replace` directive.
 
 ## Quickstart
 
-Run these in the `lola-go` checkout after `task build`. They make `my-project` and
-`my-module` side by side in it.
+Run these once lola is [installed](#install). From step 2 on they run in a scratch directory
+outside any git repository, where `my-project` and `my-module` sit side by side.
 
-1. Put lola on your `PATH`:
+1. Put lola on your `PATH`, if the install script said it is not there:
 
    ```sh
-   export PATH="$PWD/bin:$PATH"          # in the lola-go checkout, after task build
+   export PATH="$HOME/.local/bin:$PATH"  # or "$PWD/bin" in a lola-go checkout after task build
    ```
 
-2. Make a project directory and scaffold a module. `lola init` writes an Agent Plugins module
-   with a `hello` skill (`skills/hello/SKILL.md`) and a `hello` command:
+2. Make a scratch directory, a project directory in it, and scaffold a module. `lola init`
+   writes an Agent Plugins module with a `hello` skill (`skills/hello/SKILL.md`) and a `hello`
+   command:
 
    ```sh
+   cd "$(mktemp -d)"                     # a scratch directory, outside any git repository
    mkdir my-project
    lola init my-module                   # plugin.json, one skill, one command (Agent Plugins)
    ```
 
 3. Install the module into the project. `-t` names the target assistant: `claude-code`,
-   `gemini-cli`, `opencode` or `agents` (skills only, for Codex, Cursor, Copilot and others):
+   `gemini-cli`, `opencode`, `cursor`, `copilot`, `windsurf`, `codex` or `agents` (skills only, for the assistants that read `.agents/skills`):
 
    ```sh
    cd my-project
@@ -167,7 +122,6 @@ Run these in the `lola-go` checkout after `task build`. They make `my-project` a
    ```text
    project /tmp/tmp.7PXo8mZbW4/my-project: project.yml
    Notices:
-   ⚠ my-module comes from ../my-module, outside the project: a teammate's sync will refuse it; share a module through a git repository or an https:// archive
    → keep it to yourself: lola profile --project move my-module --to mine --switch
    → meant for every project? move it from this project into your user base: lola profile --user move my-module --to base
    Files:
@@ -186,6 +140,11 @@ Run these in the `lola-go` checkout after `task build`. They make `my-project` a
    On a terminal, lola first asks once whether your background is dark or light, then shows the
    install review (`Apply these changes? [y/c/n]`); `-y` answers the review. The block above is
    what a script sees.
+
+   In a project inside a git repository, the install that adds `../my-module` also warns, by
+   design: `⚠ my-module comes from ../my-module, outside the project: a teammate's sync will
+   refuse it; …`. A teammate who clones the project cannot sync a module from outside it; lola
+   says so only when the entry is added or its source changes.
 
 4. Edit the module and install it again, which renders the edited skill into `.claude/`:
 
@@ -239,6 +198,20 @@ yet, so off a terminal the first sync shows what it would install and refuses wi
 A teammate's sync refuses a local source outside the project, such as `../my-module` above:
 share a module through a git repository or an `https://` archive.
 
+## What works today
+
+- **Assistants:** Claude Code, Gemini CLI, OpenCode, Cursor, GitHub Copilot, Windsurf (Devin Desktop) and Codex, plus the `agents` target for the skills of others, at project or user scope; a kind an assistant has no place for is reported, not written ([Scopes and targets](docs/usage.md#scopes-and-targets)).
+- **Modules:** lola's native layout, Claude Code plugins and Agent Plugins packages, from a folder, a git repository (`--ref`) or a zip or tar archive ([Sources](docs/guides/sources-and-the-cache.md), [Authoring modules](docs/guides/authoring-modules.md)).
+- **Portability report:** `lola check ./my-module` shows what each assistant would drop, adapt or skip, writing nothing ([Findings](docs/usage.md#findings)).
+- **Safety:** lola overwrites or deletes only files it wrote and nobody has changed, unless you pass `--force`; it never edits your `CLAUDE.md`, `GEMINI.md` or `AGENTS.md`, runs a module's install hooks, and installs its Claude Code runtime hooks, only with your consent ([Safety rules](docs/usage.md#safety-rules)).
+- **Cleanup:** `lola tidy` moves what lola does not manage into a trash you can restore from with `lola trash` ([Tidying](docs/guides/tidying.md#tidying)).
+- **Sync and trust:** a teammate's `lola sync` installs the versions `.lola/project.yml` pins, and waits for your trust on a fresh clone, a changed pin or a removal; `-y` never trusts for you ([Sync, pins and trust](docs/guides/sync-and-trust.md#sync-pins-and-trust)).
+- **Profiles:** an always-loaded base per scope, at most one profile over it, and bundles that combine profiles ([Profiles](docs/guides/profiles.md#profiles)).
+- **Marketplaces:** register Claude Code or lola-format catalogs and install their entries, or enable one of the known marketplaces this lola ships, each pinned to a commit ([Marketplaces](docs/guides/marketplaces.md#marketplaces), [Known marketplaces](docs/guides/marketplaces.md#known-marketplaces)).
+- **Templating:** a module's `.md.liquid` files render per assistant ([Templates](docs/guides/templating.md#templates)).
+- **Search:** `lola search` finds modules in your cache and in the marketplace catalogs you have fetched ([`lola search`](docs/reference/search.md#lola-search)).
+- **Migration:** `lola migrate` installs what LobsterTrap/lola installed and moves its files to a trash you can restore from ([Migrating](docs/guides/migrating.md)).
+
 ## Shell completion
 
 lola completes commands, flags, module and profile names for bash, zsh, fish and PowerShell.
@@ -267,3 +240,8 @@ own place for it: [docs/reference/completion.md](docs/reference/completion.md#se
 - [docs/template_engine_analysis.md](docs/template_engine_analysis.md): why templates use
   Liquid, and the engines that were weighed against it.
 - [CHANGELOG.md](CHANGELOG.md): what changed in each release.
+
+## License
+
+lola is licensed under the [Apache License 2.0](LICENSE). The vendored
+[liquid](third_party/liquid) keeps its MIT license ([third_party/liquid/LICENSE](third_party/liquid/LICENSE)).

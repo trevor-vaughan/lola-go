@@ -197,6 +197,9 @@ for p in before:
         "/.claude/",
         "/.gemini/commands/",
         "/.opencode/",
+        "/.cursor/",
+        "/.github/",
+        "/.vscode/",
         "/.lola/modules/",
         "/.config/opencode/",
     ):

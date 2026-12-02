@@ -24,7 +24,7 @@ tasks:
       - task: go:build
 
   test:
-    desc: "Alias for go:test (MODE=llm for errors-only output)"
+    desc: "Alias for go:test (MODE=llm for errors-only output; PKGS=\"<pkg>...\" for some)"
     cmds:
       - task: go:test
 
@@ -61,6 +61,14 @@ tasks:
   check:
     desc: Run all quality gates (lint, test, cross, vuln, flows)
     deps: [lint, test, cross, vuln, flows]
+
+  demo:
+    desc: Render the README demo GIFs into docs/demo (needs ttyd and ffmpeg on PATH, and the DejaVu Sans Mono font)
+    deps: [go:demo-tools]
+    dir: "{{.ROOT_DIR}}"
+    cmds:
+      - bash scripts/demo.sh "{{.ROOT_DIR}}" tour .taskfiles/demo/tour.tape docs/demo/tour.gif
+      - bash scripts/demo.sh "{{.ROOT_DIR}}" team .taskfiles/demo/team.tape docs/demo/team.gif
 
   clean:
     desc: Remove build artifacts and test output

@@ -6,3 +6,4 @@
 .claude/handoff/
 megalinter-reports/
 mega-linter.log
+/dist/

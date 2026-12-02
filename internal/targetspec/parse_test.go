@@ -79,12 +79,44 @@ var _ = Describe("Parse", func() {
 		Expect(s.Root(false, targetspec.RootVars{Project: "/p"})).To(Equal("/p"))
 	})
 
+	It("leaves an entry out of the layout of a scope its scopes omit", func() {
+		s, err := targetspec.Parse("my.yaml", []byte(edit(`path: "{dir}skills"}`, `path: "{dir}skills", scopes: [project]}`)))
+		Expect(err).NotTo(HaveOccurred())
+		Expect(s.Newest().Layout(false)).To(HaveKey("skill"))
+		Expect(s.Newest().Layout(true)).NotTo(HaveKey("skill"))
+		Expect(s.Newest().Layout(true)).To(HaveKey("command"))
+	})
+
+	It("accepts hook_settings on a kind placed at one scope", func() {
+		_, err := targetspec.Parse("my.yaml", []byte(withLayout(`runtime-hook: {mech: claude-hooks, file: s.json}`,
+			"sidecar: drop}", "sidecar: copy, hook_settings: s.json, scopes: [project]}")))
+		Expect(err).NotTo(HaveOccurred())
+	})
+
+	It("takes a server shape from the era's vars, per scope", func() {
+		s, err := targetspec.Parse("my.yaml", []byte(strings.Replace(edit("shape: opencode}", `shape: "{shape}"}`),
+			"vars: {dir:", "vars: {shape: {project: claude, user: copilot}, dir:", 1)))
+		Expect(err).NotTo(HaveOccurred())
+		Expect(s.Newest().Layout(false)["mcp"].Shape).To(Equal("claude"))
+		Expect(s.Newest().Layout(true)["mcp"].Shape).To(Equal("copilot"))
+	})
+
 	DescribeTable("rejects, naming the field",
 		func(src, field, problem string) {
 			e := loadErr(src)
 			Expect(e.Field).To(Equal(field))
 			Expect(e.Problem).To(ContainSubstring(problem))
 		},
+		Entry("an unknown arguments value", edit("sidecar: drop}", "sidecar: drop, arguments: none}"), "eras[0].layout.command.arguments", "keep, one-based or as-text"),
+		Entry("an unknown server shape", edit("shape: opencode}", "shape: vscode}"), "eras[0].layout.mcp.shape", "unknown server shape vscode"),
+		Entry("an unknown server shape at one scope", strings.Replace(edit("shape: opencode}", `shape: "{shape}"}`),
+			"vars: {dir:", "vars: {shape: {project: claude, user: vscode}, dir:", 1), "eras[0].layout.mcp.shape", "unknown server shape vscode"),
+		Entry("an unknown variable in a server shape", edit("shape: opencode}", `shape: "{shape}"}`), "eras[0].layout.mcp.shape", "{shape}"),
+		Entry("a detect binary with a path", edit("  user: {dir: .}\n", "  user: {dir: .}\n  binaries: [bin/mytool]\n"), "detect.binaries[0]", "not a command name"),
+		Entry("readers beside detect binaries",
+			strings.Replace(edit("probe:\n  - exec: {binaries: [mytool], args: [--version], match: '(\\d+\\.\\d+\\.\\d+)'}\n", "readers: x\n"),
+				"  user: {dir: .}\n", "  user: {dir: .}\n  binaries: [mytool]\n", 1),
+			"readers", "no exec probe"),
 		Entry("a bad id", edit("id: my-tool", "id: My_Tool"), "id", "not a target id"),
 		Entry("a layout path with ..", edit(`path: "{dir}skills"`, `path: "{dir}../skills"`), "eras[0].layout.skill.path", "escapes the target root"),
 		Entry("an absolute layout path", edit(`path: "{dir}skills"`, `path: /etc/skills`), "eras[0].layout.skill.path", "escapes the target root"),
@@ -144,6 +176,12 @@ var _ = Describe("Parse", func() {
 			Expect(e.Field).To(Equal(field))
 			Expect(e.Problem).To(ContainSubstring(problem))
 		},
+		Entry("frontmatter on another mechanism", edit(`path: "{dir}skills"}`, `path: "{dir}skills", frontmatter: {a: b}}`), "eras[0].layout.skill.frontmatter", "not a field of skill-dir"),
+		Entry("a frontmatter value that is a list", withLayout(`rule: {mech: rules-dir, path: r, frontmatter: {a: [1]}}`), "eras[0].layout.rule.frontmatter.a", "not a string, number or boolean"),
+		Entry("a frontmatter value that is null", withLayout(`rule: {mech: rules-dir, path: r, frontmatter: {a: null}}`), "eras[0].layout.rule.frontmatter.a", "not a string, number or boolean"),
+		Entry("concat with flat", withLayout(`rule: {mech: rules-dir, path: r, concat: R.md, flat: true}`), "eras[0].layout.rule.concat", "ext, frontmatter and flat"),
+		Entry("concat with ext", withLayout(`rule: {mech: rules-dir, path: r, concat: R.md, ext: .mdc}`), "eras[0].layout.rule.concat", "ext, frontmatter and flat"),
+		Entry("flat with register", withLayout(`rule: {mech: rules-dir, path: r, flat: true, register: {file: x.json, list: /i, member: dir}}`), "eras[0].layout.rule.register", "flat"),
 		Entry("arguments with hook_settings", edit("sidecar: drop}", "sidecar: copy, arguments: one-based, hook_settings: s.json}"), "eras[0].layout.command.arguments", "not honoured with hook_settings"),
 		Entry("defaults with hook_settings", edit("sidecar: drop}", "sidecar: copy, defaults: {mode: x}, hook_settings: s.json}"), "eras[0].layout.command.defaults", "not honoured with hook_settings"),
 		Entry("a dropped sidecar with hook_settings", edit("sidecar: drop}", "sidecar: drop, hook_settings: s.json}"), "eras[0].layout.command.sidecar", "not honoured with hook_settings"),
@@ -154,6 +192,9 @@ var _ = Describe("Parse", func() {
 		Entry("hook_settings without a runtime-hook", edit("sidecar: drop}", "sidecar: copy, hook_settings: s.json}"), "eras[0].layout.command.hook_settings", "no claude-hooks runtime-hook"),
 		Entry("hook_settings other than the runtime-hook file", withLayout(`runtime-hook: {mech: claude-hooks, file: b.json}`, "sidecar: drop}", "sidecar: copy, hook_settings: a.json}"), "eras[0].layout.command.hook_settings", "is not the runtime-hook file b.json"),
 		Entry("hook_settings that differs from the runtime-hook file at one scope", withLayout(`runtime-hook: {mech: claude-hooks, file: x.json}`, "sidecar: drop}", "sidecar: copy, hook_settings: \"{v}\"}", "vars: {dir:", "vars: {v: {project: x.json, user: y.json}, dir:"), "eras[0].layout.command.hook_settings", "is not the runtime-hook file x.json"),
+		Entry("an unknown scope", edit(`path: "{dir}skills"}`, `path: "{dir}skills", scopes: [global]}`), "eras[0].layout.skill.scopes[0]", `"global" is not a scope`),
+		Entry("a repeated scope", edit(`path: "{dir}skills"}`, `path: "{dir}skills", scopes: [user, user]}`), "eras[0].layout.skill.scopes[1]", "repeats user"),
+		Entry("an empty scopes list", edit(`path: "{dir}skills"}`, `path: "{dir}skills", scopes: []}`), "eras[0].layout.skill.scopes", "is empty"),
 		Entry("a single candidate", edit("{first: [mytool.jsonc, mytool.json]}", "{first: [only.json]}"), "eras[0].layout.mcp.file", "one candidate"),
 		Entry("a file that is not text", edit("{first: [mytool.jsonc, mytool.json]}", "3"), "eras[0].layout.mcp.file", "not a path"),
 		Entry("an empty candidate list", edit("{first: [mytool.jsonc, mytool.json]}", "{first: []}"), "eras[0].layout.mcp.file", "empty"),
@@ -211,6 +252,14 @@ var _ = Describe("Parse", func() {
 		Expect(s.Probe[1].File.Pointer).To(Equal("/version"))
 	})
 
+	It("takes detect binaries in place of readers for a target with no exec probe", func() {
+		src := strings.Replace(edit("probe:\n  - exec: {binaries: [mytool], args: [--version], match: '(\\d+\\.\\d+\\.\\d+)'}\n", ""),
+			"  user: {dir: .}\n", "  user: {dir: .}\n  binaries: [mytool, mytool-cli]\n", 1)
+		s, err := targetspec.Parse("my.yaml", []byte(src))
+		Expect(err).NotTo(HaveOccurred())
+		Expect(s.Detect.Binaries).To(Equal([]string{"mytool", "mytool-cli"}))
+	})
+
 	It("loads a file-only probe with readers, and a file match that holds a tab", func() {
 		src := edit("probe:\n  - exec: {binaries: [mytool], args: [--version], match: '(\\d+\\.\\d+\\.\\d+)'}\n",
 			"readers: x\nprobe:\n  - file: {path: \"{home}/v\", match: \"v\\t(\\\\d+)\"}\n")
@@ -255,6 +304,45 @@ var _ = Describe("Parse", func() {
 		Expect(loadErr("").Problem).To(ContainSubstring("empty"))
 		Expect(loadErr(base + "---\nid: x\n").Problem).To(ContainSubstring("more than one YAML document"))
 	})
+
+	It("decodes TOML agents and TOML servers", func() {
+		src := withLayout(`agent: {mech: toml-agent, path: "{dir}agents", ext: .toml}`,
+			"mcp: {mech: json-servers, file: {first: [mytool.jsonc, mytool.json]}, pointer: /mcp, shape: opencode}",
+			"mcp: {mech: toml-servers, file: mytool.toml, pointer: /mcp_servers, shape: codex}")
+		s, err := targetspec.Parse("my.yaml", []byte(src))
+		Expect(err).NotTo(HaveOccurred())
+		Expect(s.Newest().Layout(false)["agent"].Mech).To(Equal("toml-agent"))
+		Expect(s.Newest().Layout(true)["mcp"].File.Path).To(Equal("mytool.toml"))
+	})
+
+	It("lets agentskills-dir defer to the agents target", func() {
+		_, err := targetspec.Parse("my.yaml", []byte(edit("mech: skill-dir", "mech: agentskills-dir, reads_shared_skills: true")))
+		Expect(err).NotTo(HaveOccurred())
+	})
+
+	DescribeTable("rejects a file or shape the mechanism cannot use, naming the field",
+		func(src, field, problem string) {
+			e := loadErr(src)
+			Expect(e.Field).To(Equal(field))
+			Expect(e.Problem).To(ContainSubstring(problem))
+		},
+		Entry("a register file in TOML", withLayout(`rule: {mech: rules-dir, path: r, register: {file: x.toml, list: /i, member: dir}}`),
+			"eras[0].layout.rule.register.file", "is a .toml file"),
+		Entry("TOML servers in a JSON file",
+			edit("mcp: {mech: json-servers, file: {first: [mytool.jsonc, mytool.json]}, pointer: /mcp, shape: opencode}",
+				"mcp: {mech: toml-servers, file: mytool.json, pointer: /mcp_servers, shape: codex}"),
+			"eras[0].layout.mcp.file", "is not a .toml file"),
+		Entry("JSON servers in a TOML file",
+			edit("{first: [mytool.jsonc, mytool.json]}", "{first: [mytool.toml, mytool.json]}"),
+			"eras[0].layout.mcp.file", "is a .toml file"),
+		Entry("a JSON shape for TOML servers",
+			edit("mcp: {mech: json-servers, file: {first: [mytool.jsonc, mytool.json]}, pointer: /mcp, shape: opencode}",
+				"mcp: {mech: toml-servers, file: mytool.toml, pointer: /mcp_servers, shape: opencode}"),
+			"eras[0].layout.mcp.shape", "unknown TOML server shape opencode"),
+		Entry("the TOML shape for JSON servers", edit("shape: opencode", "shape: codex"), "eras[0].layout.mcp.shape", "unknown server shape codex"),
+		Entry("a field toml-agent lacks", withLayout(`agent: {mech: toml-agent, path: a, ext: .toml, prepend_name: true}`),
+			"eras[0].layout.agent.prepend_name", "not a field of toml-agent"),
+	)
 })
 
 var _ = Describe("ParseFS", func() {

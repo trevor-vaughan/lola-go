@@ -47,3 +47,8 @@ tasks:
     vars:
       ARGS: "{{.ARGS | default .CLI_ARGS}}"
     cmd: bash "{{.ROOT_DIR}}/scripts/release-bump.sh" "{{.GIT_CLIFF}}" {{.ARGS}}
+
+  dist:
+    desc: Build the release HEAD is tagged with into dist/ (archives, SHA256SUMS); refuses unless HEAD carries an annotated vX.Y.Z tag and the tree is clean
+    dir: "{{.ROOT_DIR}}"
+    cmd: go run ./scripts/dist

@@ -94,15 +94,6 @@ func ReadOwn(path string, limit int64) ([]byte, error) {
 	return b, nil
 }
 
-// SyncDir fsyncs the directory dir, so a rename into it survives a crash.
-func SyncDir(dir string) error {
-	d, err := os.Open(dir)
-	if err != nil {
-		return err
-	}
-	return errors.Join(d.Sync(), d.Close())
-}
-
 // NormalizeMode reduces a source file mode to what lola stores and renders: 0755 when any
 // execute bit is set, else 0644. Owner-specific bits never leak from an author's machine.
 func NormalizeMode(m fs.FileMode) fs.FileMode {

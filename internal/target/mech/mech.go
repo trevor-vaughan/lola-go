@@ -35,8 +35,12 @@ func Plan(kind string, env Env, m *module.Module) ([]plan.Intent, []target.Findi
 		return markdownFiles(kind, env, m)
 	case "toml-command":
 		return tomlCommands(env, m)
+	case "toml-agent":
+		return tomlAgents(env, m)
 	case "json-servers":
 		return servers(env, m)
+	case "toml-servers":
+		return tomlServers(env, m)
 	case "rules-dir":
 		return rulesDir(env, m)
 	case "claude-hooks":
@@ -47,8 +51,11 @@ func Plan(kind string, env Env, m *module.Module) ([]plan.Intent, []target.Findi
 
 // Rules are the content rules the mechanisms of layout contribute to target id's capabilities.
 func Rules(id string, layout map[string]targetspec.Entry) []target.ContentRule {
-	if layout["command"].Mech == "toml-command" {
+	switch c := layout["command"]; {
+	case c.Mech == "toml-command":
 		return []target.ContentRule{wholeArguments(id), positional(id)}
+	case c.Mech == "markdown-file" && c.Arguments == "as-text":
+		return target.CommandTextRules(id)
 	}
 	return nil
 }

@@ -261,6 +261,24 @@ func listFiles(ctx context.Context, root string, mode listing) ([]string, bool, 
 	return files, false, err
 }
 
+// FolderFiles returns the module root a fetch of the folder source spec copies from (its --path
+// applied, or module/, as fetchFolder finds it) and the files it reads there, relative to that
+// root and sorted: in a git work tree those git ls-files lists (tracked, and untracked but not
+// ignored), else every file of a walk; ignored names are left out either way. lola install
+// --watch polls them.
+func FolderFiles(ctx context.Context, spec Spec) (string, []string, error) {
+	root, _, err := folderRoot(spec.Location, spec.Path, filepath.Base(spec.Location))
+	if err != nil {
+		return "", nil, err
+	}
+	files, _, err := listFiles(ctx, root, listDetect)
+	if err != nil {
+		return "", nil, err
+	}
+	slices.Sort(files)
+	return root, files, nil
+}
+
 // gitFiles lists the files under root that git ls-files selects with which.
 func gitFiles(ctx context.Context, root string, which ...string) ([]string, error) {
 	args := append(append([]string{"ls-files", "-z"}, which...), "--", ".")

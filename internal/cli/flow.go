@@ -34,6 +34,7 @@ type installFlags struct {
 	profile                                                              string // --profile: the write target (engine.TargetRequest)
 	dry, force, strict, rules, noRules, global, yes, exact, withMentions bool
 	override                                                             bool // --override (engine.TargetRequest)
+	watch                                                                bool // --watch: install again on each settled change of the one folder source (installFlow.watch)
 	trust                                                                engine.TrustKinds
 	unseen                                                               bool              // --unseen: trust's consent kinds reach what lola has not shown
 	at                                                                   []string          // lola install's --at, as given
@@ -140,6 +141,9 @@ type installFlow struct {
 	// reviewApplied says the user answered Apply at the review: the confirmation of what it listed
 	// (appliedReceipt).
 	reviewApplied bool
+	// resolved is the spec the run's last pass built, every answer in it: what lola install
+	// --watch installs again on each change (rerun).
+	resolved engine.InstallSpec
 }
 
 // keptVersions are the answers the review's Change versions asks again, which Esc on its first
@@ -218,6 +222,12 @@ func (a *app) runInstall(cmd *cobra.Command, g argGuide, args []string, f instal
 	if err != nil {
 		return err
 	}
+	var folder engine.WatchedFolder
+	if f.watch {
+		if folder, err = a.watchedFolder(cmd, args, f, cwd); err != nil {
+			return err
+		}
+	}
 	edits, err := selectionEdits(f.skips, f.onlys, f.unskips, f.exact)
 	if err != nil {
 		return err
@@ -273,12 +283,22 @@ func (a *app) runInstall(cmd *cobra.Command, g argGuide, args []string, f instal
 			err = errors.Join(err, cerr)
 		}
 	}()
+	var since string
+	if f.watch { // read before the first run, so a change made while it runs is installed after it
+		since = folder.Signature(cmd.Context())
+	}
 	err = fl.run()
 	if ut, ok := errors.AsType[*engine.UntrustedTargetsError](err); ok && ut.Report != nil && !a.json { // human under --plain too, as a sync's refusal
 		printTrustDiff(cmd.ErrOrStderr(), style{color: a.color(cmd.ErrOrStderr()), bold: a.bold(cmd.ErrOrStderr())}, ut.File, "lola sync", *ut.Report, "")
 	}
 	fl.removeAbandoned()
-	return coachSource(strings.Fields(cmd.CommandPath()), cmd, fl.hintArgs(args), err)
+	if err = coachSource(strings.Fields(cmd.CommandPath()), cmd, fl.hintArgs(args), err); err != nil || !f.watch {
+		return err
+	}
+	if err = fl.staged.Close(); err != nil { // each run of the watch stages its own; closing again does nothing
+		return err
+	}
+	return fl.watch(folder, since)
 }
 
 // removeAbandoned removes the directories this run created (-C's, and the Other directory
@@ -783,6 +803,7 @@ func (fl *installFlow) run() error {
 			}
 			return err
 		}
+		fl.resolved = spec
 		if !fl.reviews() {
 			break
 		}
@@ -885,7 +906,7 @@ func (fl *installFlow) run() error {
 	if fl.reviewApplied && fl.reviewShown != nil {
 		spec.Options.Receipt = appliedReceipt(spec.Options.Receipt, reviewedConsents(fl.reviewShown, fl.a.style(fl.cmd).verbose))
 	}
-	if fl.cmd.Name() == "install" { // lola install takes --at; lola profile edit does not
+	if fl.cmd.Name() == "install" && !fl.f.watch { // lola install takes --at; lola profile edit and --watch do not
 		spec.Options.PinRun, spec.At = pinnedRun(fl.cmd, fl.hintArgs(fl.args)), fl.f.pinned
 		spec.AtFresh = runWithout(fl.cmd, fl.hintArgs(fl.args), "at", "dry-run") + " -n"
 	}

@@ -59,6 +59,7 @@ testcases:
           - result.systemout ShouldContainSubstring "✓ added my-module to project.yml (base)"
           - 'result.systemout ShouldContainSubstring "▸ my-module: 2 changes (claude-code 2)"'
           - result.systemout ShouldContainSubstring "✓ installed my-module (claude-code)"
+          - result.systemout ShouldNotContainSubstring "outside the project"
       - type: exec
         script: "{{.runtime}} exec -w /work/qs/my-project {{.container}} {{.lola}} list"
         assertions:
@@ -74,6 +75,7 @@ testcases:
           - result.code ShouldEqual 0
           - 'result.systemerr ShouldContainSubstring "project /work/qs/my-project: project.yml"'
           - 'result.systemout ShouldContainSubstring "▸ my-module: 1 change (claude-code 1)"'
+          - result.systemout ShouldNotContainSubstring "outside the project"
       - type: exec
         script: "{{.runtime}} exec {{.container}} tail -n 1 /work/qs/my-project/.claude/skills/hello/SKILL.md"
         assertions:
@@ -191,21 +193,21 @@ testcases:
         script: |
           {{.runtime}} exec {{.container}} python3 -c '
           lines = open("/tmp/i3.out", encoding="utf-8").read().splitlines()
-          assert len(lines) == 29, len(lines)
+          assert len(lines) == 28, len(lines)
           assert lines[0:3] == ["MCP servers:", "kit MCP servers:", "    kit-tools (stdio) runs: kit-mcp --stdio"], lines[0:3]
           assert lines[3] == "Notices:", lines[3]
-          assert lines[4] == "⚠ kit comes from /e2e/fixtures/kit, outside the project: a teammate\x27s sync will refuse it; share a module through a git repository or an https:// archive", lines[4]
-          assert lines[5] == "→ recorded opencode 2.0 in .lola/project.yml (target_versions): files are written for opencode >=2.0", lines[5]
-          assert lines[6:8] == ["→ keep it to yourself: lola profile -C /work/proj move kit --to mine --switch",
-                                "→ meant for every project? move it from this project into your user base: lola profile --user move kit --to base -C /work/proj"], lines[6:8]
-          assert lines[8:11] == ["Files:", "✓ added kit to project.yml (base)", "kit: 17 changes (claude-code 5, gemini-cli 6, opencode 6)"], lines[8:11]
+          assert not any("outside the project" in l for l in lines), lines
+          assert lines[4] == "→ recorded opencode 2.0 in .lola/project.yml (target_versions): files are written for opencode >=2.0", lines[4]
+          assert lines[5:7] == ["→ keep it to yourself: lola profile -C /work/proj move kit --to mine --switch",
+                                "→ meant for every project? move it from this project into your user base: lola profile --user move kit --to base -C /work/proj"], lines[5:7]
+          assert lines[7:10] == ["Files:", "✓ added kit to project.yml (base)", "kit: 17 changes (claude-code 5, gemini-cli 6, opencode 6)"], lines[7:10]
           assert sum(l.startswith("    ✓ create ") for l in lines) == 17, lines
-          assert lines[28] == "✓ installed kit (claude-code, gemini-cli, opencode)", lines[28]
-          print("ok the install printed its 17 creates, the MCP server, the outside-source warning, the recorded version and the moves that fix where it went")
+          assert lines[27] == "✓ installed kit (claude-code, gemini-cli, opencode)", lines[27]
+          print("ok the install printed its 17 creates, the MCP server, the recorded version and the moves that fix where it went, and no outside-source warning outside git")
           '
         assertions:
           - result.code ShouldEqual 0
-          - result.systemout ShouldEqual "ok the install printed its 17 creates, the MCP server, the outside-source warning, the recorded version and the moves that fix where it went"
+          - result.systemout ShouldEqual "ok the install printed its 17 creates, the MCP server, the recorded version and the moves that fix where it went, and no outside-source warning outside git"
       - type: exec
         script: "{{.runtime}} exec {{.container}} sh -c 'cd /work/proj && ls .claude/commands/deploy.md .gemini/commands/deploy.toml .opencode/commands/deploy.md .mcp.json opencode.json .gemini/settings.json && cat .lola/project.yml'"
         assertions:

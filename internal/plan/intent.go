@@ -24,6 +24,7 @@ const (
 	OpWriteFile     Op = "write-file"
 	OpCopyTree      Op = "copy-tree"
 	OpSetJSON       Op = "set-json"
+	OpSetTOML       Op = "set-toml"
 	OpAddJSONMember Op = "add-json-member"
 )
 
@@ -42,8 +43,8 @@ type Intent struct {
 	Exclude []string // CopyTree: Src-relative slash paths to skip
 	Overlay []File   // CopyTree: files written into the tree that Src does not hold as they are (rendered templates)
 
-	Pointer string          // SetJSON: RFC 6901 pointer to an object member; AddJSONMember: to the array
-	Value   []byte          // SetJSON: standard JSON
+	Pointer string          // SetJSON: RFC 6901 pointer to an object member; SetTOML: to a table (/<map>/<name>); AddJSONMember: to the array
+	Value   []byte          // SetJSON, SetTOML: standard JSON (an object for SetTOML)
 	Member  json.RawMessage // AddJSONMember: the element lola owns in the array, any JSON value
 
 	Consent *HookConsent // set when the intent installs runtime hooks; the engine writes it only with consent

@@ -202,6 +202,7 @@ func (a *app) installCmd() *cobra.Command {
 	cmd.Flags().BoolP("verbose", "v", false, "print the report in full: every fold open and every notice")
 	cmd.Flags().BoolVar(&f.noRules, "no-rules", false, "do not install the modules' always-on rules (remembered in the manifest)")
 	cmd.Flags().BoolVar(&f.rules, "rules", false, "install the modules' rules again after --no-rules")
+	cmd.Flags().BoolVar(&f.watch, "watch", false, "then install again on each change to the module directory, until ctrl+c")
 	cmd.MarkFlagsMutuallyExclusive("rules", "no-rules")
 	addTrustFlag(cmd, &trust, "install", "trust without asking: scripts, hooks, runtime-hooks, all")
 	for _, name := range []string{"skip", "only", "unskip"} {

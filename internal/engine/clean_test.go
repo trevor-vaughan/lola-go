@@ -118,6 +118,78 @@ var _ = Describe("lola cache clean", func() {
 		return out
 	}
 
+	digestOf := func(name, id string) string {
+		GinkgoHelper()
+		v, err := e.Store.Load(name, id)
+		Expect(err).NotTo(HaveOccurred())
+		return v.Meta.Digest
+	}
+
+	It("drops the one superseded version lola install --watch names, and nothing else", func() {
+		first := fetch("kit", "v1\n")
+		mid := fetch("kit", "v2\n")
+		head := fetch("kit", "v3\n")
+		res, err := e.DropSuperseded("kit", digestOf("kit", mid))
+		Expect(err).NotTo(HaveOccurred())
+		Expect(removed(res)).To(Equal(map[string]string{rel(version("kit", mid)): "superseded"}))
+		Expect(version("kit", mid)).NotTo(BeADirectory())
+		Expect(version("kit", first)).To(BeADirectory(), "a superseded version it was not named stays for lola cache clean")
+		Expect(heads("kit")).To(ConsistOf(head))
+	})
+
+	It("keeps a version a head points to, and drops nothing for a version or module the cache does not hold", func() {
+		head := fetch("kit", "v1\n")
+		res, err := e.DropSuperseded("kit", digestOf("kit", head))
+		Expect(err).NotTo(HaveOccurred())
+		Expect(res.Removed).To(BeEmpty())
+		Expect(version("kit", head)).To(BeADirectory())
+
+		res, err = e.DropSuperseded("kit", "sha256:"+strings.Repeat("0", 64))
+		Expect(err).NotTo(HaveOccurred())
+		Expect(res.Removed).To(BeEmpty())
+		Expect(res.Kept).To(BeEmpty(), "a version that is not there is nothing to keep")
+
+		res, err = e.DropSuperseded("none", digestOf("kit", head))
+		Expect(err).NotTo(HaveOccurred())
+		Expect(res.Removed).To(BeEmpty())
+
+		res, err = e.DropSuperseded("../kit", "")
+		Expect(err).NotTo(HaveOccurred())
+		Expect(res.Removed).To(BeEmpty(), "a name that is not a module's, or no digest, reaches no path")
+	})
+
+	It("keeps a version the head of another origin of the module points to", func() {
+		shared := fetch("kit", "v1\n")
+		other := filepath.Join(tmp, "other")
+		writeTree(other, map[string]string{"lola.yml": "name: kit\n", "commands/hi.md": "v1\n"})
+		v, err := e.Fetch(ctx, sourceSpec(other))
+		Expect(err).NotTo(HaveOccurred())
+		Expect(v.ID).To(Equal(shared))
+		moved := fetch("kit", "v2\n")
+		Expect(heads("kit")).To(ConsistOf(moved, shared))
+		res, err := e.DropSuperseded("kit", digestOf("kit", shared))
+		Expect(err).NotTo(HaveOccurred())
+		Expect(res.Removed).To(BeEmpty())
+		Expect(version("kit", shared)).To(BeADirectory())
+	})
+
+	It("drops nothing when the module's versions directory is a link, and leaves what it points to", func() {
+		id := fetch("kit", "v1\n")
+		digest := digestOf("kit", id)
+		fetch("kit", "v2\n")
+		outside := filepath.Join(tmp, "outside")
+		Expect(os.MkdirAll(outside, 0o700)).To(Succeed())
+		Expect(os.Rename(version("kit", id), filepath.Join(outside, id))).To(Succeed())
+		versions := filepath.Join(e.Paths.Store, "kit", "versions")
+		Expect(os.RemoveAll(versions)).To(Succeed())
+		Expect(os.Symlink(outside, versions)).To(Succeed())
+		res, err := e.DropSuperseded("kit", digest)
+		Expect(err).NotTo(HaveOccurred())
+		Expect(res.Removed).To(BeEmpty())
+		Expect(res.Kept).To(BeEmpty(), "a link is not the module's versions, so nothing is planned")
+		Expect(filepath.Join(outside, id)).To(BeADirectory())
+	})
+
 	It("bare clean removes superseded versions and dead scratch, and keeps every head", func() {
 		old := fetch("kit", "v1\n")
 		head := fetch("kit", "v2\n")

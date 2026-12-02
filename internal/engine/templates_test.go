@@ -963,7 +963,7 @@ var _ = Describe("Templates", func() {
 		_, err = sync(engine.Options{})
 		Expect(err).NotTo(HaveOccurred())
 		Expect(read(".claude/commands/c.md")).To(Equal("rust\n"))
-		rep, err := e.Check(ctx, sc, proj, []string{"mods/kit"}, nil, nil, nil)
+		rep, err := e.Check(ctx, sc, proj, []string{"mods/kit"}, []string{"claude-code"}, nil, nil)
 		Expect(err).NotTo(HaveOccurred())
 		Expect(rep.Modules[0].Findings).NotTo(ContainElement(HaveField("Severity", target.SeveritySkip)))
 	})

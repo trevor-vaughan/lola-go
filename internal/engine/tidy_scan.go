@@ -62,11 +62,11 @@ const whyShared = "skills another tool installed"
 var instructionFiles = []string{"claude.md", "agents.md", "gemini.md"}
 
 // tidyDest is one declared destination of one target: a directory whose direct entries are
-// units, or a JSON file whose server map's direct members are.
+// units, or an MCP file (JSON, or TOML) whose server map's direct members are.
 type tidyDest struct {
 	target, kind    string
 	logical, ext    string // root-relative, slash-separated; the extension a file unit's name loses
-	pointer         string // the server map's JSON Pointer; "" for a directory
+	pointer         string // the server map's JSON Pointer (a table path in a TOML file); "" for a directory
 	root, realRoot  string // the target's root, as given and resolved
 	abs             string // resolved
 	outside, exists bool
@@ -202,10 +202,16 @@ func (e *Engine) tidyDests(sc Scope, targets []string) ([]*tidyDest, error) {
 				return nil, fmt.Errorf("cannot resolve %s: %w", untrusted.Text(filepath.Join(root, d.logical), untrusted.MaxName), untrusted.CleanErr(err))
 			}
 			d.abs, d.outside = r.Abs, r.Outside
+			// copilot and claude-code both declare .mcp.json: its servers are listed once, under the first.
+			if slices.ContainsFunc(out, func(o *tidyDest) bool {
+				return o.abs == d.abs && o.kind == d.kind && o.pointer == d.pointer && o.ext == d.ext
+			}) {
+				continue
+			}
 			_, err = os.Lstat(d.abs)
 			d.exists = err == nil
+			out = append(out, d)
 		}
-		out = append(out, ds...)
 	}
 	return out, nil
 }
@@ -461,8 +467,8 @@ func (s *tidyScanner) readDir(d *tidyDest) {
 	}
 }
 
-// readServers lists the direct members of d's server map as units, skipping a file that
-// is not a regular file, does not parse or names a server twice.
+// readServers lists the direct members of d's server map (JSON members, or TOML tables) as units,
+// skipping a file that is not a regular file, does not parse or names a server twice.
 func (s *tidyScanner) readServers(d *tidyDest) {
 	fi, err := os.Stat(d.abs)
 	if err != nil || !fi.Mode().IsRegular() {
@@ -475,17 +481,25 @@ func (s *tidyScanner) readServers(d *tidyDest) {
 		return
 	}
 	d.data, d.mode = b, fi.Mode().Perm()
-	if v, found, err := fsx.JSONGet(b, d.pointer); err != nil {
-		s.skip(d, codeUnparseable, "does not parse as JSON", "does not parse as JSON")
-		return
-	} else if found && !bytes.HasPrefix(v, []byte("{")) {
-		s.skip(d, codeUnparseable, "its server map is not an object", "holds "+d.pointer+", which is not an object")
-		return
-	}
-	members, _, err := fsx.JSONMembers(b, d.pointer)
-	if err != nil {
-		s.skip(d, codeUnparseable, "does not parse as JSON", "does not parse as JSON")
-		return
+	var members []fsx.JSONMember
+	if fsx.IsTOML(d.logical) {
+		if members, err = fsx.TOMLMembers(b, d.pointer); err != nil {
+			s.skip(d, codeUnparseable, "lola cannot edit its server tables", "cannot be edited: "+untrusted.CleanErr(err).Error(),
+				"write each server as its own [mcp_servers.<name>] table, then run lola tidy again")
+			return
+		}
+	} else {
+		if v, found, err := fsx.JSONGet(b, d.pointer); err != nil {
+			s.skip(d, codeUnparseable, "does not parse as JSON", "does not parse as JSON")
+			return
+		} else if found && !bytes.HasPrefix(v, []byte("{")) {
+			s.skip(d, codeUnparseable, "its server map is not an object", "holds "+d.pointer+", which is not an object")
+			return
+		}
+		if members, _, err = fsx.JSONMembers(b, d.pointer); err != nil {
+			s.skip(d, codeUnparseable, "does not parse as JSON", "does not parse as JSON")
+			return
+		}
 	}
 	seen := map[string]bool{}
 	for _, m := range members {

@@ -1,0 +1,98 @@
+# OpenAI Codex (CLI and IDE extension). Skills come from .agents/skills, which the agents target
+# also writes; custom prompts are user-scope only and deprecated in favour of skills; agents are
+# one TOML file each; MCP servers are [mcp_servers.<name>] tables in config.toml, edited in place.
+# Formats: learn.chatgpt.com/docs/extend/mcp, /docs/agent-configuration/subagents,
+# /docs/custom-prompts, /docs/build-skills (checked 2026-12-01).
+id: codex
+probe:
+  # `codex --version` prints "codex-cli 0.164.0".
+  - exec:
+      {
+        binaries: [codex],
+        args: [--version],
+        match: '^codex-cli (\d+\.\d+\.\d+[0-9A-Za-z.+-]*)',
+      }
+roots: { project: "{project}", user: "{home}" }
+detect:
+  project: { any: [.codex/] }
+  user: { any: [.codex/] }
+eras:
+  - since: "0.1"
+    layout:
+      skill:
+        {
+          mech: agentskills-dir,
+          path: .agents/skills,
+          shared: true,
+          reads_shared_skills: true,
+        }
+      # Codex reads prompts from ~/.codex/prompts only (top-level .md files), so a sidecar
+      # directory beside a prompt is never read as one.
+      command:
+        {
+          mech: markdown-file,
+          path: .codex/prompts,
+          ext: .md,
+          arguments: one-based,
+          sidecar: copy,
+          scopes: [user],
+        }
+      agent: { mech: toml-agent, path: .codex/agents, ext: .toml }
+      mcp:
+        {
+          mech: toml-servers,
+          file: .codex/config.toml,
+          pointer: /mcp_servers,
+          shape: codex,
+        }
+      # No rule entry: Codex reads AGENTS.md, which lola never edits, and has no include.
+    kinds:
+      skill:
+        unknown_keys: keep
+        required: [description]
+        keys:
+          description: { accepts: { shape: string } }
+          hooks:
+            {
+              unsupported: "codex runs no hooks from a skill's frontmatter",
+              case_insensitive: true,
+            }
+          mcpServers:
+            {
+              unsupported: "codex starts no MCP servers from a skill's frontmatter",
+              case_insensitive: true,
+            }
+          mcp_servers:
+            {
+              unsupported: "codex starts no MCP servers from a skill's frontmatter",
+              case_insensitive: true,
+            }
+      command:
+        keys:
+          description: { accepts: { shape: string } }
+          argument-hint: { accepts: { shape: string } }
+      # A Codex agent file is a config layer: name, description and developer_instructions are
+      # required; it has no tool list, and sandbox_mode is how it is restricted.
+      agent:
+        required: [description]
+        keys:
+          description: { accepts: { shape: string } }
+          name: { implied_by: file-name }
+          # No model: Claude model names (opus, sonnet, haiku) are not Codex model ids, so the key
+          # is dropped with a warning rather than passed on to break the agent.
+          model_reasoning_effort: { accepts: { shape: string } }
+          sandbox_mode:
+            {
+              accepts:
+                {
+                  shape: string,
+                  pattern: "^(read-only|workspace-write|danger-full-access)$",
+                },
+            }
+          tools:
+            {
+              unsupported: codex agents have no tool list,
+              absent_means: unrestricted,
+              alternative: sandbox_mode,
+            }
+    shared: [skill-rules]

@@ -105,9 +105,11 @@ var _ = Describe("NewPlan", func() {
 		Entry("claude-code", "claude-code", nil, "install", "claude-code"),
 		Entry("gemini-cli", "gemini-cli", nil, "install", "gemini-cli"),
 		Entry("opencode", "opencode", nil, "install", "opencode"),
-		Entry("cursor", "cursor", nil, "unmappable", "lola-go has no target for cursor"),
-		Entry("copilot-cli", "copilot-cli", nil, "unmappable", "lola-go has no target for copilot-cli"),
-		Entry("copilot-vscode", "copilot-vscode", nil, "unmappable", "lola-go has no target for copilot-vscode"),
+		Entry("cursor, set up here", "cursor", func() { Expect(os.MkdirAll(filepath.Join(projA, ".cursor"), 0o755)).To(Succeed()) }, "install", "cursor"),
+		Entry("cursor, not set up here", "cursor", nil, "unmappable", "cursor is not installed here"),
+		Entry("copilot-cli, set up here", "copilot-cli", func() { Expect(os.MkdirAll(filepath.Join(projA, ".github", "agents"), 0o755)).To(Succeed()) }, "install", "copilot"),
+		Entry("copilot-vscode, set up here", "copilot-vscode", func() { Expect(os.MkdirAll(filepath.Join(projA, ".github", "agents"), 0o755)).To(Succeed()) }, "install", "copilot"),
+		Entry("copilot-cli, not set up here", "copilot-cli", nil, "unmappable", "copilot-cli is not installed here"),
 		Entry("openclaw", "openclaw", nil, "unmappable", "lola-go has no target for openclaw"),
 		Entry("an unknown assistant", "zed", nil, "unmappable", "lola-go has no target for zed"),
 		Entry("no source.yml", "claude-code", func() {
@@ -354,7 +356,7 @@ var _ = Describe("NewPlan", func() {
 	})
 
 	It("keeps every record of a module at a destination when one of them cannot be migrated", func() {
-		h.install(at(projA, "claude-code"), at(projA, "cursor"), at(projA, "opencode"), at(projB, "claude-code"))
+		h.install(at(projA, "claude-code"), at(projA, "openclaw"), at(projA, "opencode"), at(projB, "claude-code"))
 		p := plan()
 		a, b := p.Destinations[0], p.Destinations[1]
 		Expect(a.Installs).To(BeEmpty())
@@ -362,10 +364,10 @@ var _ = Describe("NewPlan", func() {
 		Expect(a.Targets).To(BeEmpty())
 		Expect(a.Unmappable).To(HaveLen(3))
 		for _, u := range a.Unmappable {
-			if u.Assistant == "cursor" {
+			if u.Assistant == "openclaw" {
 				continue
 			}
-			Expect(u.Reason).To(Equal("kept with review for cursor, which lola-go cannot migrate: they share the Python lola's copy of review"), u.Assistant)
+			Expect(u.Reason).To(Equal("kept with review for openclaw, which lola-go cannot migrate: they share the Python lola's copy of review"), u.Assistant)
 			Expect(u.Hints).NotTo(BeEmpty())
 		}
 		Expect(b.Installs).To(HaveLen(1), "another destination migrates on its own")
@@ -417,6 +419,108 @@ var _ = Describe("NewPlan", func() {
 			"opencode agent .opencode/agent/review.critic.md",
 			"opencode mcp opencode.json /mcp/lola-gh",
 			" module-copy .lola/modules/review/",
+		))
+	})
+
+	It("lists the paths Cursor and the two Copilots recorded at project scope; VS Code's MCP servers by their own key", func() {
+		Expect(os.MkdirAll(filepath.Join(projA, ".cursor"), 0o755)).To(Succeed())
+		Expect(os.MkdirAll(filepath.Join(projA, ".github", "agents"), 0o755)).To(Succeed())
+		all := func(assistant string) rec {
+			return rec{"module": "review", "assistant": assistant, "project_path": projA, "skills": []string{"review"},
+				"commands": []string{"ship"}, "agents": []string{"critic"}, "mcps": []string{"lola-gh"}}
+		}
+		h.install(all("cursor"), all("copilot-cli"), all("copilot-vscode"))
+		d := plan().Destinations[0]
+		var got []string
+		for _, r := range d.Recorded {
+			Expect(r.Root).To(Equal(projA))
+			s := r.Target + " " + r.Kind + " " + r.Rel
+			if r.Dir {
+				s += "/"
+			}
+			if r.Key != "" {
+				s += " " + r.Key
+			}
+			got = append(got, s)
+		}
+		Expect(got).To(ConsistOf(
+			"cursor skill .cursor/skills/review/",
+			"cursor command .cursor/commands/ship.md",
+			"cursor command .cursor/commands/ship/",
+			"cursor agent .cursor/agents/critic.md",
+			"cursor mcp .cursor/mcp.json /mcpServers/lola-gh",
+			"copilot skill .github/skills/review/",
+			"copilot command .github/prompts/ship.prompt.md",
+			"copilot command .github/prompts/ship.prompt/",
+			"copilot agent .github/agents/critic.agent.md",
+			"copilot mcp .vscode/mcp.json /mcpServers/lola-gh",
+			"copilot mcp .vscode/mcp.json /servers/lola-gh",
+			" module-copy .lola/modules/review/",
+		))
+	})
+
+	It("lists the user-scope paths of Cursor and Copilot CLI, and none of the commands and MCP servers Copilot in VS Code skips there", func() {
+		Expect(os.MkdirAll(filepath.Join(userHome, ".cursor"), 0o755)).To(Succeed())
+		Expect(os.MkdirAll(filepath.Join(userHome, ".copilot"), 0o755)).To(Succeed())
+		all := func(assistant string) rec {
+			return rec{"module": "review", "assistant": assistant, "scope": "user", "skills": []string{"review"},
+				"commands": []string{"ship"}, "agents": []string{"critic"}, "mcps": []string{"lola-gh"}}
+		}
+		h.install(all("cursor"), all("copilot-cli"))
+		var got []string
+		for _, r := range plan().Destinations[0].Recorded {
+			got = append(got, r.Abs()+" "+r.Key)
+		}
+		Expect(got).To(ConsistOf(
+			filepath.Join(userHome, ".cursor/skills/review")+" ",
+			filepath.Join(userHome, ".cursor/commands/ship.md")+" ",
+			filepath.Join(userHome, ".cursor/commands/ship")+" ",
+			filepath.Join(userHome, ".cursor/agents/critic.md")+" ",
+			filepath.Join(userHome, ".cursor/mcp.json")+" /mcpServers/lola-gh",
+			filepath.Join(userHome, ".copilot/skills/review")+" ",
+			filepath.Join(userHome, ".copilot/prompts/ship.prompt.md")+" ",
+			filepath.Join(userHome, ".copilot/prompts/ship.prompt")+" ",
+			filepath.Join(userHome, ".copilot/agents/critic.agent.md")+" ",
+			filepath.Join(userHome, ".copilot/mcp-config.json")+" /mcpServers/lola-gh",
+		))
+
+		h.install(all("copilot-vscode"))
+		got = nil
+		for _, r := range plan().Destinations[0].Recorded {
+			got = append(got, r.Abs())
+		}
+		Expect(got).To(ConsistOf(filepath.Join(userHome, ".copilot/skills/review"), filepath.Join(userHome, ".copilot/agents/critic.agent.md")))
+	})
+
+	It("reports Cursor's module rule file and Copilot's instruction blocks as never migrated", func() {
+		block := "<!-- lola:module:review:start -->"
+		marked := "# notes\n" + block + "\nreview\n<!-- lola:module:review:end -->\n"
+		writeFile(filepath.Join(projA, ".cursor", "rules", "review-instructions.mdc"), "---\nalwaysApply: true\n---\nBe kind.\n")
+		writeFile(filepath.Join(projA, ".github", "copilot-instructions.md"), marked)
+		writeFile(filepath.Join(userHome, ".cursor", "rules", "review-instructions.mdc"), "---\nalwaysApply: true\n---\nBe kind.\n")
+		writeFile(filepath.Join(userHome, ".copilot", "copilot-instructions.md"), marked)
+		h.install(rec{"module": "review", "assistant": "cursor", "project_path": projA, "has_instructions": true},
+			rec{"module": "review", "assistant": "copilot-cli", "project_path": projA, "has_instructions": true},
+			rec{"module": "review", "assistant": "copilot-vscode", "project_path": projA, "has_instructions": true},
+			rec{"module": "review", "assistant": "cursor", "scope": "user", "has_instructions": true},
+			rec{"module": "review", "assistant": "copilot-cli", "scope": "user", "has_instructions": true})
+		type shown struct{ What, Path, Marker string }
+		items := func(d *migrate.Destination) []shown {
+			var out []shown
+			for _, it := range d.NotMigrated {
+				Expect(it.Hints).NotTo(BeEmpty())
+				out = append(out, shown{it.What, it.Path, it.Marker})
+			}
+			return out
+		}
+		p := plan()
+		Expect(items(p.Destinations[0])).To(ConsistOf(
+			shown{migrate.ItemInstructions, filepath.Join(projA, ".cursor", "rules", "review-instructions.mdc"), ""},
+			shown{migrate.ItemInstructions, filepath.Join(projA, ".github", "copilot-instructions.md"), block},
+		))
+		Expect(items(p.Destinations[1])).To(ConsistOf(
+			shown{migrate.ItemInstructions, filepath.Join(userHome, ".cursor", "rules", "review-instructions.mdc"), ""},
+			shown{migrate.ItemInstructions, filepath.Join(userHome, ".copilot", "copilot-instructions.md"), block},
 		))
 	})
 
@@ -683,13 +787,13 @@ var _ = Describe("NewPlan", func() {
 			for _, name := range []string{"gemini", "opencode"} {
 				Expect(os.Remove(filepath.Join(tmp, "bin", name))).To(Succeed())
 			}
-			h.install(at(projA, "claude-code"), at(projB, "cursor"))
+			h.install(at(projA, "claude-code"), at(projB, "openclaw"))
 			p := plan()
 			Expect(p.Destinations).To(HaveLen(2))
 			Expect(p.Destinations[0].Unmappable[0].Hints).To(Equal([]string{"install claude-code and rerun lola migrate, or rerun it with --map-target claude-code=<assistant> " +
 				"to install for one you have (claude-code=claude-code installs for claude-code anyway)"}))
 			Expect(p.Destinations[1].Unmappable[0].Hints).To(Equal([]string{"its files stay exactly as the Python lola wrote them; remove them by hand when you no longer need them",
-				"to install its modules for an assistant you have instead, rerun lola migrate with --map-target cursor=agents. agents takes skills only: the record's commands and agents are skipped"}))
+				"to install its modules for an assistant you have instead, rerun lola migrate with --map-target openclaw=agents. agents takes skills only: the record's commands and agents are skipped"}))
 		})
 
 		It("installs for an assistant set up where the record goes, though it is not on your PATH, as lola tidy counts it", func() {
@@ -715,12 +819,12 @@ var _ = Describe("NewPlan", func() {
 		})
 
 		It("maps an assistant lola has no target for, whose hint names --map-target", func() {
-			h.install(at(projA, "cursor"))
+			h.install(at(projA, "openclaw"))
 			p := plan()
-			Expect(p.TargetSuggestions).To(ConsistOf(HaveField("Old", "cursor")))
-			Expect(p.Destinations[0].Unmappable[0].Hints).To(ContainElement("to install its modules for an assistant you have instead, rerun lola migrate with --map-target cursor=gemini-cli,opencode,agents. agents takes skills only: the record's commands and agents are skipped"))
+			Expect(p.TargetSuggestions).To(ConsistOf(HaveField("Old", "openclaw")))
+			Expect(p.Destinations[0].Unmappable[0].Hints).To(ContainElement("to install its modules for an assistant you have instead, rerun lola migrate with --map-target openclaw=gemini-cli,opencode,agents. agents takes skills only: the record's commands and agents are skipped"))
 
-			p = planWith(migrate.Options{Targets: map[string][]string{"cursor": {"opencode"}}})
+			p = planWith(migrate.Options{Targets: map[string][]string{"openclaw": {"opencode"}}})
 			Expect(p.Destinations[0].Installs).To(HaveLen(1))
 			Expect(p.Destinations[0].Installs[0].Targets).To(Equal([]string{"opencode"}))
 		})
@@ -728,10 +832,10 @@ var _ = Describe("NewPlan", func() {
 		It("warns of a --map-target that matches no record whose assistant is missing here", func() {
 			Expect(os.MkdirAll(filepath.Join(projA, ".claude"), 0o755)).To(Succeed())
 			h.install(at(projA, "claude-code"))
-			p := planWith(migrate.Options{Targets: map[string][]string{"claude-code": {"opencode"}, "cursor": {"opencode"}}})
+			p := planWith(migrate.Options{Targets: map[string][]string{"claude-code": {"opencode"}, "openclaw": {"opencode"}}})
 			Expect(p.Warnings).To(ConsistOf(
 				"--map-target claude-code=opencode matches no record whose assistant is missing here; it changes nothing",
-				"--map-target cursor=opencode matches no record whose assistant is missing here; it changes nothing"))
+				"--map-target openclaw=opencode matches no record whose assistant is missing here; it changes nothing"))
 			Expect(p.Destinations[0].Installs[0].Targets).To(Equal([]string{"claude-code"}), "set up here, so the map does not apply")
 		})
 
