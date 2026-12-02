@@ -1,0 +1,23 @@
+docs/guides/templating.md
+  s_ff610ac7b122b9::t_4321440bf36ae7 5-10,55-56,78
+  s_ff610ac7b122b9::t_b8af8e670d90d6 31
+  s_ff610ac7b122b9::t_6409da7fed2f8e 33,42,94,109,150
+  s_ff610ac7b122b9::t_764733659e221d 194-195,199-200
+  s_ff610ac7b122b9::t_2b51e9b528e5e3 15-16,105,126-127,132,136,151
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "178e8188f4c97090a000fa55fb740c8040310e40",
+  "prompts": {},
+  "sessions": {
+    "s_ff610ac7b122b9": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "128d88dc-04cb-4cb5-ab07-1f5eeb47bd83",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "LLM (riotbox) <llm@riotbox>"
+    }
+  }
+}
