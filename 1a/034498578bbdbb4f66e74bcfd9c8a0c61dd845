@@ -1,9 +1,15 @@
 docs/guides/template-cookbook.md
   s_ff610ac7b122b9::t_c9483446f1241f 1-326
+  s_ff610ac7b122b9::t_e898c501026843 1-202,206-207,209,211-212,215-262,265-300,302-303,305,307-322,325
+  s_ff610ac7b122b9::t_8a7601ea218a2c 208,213-214,263-264,304,323,326
+  s_ff610ac7b122b9::t_8c473562789140 324
+  s_ff610ac7b122b9::t_23c563ab352f4f 203-205,210,301,306
 docs/guides/templating.md
   s_ff610ac7b122b9::t_c02e2b1861dfd6 206-207,211
+  s_ff610ac7b122b9::t_8c473562789140 206-207,211
 docs/reference/templates.md
   s_ff610ac7b122b9::t_581e2de3d2c8d0 5-6
+  s_ff610ac7b122b9::t_8c473562789140 5-6
 ---
 {
   "schema_version": "authorship/3.0.0",
