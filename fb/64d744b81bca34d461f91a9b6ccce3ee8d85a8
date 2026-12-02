@@ -1,0 +1,23 @@
+README.md
+  s_ff610ac7b122b9::t_9e72e440700b28 211
+docs/guides/template-cookbook.md
+  s_ff610ac7b122b9::t_2195743ea99b83 8-12,23,29-30,41,43-45,58-59,67-68,77-79,91-94,100,106-107,109-111,122-123,125,133,135-142,152-159,164,167-171,175,179-188,190,204,214,224-239,246,253-258,262,271-272,280-281,293-295,301-303,306
+docs/guides/templating.md
+  s_ff610ac7b122b9::t_9437112f958e13 7-15,20-30,44,54,66,69-73,85,96,112-115,127-128,135-136,144,153-154,163-165,174-178,182-186,192,198,208,219-220,234-236
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "fb64d744b81bca34d461f91a9b6ccce3ee8d85a8",
+  "prompts": {},
+  "sessions": {
+    "s_ff610ac7b122b9": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "128d88dc-04cb-4cb5-ab07-1f5eeb47bd83",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "LLM (riotbox) <llm@riotbox>"
+    }
+  }
+}
