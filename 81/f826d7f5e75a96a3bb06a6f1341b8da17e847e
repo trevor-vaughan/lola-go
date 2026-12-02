@@ -1,0 +1,77 @@
+e2e/template-examples/template-examples.venom.yml
+  s_ff610ac7b122b9::t_b04249600185aa 1-118
+examples/templates/README.md
+  s_ff610ac7b122b9::t_1924ab0c0e2ef0 1-44
+scripts/e2e.sh
+  s_ff610ac7b122b9::t_173867af979674 17-18
+  s_ff610ac7b122b9::t_929420866cc160 15,165,189
+  s_ff610ac7b122b9::t_1ffd677863e36d 16
+e2e/template-examples/render-check.sh
+  s_ff610ac7b122b9::t_7e916e5b406a0b 1-21
+examples/templates/attribute-files/module/agents/reviewer.md.liquid
+  s_ff610ac7b122b9::t_416c3aeb428aba 1-6
+examples/templates/attribute-files/module/agents/reviewer.targets.yaml
+  s_ff610ac7b122b9::t_61e21524071a72 1-7
+examples/templates/attribute-files/module/lola.yml
+  s_ff610ac7b122b9::t_b0129b966aeac9 1
+examples/templates/attribute-files/rendered/gemini-cli/.gemini/agents/reviewer.md
+  s_ff610ac7b122b9::t_9a8b46c00cdf0f 1-7
+examples/templates/broken/module/commands/lint.md.liquid
+  s_ff610ac7b122b9::t_9b20a2252179dc 1-4
+examples/templates/broken/module/lola.yml
+  s_ff610ac7b122b9::t_2253d48711fe90 1-3
+examples/templates/claude-only-shell/module/commands/status.md.liquid
+  s_ff610ac7b122b9::t_bf1b292f6f146b 1-9
+examples/templates/claude-only-shell/module/lola.yml
+  s_ff610ac7b122b9::t_ad9f7a3bb9431b 1
+examples/templates/claude-only-shell/rendered/gemini-cli/.gemini/commands/status.toml
+  s_ff610ac7b122b9::t_973df7000c201c 1-2
+examples/templates/first-template/module/commands/review.md.liquid
+  s_ff610ac7b122b9::t_2c681daa3e6f02 1-9
+examples/templates/first-template/module/lola.yml
+  s_ff610ac7b122b9::t_385053029018fc 1
+examples/templates/first-template/rendered/gemini-cli/.gemini/commands/review.toml
+  s_ff610ac7b122b9::t_75e53c026242bf 1-2
+examples/templates/frontmatter-json/module/commands/triage.md.liquid
+  s_ff610ac7b122b9::t_7bdff3f2e1c358 1-4
+examples/templates/frontmatter-json/module/lola.yml
+  s_ff610ac7b122b9::t_c1581982e7bd2a 1-3
+examples/templates/frontmatter-json/rendered/gemini-cli/.gemini/commands/triage.toml
+  s_ff610ac7b122b9::t_1d123a6a1d6fa4 1-2
+examples/templates/partials/module/_partials/header.claude-code.liquid
+  s_ff610ac7b122b9::t_f84c5369ef96b0 1
+examples/templates/partials/module/_partials/header.liquid
+  s_ff610ac7b122b9::t_51b623f2cb14a8 1
+examples/templates/partials/module/commands/document.md.liquid
+  s_ff610ac7b122b9::t_cae3f28377e119 1-5
+examples/templates/partials/module/commands/rename.md.liquid
+  s_ff610ac7b122b9::t_9ad6cc2e12565e 1-5
+examples/templates/partials/module/lola.yml
+  s_ff610ac7b122b9::t_04a36068b180e1 1
+examples/templates/partials/rendered/gemini-cli/.gemini/commands/document.toml
+  s_ff610ac7b122b9::t_966691a62154b3 1-2
+examples/templates/partials/rendered/gemini-cli/.gemini/commands/rename.toml
+  s_ff610ac7b122b9::t_1b605eefa090ce 1-2
+examples/templates/vars/module/commands/test.md.liquid
+  s_ff610ac7b122b9::t_3a8a2b0075f015 1-4
+examples/templates/vars/module/lola.yml
+  s_ff610ac7b122b9::t_82d9da71467c62 1-4
+examples/templates/vars/rendered/gemini-cli/.gemini/commands/test.toml
+  s_ff610ac7b122b9::t_2dc9b51133a670 1-2
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "81f826d7f5e75a96a3bb06a6f1341b8da17e847e",
+  "prompts": {},
+  "sessions": {
+    "s_ff610ac7b122b9": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "128d88dc-04cb-4cb5-ab07-1f5eeb47bd83",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "LLM (riotbox) <llm@riotbox>"
+    }
+  }
+}
