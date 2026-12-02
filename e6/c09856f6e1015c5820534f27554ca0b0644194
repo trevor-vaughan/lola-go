@@ -1,0 +1,24 @@
+scripts/e2e.sh
+  s_ff610ac7b122b9::t_887f2f3fb105ab 21-22
+docs/testing.md
+  s_ff610ac7b122b9::t_33e2fcd6503f60 112-113,157-158
+  s_ff610ac7b122b9::t_887f2f3fb105ab 111,270-277
+  s_ff610ac7b122b9::t_2b2c2ed6074cc8 278
+  s_ff610ac7b122b9::t_c35b7df30ea29b 159,279
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "e6c09856f6e1015c5820534f27554ca0b0644194",
+  "prompts": {},
+  "sessions": {
+    "s_ff610ac7b122b9": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "128d88dc-04cb-4cb5-ab07-1f5eeb47bd83",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "LLM (riotbox) <llm@riotbox>"
+    }
+  }
+}
