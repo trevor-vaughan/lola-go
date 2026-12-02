@@ -1,0 +1,54 @@
+scripts/e2e.sh
+  s_ff610ac7b122b9::t_2e021ac49d5ffd 18
+  s_ff610ac7b122b9::t_3a56a0d3f5546a 19-21
+examples/templates/README.md
+  s_ff610ac7b122b9::t_d42674d5066b8a 29-32
+.gitignore
+  s_ff610ac7b122b9::t_418c5fb6f5cbfe 10-11
+examples/templates/attribute-files/rendered/claude-code/.claude/agents/reviewer.md
+  s_ff610ac7b122b9::t_165ba02f9d02aa 1-11
+examples/templates/attribute-files/rendered/opencode/.opencode/agents/reviewer.md
+  s_ff610ac7b122b9::t_30197d6122102d 1-7
+examples/templates/claude-only-shell/rendered/claude-code/.claude/commands/status.md
+  s_ff610ac7b122b9::t_803476c0d8af66 1-5
+examples/templates/claude-only-shell/rendered/opencode/.opencode/commands/status.md
+  s_ff610ac7b122b9::t_c5f1916086597e 1-5
+examples/templates/first-template/rendered/claude-code/.claude/commands/review.md
+  s_ff610ac7b122b9::t_e87502f598e825 1-5
+examples/templates/first-template/rendered/opencode/.opencode/commands/review.md
+  s_ff610ac7b122b9::t_5a1cea9f32f5ab 1-5
+examples/templates/frontmatter-json/rendered/claude-code/.claude/commands/triage.md
+  s_ff610ac7b122b9::t_dc370452f08ac4 1-4
+examples/templates/frontmatter-json/rendered/opencode/.opencode/commands/triage.md
+  s_ff610ac7b122b9::t_e802700cffa668 1-4
+examples/templates/partials/rendered/claude-code/.claude/commands/document.md
+  s_ff610ac7b122b9::t_c3027f863f085a 1-5
+examples/templates/partials/rendered/claude-code/.claude/commands/rename.md
+  s_ff610ac7b122b9::t_ca1af0b3b9c99c 1-5
+examples/templates/partials/rendered/opencode/.opencode/commands/document.md
+  s_ff610ac7b122b9::t_c544c8c46fee60 1-5
+examples/templates/partials/rendered/opencode/.opencode/commands/rename.md
+  s_ff610ac7b122b9::t_21291fd3135307 1-5
+examples/templates/vars/rendered-override/claude-code/.claude/commands/test.md
+  s_ff610ac7b122b9::t_9d9c2426ae5dba 1-4
+examples/templates/vars/rendered/claude-code/.claude/commands/test.md
+  s_ff610ac7b122b9::t_c439d96663df7e 1-4
+examples/templates/vars/rendered/opencode/.opencode/commands/test.md
+  s_ff610ac7b122b9::t_61627d3d2f2040 1-4
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "1331787eaddd865658012e4c47e442b8c9f113eb",
+  "prompts": {},
+  "sessions": {
+    "s_ff610ac7b122b9": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "128d88dc-04cb-4cb5-ab07-1f5eeb47bd83",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "LLM (riotbox) <llm@riotbox>"
+    }
+  }
+}
