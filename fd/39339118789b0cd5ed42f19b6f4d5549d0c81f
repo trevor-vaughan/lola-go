@@ -1,0 +1,20 @@
+scripts/test.sh
+  s_e531f763d9a23b::t_ecf998d02ef31e 33-38
+  s_e531f763d9a23b::t_d48aade6ff46b1 39-41
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "fd39339118789b0cd5ed42f19b6f4d5549d0c81f",
+  "prompts": {},
+  "sessions": {
+    "s_e531f763d9a23b": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "fe5db41a-e6ae-4f6d-9f90-999c25414ccd",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "LLM (riotbox) <llm@riotbox>"
+    }
+  }
+}
