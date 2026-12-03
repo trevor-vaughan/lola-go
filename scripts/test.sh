@@ -23,9 +23,18 @@ export TMPDIR
 trap 'rm -rf "$TMPDIR"' EXIT
 # PKGS: space-separated package patterns (task go:test:portable passes the Windows subset).
 read -r -a pkgs <<<"${PKGS:-./...}"
-args=("${pkgs[@]}" -count=1 -coverprofile="$TEST_DIR/coverage.out")
+# -timeout: go test's 10m default killed internal/engine on macOS, where its git-heavy specs run several
+# times slower than on Linux; the CI job's own limit (45m) stays the outer bound.
+# poll-progress-after: a spec still running after 60s dumps where it is, so a hang shows its location.
+args=("${pkgs[@]}" -count=1 -timeout=30m -coverprofile="$TEST_DIR/coverage.out")
+gargs=(-ginkgo.poll-progress-after=60s)
 if [[ "$MODE" == "llm" ]]; then
-  if go test "${args[@]}" -args -ginkgo.no-color >"$TEST_DIR/unit.log" 2>&1; then
+  status=0
+  go test "${args[@]}" -args "${gargs[@]}" -ginkgo.no-color >"$TEST_DIR/unit.log" 2>&1 || status=$?
+  # The five slowest packages, to see how close a run came to the timeout (FAIL lines carry the time too).
+  awk '/^(ok|FAIL)[ \t]/ && $3 ~ /^[0-9.]+s$/ { print $3, $2 }' "$TEST_DIR/unit.log" | sort -rn | head -5 |
+    sed 's/^/slowest: /'
+  if [[ $status -eq 0 ]]; then
     echo "ok: all specs passed (log: $TEST_DIR/unit.log)"
   else
     grep -E '^(FAIL|--- FAIL|panic:|# )|\[FAILED\]|\[PANICKED\]|_test\.go:[0-9]+|\.go:[0-9]+:[0-9]+:|^\s+(Expected|to |not to )' \
@@ -33,5 +42,5 @@ if [[ "$MODE" == "llm" ]]; then
     exit 1
   fi
 else
-  go test "${args[@]}" 2>&1 | tee "$TEST_DIR/unit.log"
+  go test "${args[@]}" -args "${gargs[@]}" 2>&1 | tee "$TEST_DIR/unit.log"
 fi

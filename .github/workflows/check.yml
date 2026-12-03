@@ -32,6 +32,7 @@ jobs:
           name: test-output
           path: .test-output/
           if-no-files-found: ignore
+          include-hidden-files: true # .test-output/ is a dot directory; without this nothing uploads
 
   test:
     name: test (${{ matrix.os }})
@@ -78,3 +79,4 @@ jobs:
           name: test-output-${{ matrix.os }}
           path: .test-output/
           if-no-files-found: ignore
+          include-hidden-files: true
