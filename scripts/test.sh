@@ -35,10 +35,12 @@ if [[ "$MODE" == "llm" ]]; then
   go test "${args[@]}" -args "${gargs[@]}" -ginkgo.no-color -ginkgo.json-report=ginkgo-report.json \
     >"$TEST_DIR/unit.log" 2>&1 || status=$?
   mkdir -p "$TEST_DIR/spec-reports"
+  find . -name ginkgo-report.json -not -path './.git/*' >"$TMPDIR/reports"
   while IFS= read -r report; do
-    name="$(dirname "${report#./}")"
+    name="${report#./}"
+    name="${name%/*}"
     mv "$report" "$TEST_DIR/spec-reports/${name//\//_}.json"
-  done < <(find . -name ginkgo-report.json -not -path './.git/*')
+  done <"$TMPDIR/reports"
   # The five slowest packages, to see how close a run came to the timeout (FAIL lines carry the time too).
   awk '/^(ok|FAIL)[ \t]/ && $3 ~ /^[0-9.]+s$/ { print $3, $2 }' "$TEST_DIR/unit.log" | sort -rn | head -5 |
     sed 's/^/slowest: /'
