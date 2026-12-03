@@ -21,7 +21,7 @@ TMP="$TMPDIR" TEMP="$TMPDIR"
 export TMP TEMP
 export TMPDIR
 trap 'rm -rf "$TMPDIR"' EXIT
-# PKGS: space-separated package patterns (task go:test:portable passes the Windows subset).
+# PKGS: space-separated package patterns (CI passes the packages that touch the operating system on macOS and Windows pull requests).
 read -r -a pkgs <<<"${PKGS:-./...}"
 # -timeout: go test's 10m default killed internal/engine on macOS, where its git-heavy specs run several
 # times slower than on Linux; the CI job's own limit (45m) stays the outer bound.

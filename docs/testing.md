@@ -18,6 +18,18 @@ release ([release.md](release.md)) and whenever you change what they cover.
 Artifacts go to `.test-output/` (`TEST_DIR` overrides it); the suites write theirs to
 `.test-output/e2e-<suite>/`.
 
+## CI
+
+`.github/workflows/check.yml` runs `task check` on Linux for every pull request and push to `main`.
+macOS and Windows run the specs too, but a pull request runs only the packages that differ by
+operating system (`PKGS` in the workflow: `fsx`, `paths`, `store`, `trash`, `source`, `native` and
+`cmd/lola`, whose specs cover signals). A push to `main` and a weekly schedule run every package
+there. The full suite takes 15 minutes on macOS and up to 30 on Windows, because the specs start
+about 27,000 git processes and process creation is slow on both. The macOS job is
+`continue-on-error`: it shows red on a failure but does not block the pull request, so read its log
+before dismissing it. Each job uploads `.test-output/`, which holds the log and one JSON timing
+report per package in `spec-reports/` (a spec's `RunTime` is in nanoseconds).
+
 ## Specs
 
 Ginkgo specs, with Gomega matchers, live beside the code, one suite per package.

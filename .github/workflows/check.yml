@@ -1,11 +1,14 @@
 # Runs `task check` (lint, test, cross, vuln, flows) on Linux, the gate a maintainer runs locally,
-# and the specs on macOS and Windows.
+# and the specs on macOS and Windows: on a pull request only the packages that touch the operating
+# system, on a push to main and weekly all of them (the full suite takes 15 to 30 minutes there).
 name: check
 
 on:
   pull_request:
   push:
     branches: [main]
+  schedule:
+    - cron: "17 5 * * 1" # Mondays: the full suite on macOS and Windows, which pull requests skip
 
 permissions:
   contents: read
@@ -51,6 +54,10 @@ jobs:
     # block the PR. Job level, not step level: a runner that is never acquired runs no steps.
     continue-on-error: ${{ matrix.os == 'macos-latest' }}
     timeout-minutes: 45
+    env:
+      # Empty means every package. File system, path, trash, git source, native-binary and signal
+      # specs are where the platforms differ; the rest is platform-independent logic Linux covers.
+      PKGS: ${{ github.event_name == 'pull_request' && './internal/fsx ./internal/paths ./internal/store ./internal/trash ./internal/source ./internal/native ./cmd/lola' || '' }}
     defaults:
       run:
         shell: bash
@@ -69,11 +76,11 @@ jobs:
           version: 3.54.0
           checksum: ${{ matrix.task-checksum }}
       - if: runner.os == 'macOS'
-        run: task test MODE=llm
-      # Exploratory: every package, to find the set that passes on Windows.
+        run: task test MODE=llm PKGS="$PKGS"
+      # Exploratory: to find the set of packages that passes on Windows.
       - if: runner.os == 'Windows'
         continue-on-error: true
-        run: task test MODE=llm
+        run: task test MODE=llm PKGS="$PKGS"
       - if: runner.os == 'Windows' && !cancelled()
         run: task go:smoke MODE=llm
       - if: ${{ !cancelled() }}
