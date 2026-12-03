@@ -30,7 +30,15 @@ args=("${pkgs[@]}" -count=1 -timeout=30m -coverprofile="$TEST_DIR/coverage.out")
 gargs=(-ginkgo.poll-progress-after=60s)
 if [[ "$MODE" == "llm" ]]; then
   status=0
-  go test "${args[@]}" -args "${gargs[@]}" -ginkgo.no-color >"$TEST_DIR/unit.log" 2>&1 || status=$?
+  # A relative json-report path lands in each package's directory; the loop below collects them, so the
+  # artifact shows which specs are slow on the runner (a spec's RunTime, in nanoseconds).
+  go test "${args[@]}" -args "${gargs[@]}" -ginkgo.no-color -ginkgo.json-report=ginkgo-report.json \
+    >"$TEST_DIR/unit.log" 2>&1 || status=$?
+  mkdir -p "$TEST_DIR/spec-reports"
+  while IFS= read -r report; do
+    name="$(dirname "${report#./}")"
+    mv "$report" "$TEST_DIR/spec-reports/${name//\//_}.json"
+  done < <(find . -name ginkgo-report.json -not -path './.git/*')
   # The five slowest packages, to see how close a run came to the timeout (FAIL lines carry the time too).
   awk '/^(ok|FAIL)[ \t]/ && $3 ~ /^[0-9.]+s$/ { print $3, $2 }' "$TEST_DIR/unit.log" | sort -rn | head -5 |
     sed 's/^/slowest: /'
