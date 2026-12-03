@@ -1,0 +1,22 @@
+scripts/test.sh
+  s_e531f763d9a23b::t_327caba4dbe01c 26-30,32-37,45
+.github/workflows/check.yml
+  s_e531f763d9a23b::t_327caba4dbe01c 35
+  s_e531f763d9a23b::t_516b37cb6696a2 82
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "e51941b71be2e90ccfd713ccc8cfa9f8b13db42b",
+  "prompts": {},
+  "sessions": {
+    "s_e531f763d9a23b": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "fe5db41a-e6ae-4f6d-9f90-999c25414ccd",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "LLM (riotbox) <llm@riotbox>"
+    }
+  }
+}
