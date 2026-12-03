@@ -1,0 +1,2 @@
+description = "Triage: label the issue #fast"
+prompt = "Read the issue, then label it.\n"

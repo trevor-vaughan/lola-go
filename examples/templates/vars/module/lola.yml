@@ -1,0 +1,4 @@
+name: vars
+vars:
+  language: go
+  test_command: go test ./...

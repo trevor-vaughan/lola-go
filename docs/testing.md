@@ -108,9 +108,9 @@ alone has the network and the default capabilities. Ctrl+C during the build remo
 and exits 130 (143 for TERM).
 
 The runner builds the binary into a `mktemp -d` directory it makes under the artifacts root,
-with read-only copies of the suite and `e2e/common` and an empty `mount/` directory, and removes
-it on exit; nothing in the source tree, and no directory already under the artifacts root, is
-mounted, relabeled or built into. Venom gets that directory's path as `--var host` and the
+with read-only copies of the suite, `e2e/common` and `examples/` and an empty `mount/` directory,
+and removes it on exit; nothing in the source tree, and no directory already under the artifacts
+root, is mounted, relabeled or built into. Venom gets that directory's path as `--var host` and the
 checkout's as `--var repo`; only the release suite's host steps read them.
 
 ### The container
@@ -154,8 +154,9 @@ trusts the repositories), with `--network none`, `--cap-drop ALL` and `no-new-pr
 `/work` crosses file systems), `/run/gitserve` and `/run/e2e-tls` (mode 0700). Git's config is
 `/dev/null`, its identity `lola-e2e` and its dates fixed, so a fixture repository's commits have
 the same SHAs on every run; `NO_COLOR=1`. The binary is `/opt/lola-go/lola-go`, the suite
-`/e2e`, `e2e/common` `/e2e-common`. The suite directory's `mount/` is `/e2e-host`, read-only:
-what a suite's host steps publish (empty for every suite but release). No assistant is on `PATH`.
+`/e2e`, `e2e/common` `/e2e-common`, `examples/` `/examples`. The suite directory's `mount/` is
+`/e2e-host`, read-only: what a suite's host steps publish (empty for every suite but release). No
+assistant is on `PATH`.
 
 The container's main process is `e2e/common/gitserve.py`, a git server for git's smart HTTP
 protocol, on loopback port 8765, serving `/srv/git`, which logs each request as `<METHOD> <path>` to
@@ -265,6 +266,16 @@ and no `lola-go` process is left.
 No in-process spec can probe that loop; the Ginkgo spec in
 `cmd/lola/templates_test.go` runs a binary it builds on such a loop and checks exit 1 within the
 render timeout plus 5 s, and X4 checks the release-built binary in the container.
+
+The **template-examples** suite proves the documentation's examples against the release binary.
+For each module under `examples/templates/<name>/module`, cases E1 to E6 install it for
+`claude-code`, `opencode` and `gemini-cli`, compare each project tree (everything but `.lola/`)
+byte for byte with `rendered/<assistant>/`, and run `lola check` on the module, which must be
+clean. E7 adds the `vars` entry's override to `.lola/project.yml`, syncs after trust and compares
+the result with `rendered-override/`. E8 installs `broken`, which names an undeclared var, and
+checks the error names the file and line and that its hint finds it. `render-check.sh` does the
+installing and comparing. Regenerate `rendered/` as `examples/templates/README.md` describes; never
+edit it by hand.
 
 The **team** suite follows a project a teammate clones: the first sync off a
 terminal refuses until trusted, a dry run names the command that applies it, `-y` never trusts,

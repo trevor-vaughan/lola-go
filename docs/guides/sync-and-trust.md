@@ -272,7 +272,7 @@ the content each changed entry brings:
   ~ targets       [claude-code] → [claude-code, opencode]
 ```
 
-An entry's [vars](templating.md#vars) are trusted with it: a vars-only edit is a change, listed as `vars`.
+An entry's [vars](../reference/templates.md#vars) are trusted with it: a vars-only edit is a change, listed as `vars`.
 
 The header names the cause:
 

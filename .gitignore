@@ -7,3 +7,5 @@
 megalinter-reports/
 mega-linter.log
 /dist/
+# Contributors' global ignores often list .claude/ and .opencode/; the rendered examples are those trees.
+!/examples/templates/*/rendered*/**

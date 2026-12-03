@@ -208,7 +208,7 @@ share a module through a git repository or an `https://` archive.
 - **Sync and trust:** a teammate's `lola sync` installs the versions `.lola/project.yml` pins, and waits for your trust on a fresh clone, a changed pin or a removal; `-y` never trusts for you ([Sync, pins and trust](docs/guides/sync-and-trust.md#sync-pins-and-trust)).
 - **Profiles:** an always-loaded base per scope, at most one profile over it, and bundles that combine profiles ([Profiles](docs/guides/profiles.md#profiles)).
 - **Marketplaces:** register Claude Code or lola-format catalogs and install their entries, or enable one of the known marketplaces this lola ships, each pinned to a commit ([Marketplaces](docs/guides/marketplaces.md#marketplaces), [Known marketplaces](docs/guides/marketplaces.md#known-marketplaces)).
-- **Templating:** a module's `.md.liquid` files render per assistant ([Templates](docs/guides/templating.md#templates)).
+- **Templating:** a module's `.md.liquid` files render per assistant ([Templating tutorial](docs/guides/templating.md)).
 - **Search:** `lola search` finds modules in your cache and in the marketplace catalogs you have fetched ([`lola search`](docs/reference/search.md#lola-search)).
 - **Migration:** `lola migrate` installs what LobsterTrap/lola installed and moves its files to a trash you can restore from ([Migrating](docs/guides/migrating.md)).
 
@@ -230,9 +230,11 @@ own place for it: [docs/reference/completion.md](docs/reference/completion.md#se
   link to the command's reference page; `lola help --all | less` prints the whole reference,
   including every alias.
 - [docs/usage.md](docs/usage.md): every command, scopes, files and the output contract.
-- [docs/guides/](docs/guides/): choosing what to install, authoring modules, templating, sync
+- [docs/guides/](docs/guides/): choosing what to install, authoring modules, sync
   and trust, profiles, remote profiles, marketplaces, migrating from LobsterTrap/lola, tidying,
-  and [adding or replacing an assistant with a target spec](docs/guides/target-specs.md).
+  [adding or replacing an assistant with a target spec](docs/guides/target-specs.md), and
+  templating: the [tutorial](docs/guides/templating.md), the
+  [cookbook](docs/guides/template-cookbook.md) and the [reference](docs/reference/templates.md).
 - [Removing lola](docs/usage.md#removing-lola): uninstall your modules, then delete what lola
   keeps and the binary.
 - [docs/architecture.md](docs/architecture.md): how lola works, for contributors.

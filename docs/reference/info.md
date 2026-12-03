@@ -26,9 +26,9 @@ installing the cached name afterwards fetches nothing. It prints:
      branch and for a source that is not git); `lola cache add` and `lola cache list` JSON carry
      `commit` too.
 2. Its contents: skills, commands, agents, MCP servers, rules, install hooks, warnings, the
-   [vars](../guides/templating.md#vars) it declares with their defaults, and its
-   [templates](../guides/templating.md#templates), [partials](../guides/templating.md#partials) and
-   [attribute files](../guides/templating.md#attribute-files). Under `mentions:`, each component
+   [vars](templates.md#vars) it declares with their defaults, and its
+   [templates](templates.md#templates), [partials](templates.md#partials) and
+   [attribute files](templates.md#attribute-files). Under `mentions:`, each component
    whose text names others of the module (`skill/golang-race → skill/golang-lint`); a mention
    is information, never a dependency. If lola cannot read the module's files to find them, a
    warning says so and the list is empty.

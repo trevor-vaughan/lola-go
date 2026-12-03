@@ -203,7 +203,7 @@ flowchart LR
     layer lists the module, that entry keeps winning: the install writes its entry, installs
     nothing of it, and, when the entries differ, says `gopls: profile go's entry wins; this change
     to project.yml (base) applies when it is off`.
-  - No field is merged, [vars](templating.md#vars) included.
+  - No field is merged, [vars](../reference/templates.md#vars) included.
   - When the entries differ, a notice says so: `gopls: profile go overrides project.yml (base) (v2.0
     over v1.2)`.
   - When the replaced entry set vars, the notice adds `; gopls's vars from project.yml (base) are

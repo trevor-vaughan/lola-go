@@ -1,0 +1,2 @@
+description = "Review the current change for gemini-cli"
+prompt = "Review the staged change for bugs and unclear names.\nSearch the repository for every caller of a function the change renames.\n"

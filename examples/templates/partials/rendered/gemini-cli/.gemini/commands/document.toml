@@ -1,0 +1,2 @@
+description = "Write documentation for the code you changed."
+prompt = "Follow the team style guide in docs/style.md.\nDocument every exported function the change adds.\n"

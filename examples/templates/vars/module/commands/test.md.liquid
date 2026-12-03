@@ -1,0 +1,4 @@
+---
+description: {{ "Run the " | append: vars.language | append: " tests and fix failures" | json }}
+---
+Run `{{ vars.test_command }}`. For each failing test, read it, find the cause in the {{ vars.language }} code, and fix it.

@@ -1,0 +1,9 @@
+---
+description: Summarize the working tree's changes.
+---
+{% if target == "claude-code" -%}
+The working tree: !`git status --short`
+{%- else -%}
+Run `git status --short` and read its output.
+{%- endif %}
+Summarize what changed and what is left to commit.

@@ -1,0 +1,7 @@
+claude-code:
+  model: sonnet
+  tools: [Read, Grep, Glob]
+opencode:
+  model: anthropic/claude-sonnet-4
+gemini-cli:
+  model: gemini-2.5-pro
