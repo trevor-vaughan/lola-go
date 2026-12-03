@@ -12,14 +12,14 @@
 # directory pinned under /home/tester. Five tmpfs mounts hold /work, /home/tester,
 # /home/tester/.local/state (the trash, so a move to it from /work crosses file systems),
 # /run/gitserve and /run/e2e-tls (mode 0700: the test CA of a suite that runs
-# e2e/common/tls.sh, which dies with the container). It mounts read-only copies of the suite
-# and e2e/common, the binary this script builds, and an empty directory at /e2e-host, all in a
-# mktemp -d directory it makes under $OUT_ROOT and removes on exit (venom gets that directory's
-# path as --var host, and the checkout's as --var repo: the release suite's host-side steps
-# build a release and publish it into host/mount, which is /e2e-host), so nothing in the source
-# tree or already under $OUT_ROOT is mounted or relabeled. The Python lola's setup needs no
-# capability (checked under --cap-drop ALL). The container's main process is the git server,
-# e2e/common/gitserve.py; the suite execs into it.
+# e2e/common/tls.sh, which dies with the container). It mounts read-only copies of the suite,
+# e2e/common and examples/ (at /examples), the binary this script builds, and an empty directory
+# at /e2e-host, all in a mktemp -d directory it makes under $OUT_ROOT and removes on exit
+# (venom gets that directory's path as --var host, and the checkout's as --var repo: the release
+# suite's host-side steps build a release and publish it into host/mount, which is /e2e-host), so
+# nothing in the source tree or already under $OUT_ROOT is mounted or relabeled. The Python lola's
+# setup needs no capability (checked under --cap-drop ALL). The container's main process is the
+# git server, e2e/common/gitserve.py; the suite execs into it.
 #
 # MODE=human (default) streams venom's output; MODE=llm prints one ok line per suite or its
 # failures. Both end with a summary; a suite over the 90 s budget is marked slow. Artifacts go
@@ -162,6 +162,7 @@ run_suite() {
   copy="$(mktemp -d "$work/$name.XXXXXX")" || return 1
   cp -R "$ROOT/e2e/$name" "$copy/suite" || return 1
   cp -R "$ROOT/e2e/common" "$copy/common" || return 1
+  cp -R "$ROOT/examples" "$copy/examples" || return 1
   mkdir "$copy/mount" || return 1
   version="$("$runtime" --version)" || return 1
   if [[ "$runtime" == podman ]]; then
@@ -185,7 +186,7 @@ run_suite() {
     -e GIT_COMMITTER_NAME=lola-e2e -e GIT_COMMITTER_EMAIL=lola-e2e@invalid \
     -e "GIT_AUTHOR_DATE=2026-01-01T00:00:00+00:00" -e "GIT_COMMITTER_DATE=2026-01-01T00:00:00+00:00" -e NO_COLOR=1 \
     -v "$copy/mount:/e2e-host:ro,z" \
-    -v "$copy/suite:/e2e:ro,z" -v "$copy/common:/e2e-common:ro,z" -v "$work/bin:/opt/lola-go:ro,z" \
+    -v "$copy/suite:/e2e:ro,z" -v "$copy/common:/e2e-common:ro,z" -v "$copy/examples:/examples:ro,z" -v "$work/bin:/opt/lola-go:ro,z" \
     "$image" python3 /e2e-common/gitserve.py /srv/git 8765 >"$OUT/venom.log" 2>&1; then
     shown_log="$(shown "$OUT/venom.log")"
     echo "error: starting the container for $name failed; see $shown_log" >&2

@@ -1,0 +1,3 @@
+name: frontmatter-json
+vars:
+  summary: "Triage: label the issue #fast"

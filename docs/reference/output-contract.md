@@ -161,10 +161,10 @@ The output formats lola's commands share. It is split out of [usage](../usage.md
     the removals are missing) and `removals` (`[]` when only trust is missing), both always
     present, so CI gets the changes without a second run (`lola sync -n --json` adds their
     content).
-  - A [template](../guides/templating.md#templates) refusal adds `template`: `module`, `target`,
+  - A [template](templates.md#templates) refusal adds `template`: `module`, `target`,
     `scope`, `kind`, `artifact`, `file`, `line` (0 when none applies), `code`, `reason`,
     `included_from` (the include site, `<file>:<line>`, of an error in a
-    [partial](../guides/templating.md#partials), whose `file` it is; else `""`) and `rendered` (true
+    [partial](templates.md#partials), whose `file` it is; else `""`) and `rendered` (true
     when the rendered output, not the template, was refused). For `template-run-budget` the
     target, kind, artifact and file are `""`.
   - A confirmation refused off a terminal (`uninstall`, `cache rm`, `cache clean`, `migrate`,

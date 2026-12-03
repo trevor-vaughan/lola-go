@@ -23,7 +23,7 @@ servers go in `mcps.json`; `.mcp.json` and `mcp.json` are the files of the Claud
 and Agent Plugins [formats](#module-formats); a native module that ships either without `mcps.json` gets a
 warning (in `lola check` and `lola info`) that the file is not read.
 
-Any of these Markdown files may instead be a template, `<name>.md.liquid` ([Templates](templating.md#templates)).
+Any of these Markdown files may instead be a template, `<name>.md.liquid` ([Templates](../reference/templates.md#templates)).
 
 `lola.yml` (only `name` is required; unknown keys are an error):
 
@@ -38,13 +38,13 @@ repository: https://example.com/repo.git
 keywords: [review, git]
 targets: [claude-code]          # restrict which assistants it supports: claude-code, gemini-cli, opencode, cursor, copilot, windsurf, codex, agents (skills only)
 hooks: {pre-install: setup.sh}  # executable, path relative to the module root; run only with your consent (below)
-vars:                           # what templates read as vars, with defaults (templating.md, Vars)
+vars:                           # what templates read as vars, with defaults (../reference/templates.md, Vars)
   language: go
   strict: false
   tools: [rg, jq]
 ```
 
-[Vars](templating.md#vars) describes `vars:`.
+[Vars](../reference/templates.md#vars) describes `vars:`.
 
 Without `lola.yml`, the module is named after its directory. Names use `a-z`, `0-9`, `.`, `_`
 and `-`, start with a letter or digit, and are at most 64 characters.

@@ -1,0 +1,118 @@
+name: lola template examples end to end
+# Run by scripts/e2e.sh (task e2e -- template-examples) in the shared e2e container: this
+# checkout's lola-go at /opt/lola-go/lola-go, the suite at /e2e, e2e/common at /e2e-common and
+# examples/ at /examples (a read-only copy). Every step is {{.runtime}} exec {{.container}} <argv>;
+# any $, glob, &&, redirection or pipe sits inside a single-quoted sh -c or python3 -c, and no
+# step names a host path. E1-E6 install each example module per assistant and diff the tree against
+# its rendered/ directory (e2e/template-examples/render-check.sh); cases run in order and E7 reads
+# the state E3 leaves.
+vars:
+  root: "."
+  runtime: podman
+  container: lola-e2e-template-examples
+  lola: /opt/lola-go/lola-go
+  hint: python3 /e2e-common/hint.py
+  jsoncheck: python3 /e2e-common/jsoncheck.py
+
+testcases:
+  - name: E1 first-template renders per assistant, byte for byte
+    steps:
+      - type: exec
+        script: "{{.runtime}} exec {{.container}} sh /e2e/render-check.sh first-template"
+        assertions:
+          - result.code ShouldEqual 0
+          - result.systemout ShouldEqual "ok first-template"
+
+  - name: E2 attribute-files renders per assistant, byte for byte
+    steps:
+      - type: exec
+        script: "{{.runtime}} exec {{.container}} sh /e2e/render-check.sh attribute-files"
+        assertions:
+          - result.code ShouldEqual 0
+          - result.systemout ShouldEqual "ok attribute-files"
+
+  - name: E3 vars renders per assistant, byte for byte
+    steps:
+      - type: exec
+        script: "{{.runtime}} exec {{.container}} sh /e2e/render-check.sh vars"
+        assertions:
+          - result.code ShouldEqual 0
+          - result.systemout ShouldEqual "ok vars"
+
+  - name: E4 partials renders per assistant, byte for byte
+    steps:
+      - type: exec
+        script: "{{.runtime}} exec {{.container}} sh /e2e/render-check.sh partials"
+        assertions:
+          - result.code ShouldEqual 0
+          - result.systemout ShouldEqual "ok partials"
+
+  - name: E5 frontmatter-json renders per assistant, byte for byte
+    steps:
+      - type: exec
+        script: "{{.runtime}} exec {{.container}} sh /e2e/render-check.sh frontmatter-json"
+        assertions:
+          - result.code ShouldEqual 0
+          - result.systemout ShouldEqual "ok frontmatter-json"
+
+  - name: E6 claude-only-shell renders per assistant, byte for byte
+    steps:
+      - type: exec
+        script: "{{.runtime}} exec {{.container}} sh /e2e/render-check.sh claude-only-shell"
+        assertions:
+          - result.code ShouldEqual 0
+          - result.systemout ShouldEqual "ok claude-only-shell"
+
+  - name: E7 vars an entry's override renders after trust
+    steps:
+      - type: exec
+        script: '{{.runtime}} exec {{.container}} sh -c ''echo "    vars: {language: python, test_command: pytest}" >> /work/vars-claude-code/.lola/project.yml'''
+        assertions:
+          - result.code ShouldEqual 0
+      - type: exec
+        script: "{{.runtime}} exec {{.container}} {{.lola}} sync -C /work/vars-claude-code --trust=entries"
+        assertions:
+          - result.code ShouldEqual 0
+      - type: exec
+        script: "{{.runtime}} exec {{.container}} diff -r --exclude=.lola /work/vars-claude-code /examples/templates/vars/rendered-override/claude-code"
+        assertions:
+          - result.code ShouldEqual 0
+
+  - name: E8 broken the error names file and line, and its hint finds it
+    steps:
+      - type: exec
+        script: "{{.runtime}} exec {{.container}} mkdir /work/broken"
+        assertions:
+          - result.code ShouldEqual 0
+      - type: exec
+        script: "{{.runtime}} exec {{.container}} sh -c '{{.lola}} install /examples/templates/broken/module -C /work/broken --scope project -t claude-code --json > /tmp/e8.out 2> /tmp/e8.err; echo exit=$?'"
+        assertions:
+          - result.systemout ShouldEqual "exit=1"
+      - type: exec
+        script: "{{.runtime}} exec {{.container}} {{.jsoncheck}} refusal /tmp/e8.out /tmp/e8.err"
+        assertions:
+          - result.code ShouldEqual 0
+          - result.systemoutjson.template.code ShouldEqual template-undeclared-var
+          - result.systemoutjson.template.file ShouldEqual commands/lint.md.liquid
+          - result.systemoutjson.template.line ShouldEqual 4
+          - 'result.systemoutjson.error ShouldEqual "broken: claude-code command lint: commands/lint.md.liquid:4: vars.langauge is not declared; broken declares language"'
+      - type: exec
+        script: "{{.runtime}} exec {{.container}} test ! -e /work/broken/.claude"
+        assertions:
+          - result.code ShouldEqual 0
+      - type: exec
+        script: "{{.runtime}} exec {{.container}} sh -c '{{.hint}} /tmp/e8.err > /tmp/e8-check.json'"
+        assertions:
+          - result.code ShouldEqual 0
+      - type: exec
+        script: |
+          {{.runtime}} exec {{.container}} python3 -c '
+          import json
+          doc = json.load(open("/tmp/e8-check.json"))
+          found = [(f["target"], f["severity"], f["code"]) for m in doc["modules"] for f in m["findings"]]
+          assert found == [("claude-code", "skip", "template-undeclared-var")], found
+          print("ok broken findings")
+          '
+        assertions:
+          - result.code ShouldEqual 0
+          - result.systemout ShouldEqual "ok broken findings"

@@ -1,0 +1,2 @@
+description = "Suggest clearer names for the code you changed."
+prompt = "Follow the team style guide in docs/style.md.\nSuggest a clearer name for each identifier the change adds.\n"

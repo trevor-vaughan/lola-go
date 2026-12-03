@@ -1,0 +1,9 @@
+---
+description: {{ "Review the current change for " | append: target | json }}
+---
+Review the staged change for bugs and unclear names.
+{%- if target == "claude-code" %}
+Use the Grep tool to find every caller of a function the change renames.
+{%- else %}
+Search the repository for every caller of a function the change renames.
+{%- endif %}

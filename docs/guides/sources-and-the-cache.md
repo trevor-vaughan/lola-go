@@ -196,7 +196,7 @@ file system lola copied to, so the same module has the same digest on Linux, mac
 what it last wrote there in `$XDG_STATE_HOME/lola/trust.json`: the top-level `targets` and
 `target_versions`, and each entry's `name`, `source`, `ref`, `path`, `components`, `commit`,
 `digest`, `targets`, `rules`, `only` and `skip` (a project profile entry's picks),
-`vars` (the entry's overrides of the module's [vars](templating.md#vars)), `member` (for a
+`vars` (the entry's overrides of the module's [vars](../reference/templates.md#vars)), `member` (for a
 project profile's entry that comes from a [remote profile](remote-profiles.md) that is a member of a
 project [bundle](bundles.md):
 that profile's name, source and pin), the member list of each project bundle (`bundle`) and `market` (the marketplace an entry says it came from; the diff shows it as `market
