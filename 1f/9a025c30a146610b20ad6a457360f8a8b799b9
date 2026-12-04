@@ -1,0 +1,41 @@
+go.pins
+  s_82de177b27faf8::t_1ea86efc8954f2 1-5
+internal/engine/market_weburl_test.go
+  s_a111c25645b404::t_44bdfb0cb6effc 34,61
+internal/market/known_test.go
+  s_a111c25645b404::t_44bdfb0cb6effc 14
+scripts/deps-update.sh
+  s_82de177b27faf8::t_1ea86efc8954f2 1-18
+internal/engine/market_picker_test.go
+  s_a111c25645b404::t_44bdfb0cb6effc 25-26,195
+.github/workflows/megalinter.yml
+  s_a111c25645b404::t_44bdfb0cb6effc 63
+.trufflehog-exclude-paths.txt
+  s_a111c25645b404::t_44bdfb0cb6effc 19
+.taskfiles/go.yml
+  s_82de177b27faf8::t_83702f99c4a69f 125,130
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "1f9a025c30a146610b20ad6a457360f8a8b799b9",
+  "prompts": {},
+  "sessions": {
+    "s_82de177b27faf8": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "049ab1ab-dd35-43dd-a32b-a566e063194a",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "LLM (riotbox) <llm@riotbox>"
+    },
+    "s_a111c25645b404": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "8238d090-02c1-44ce-b9dd-ca996099ea83",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "LLM (riotbox) <llm@riotbox>"
+    }
+  }
+}
