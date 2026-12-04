@@ -1,0 +1,27 @@
+.github/workflows/megalinter.yml
+  s_a111c25645b404::t_44bdfb0cb6effc 63
+.trufflehog-exclude-paths.txt
+  s_a111c25645b404::t_44bdfb0cb6effc 19
+internal/engine/market_weburl_test.go
+  s_a111c25645b404::t_44bdfb0cb6effc 34,61
+internal/market/known_test.go
+  s_a111c25645b404::t_44bdfb0cb6effc 14
+internal/engine/market_picker_test.go
+  s_a111c25645b404::t_44bdfb0cb6effc 25-26,195
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "8dc4faa5e122236fbc721fb6a67a9e71bf8f624f",
+  "prompts": {},
+  "sessions": {
+    "s_a111c25645b404": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "8238d090-02c1-44ce-b9dd-ca996099ea83",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "LLM (riotbox) <llm@riotbox>"
+    }
+  }
+}
