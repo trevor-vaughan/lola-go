@@ -120,3 +120,19 @@ tasks:
     desc: Check every transition row of docs/architecture/tui-flows.md is pinned by a spec, and every spec name or pointer names a row
     dir: "{{.ROOT_DIR}}"
     cmd: go run ./scripts/tuiflows
+
+  deps:
+    desc: Update every Go dependency to its latest version, tidy, then open an interactive commit of go.mod and go.sum
+    # interactive so git can open the editor on the terminal.
+    interactive: true
+    dir: "{{.ROOT_DIR}}"
+    cmds:
+      - go get -u -t ./...
+      - go mod tidy
+      - |
+        if git diff --quiet -- go.mod go.sum; then
+          echo "dependencies already up to date"
+          exit 0
+        fi
+        git add go.mod go.sum
+        git commit --edit --message "chore(deps): update Go dependencies to latest" -- go.mod go.sum
