@@ -1,0 +1,23 @@
+go.pins
+  s_82de177b27faf8::t_1ea86efc8954f2 1-5
+.taskfiles/go.yml
+  s_82de177b27faf8::t_83702f99c4a69f 125,130
+scripts/deps-update.sh
+  s_82de177b27faf8::t_1ea86efc8954f2 1-18
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "d1c8a65ed12460a662cac6f7d097911a0da97770",
+  "prompts": {},
+  "sessions": {
+    "s_82de177b27faf8": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "049ab1ab-dd35-43dd-a32b-a566e063194a",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "LLM (riotbox) <llm@riotbox>"
+    }
+  }
+}
