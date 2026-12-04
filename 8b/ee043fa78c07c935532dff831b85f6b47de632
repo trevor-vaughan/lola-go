@@ -1,0 +1,19 @@
+scripts/deps-update.sh
+  s_a111c25645b404::t_e0c82f45bf073d 10
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "8bee043fa78c07c935532dff831b85f6b47de632",
+  "prompts": {},
+  "sessions": {
+    "s_a111c25645b404": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "8238d090-02c1-44ce-b9dd-ca996099ea83",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "LLM (riotbox) <llm@riotbox>"
+    }
+  }
+}
