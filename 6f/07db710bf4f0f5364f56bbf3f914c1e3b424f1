@@ -1,0 +1,19 @@
+.taskfiles/go.yml
+  s_82de177b27faf8::t_40d8c7e2eb163c 123-138
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "6f07db710bf4f0f5364f56bbf3f914c1e3b424f1",
+  "prompts": {},
+  "sessions": {
+    "s_82de177b27faf8": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "049ab1ab-dd35-43dd-a32b-a566e063194a",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Trevor Vaughan <peiriannydd@gmail.com>"
+    }
+  }
+}
