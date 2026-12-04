@@ -22,8 +22,8 @@ import (
 
 var _ = Describe("Engine.PickerRows", func() {
 	const (
-		pinA     = "1111111111111111111111111111111111111111"
-		pinB     = "2222222222222222222222222222222222222222"
+		pinA     = "1111111111111111111111111111111111111111" // DevSkim: ignore DS173237 - fake commit ID fixture, not a key
+		pinB     = "2222222222222222222222222222222222222222" // DevSkim: ignore DS173237 - fake commit ID fixture, not a key
 		alphaURL = "https://example.com/alpha.git"
 		betaURL  = "https://example.com/beta.git"
 		gammaURL = "https://example.com/gamma.git"
@@ -192,7 +192,7 @@ var _ = Describe("Classify", func() {
 
 var _ = Describe("Engine.CheckMarkets", func() {
 	const (
-		pinSeed = "1111111111111111111111111111111111111111"
+		pinSeed = "1111111111111111111111111111111111111111" // DevSkim: ignore DS173237 - fake commit ID fixture, not a key
 	)
 	var (
 		tmp, work, bare string

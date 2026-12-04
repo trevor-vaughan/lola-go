@@ -31,7 +31,7 @@ var _ = Describe("an entry's web page", func() {
 		Entry("Codeberg repo alone", remote("git@codeberg.org:acme/tools.git", "main", "module"), "https://codeberg.org/acme/tools"),
 		Entry("Bitbucket repo alone", remote("ssh://git@bitbucket.org/acme/tools.git", "", ""), "https://bitbucket.org/acme/tools"),
 		Entry("http stays http", remote("http://example.org/acme/tools.git", "", ""), "http://example.org/acme/tools"),
-		Entry("credentials, query and fragment are dropped", remote("https://user:secret@example.org/acme/tools.git?x=1#f", "", ""), "https://example.org/acme/tools"),
+		Entry("credentials, query and fragment are dropped", remote("https://user:secret@example.org/acme/tools.git?x=1#f", "", ""), "https://example.org/acme/tools"), // secretlint-disable-line @secretlint/secretlint-rule-basicauth -- made-up userinfo in a strip test, not a credential
 		Entry("ssh remote of an unknown host has no known web page", remote("git@example.org:acme/tools.git", "", ""), ""),
 		Entry("a folder", source.Spec{Kind: source.KindFolder, Location: "/srv/tools"}, ""),
 		Entry("a file URL", remote("file:///srv/tools", "", ""), ""),
@@ -58,7 +58,7 @@ var _ = Describe("an entry's source URL", func() {
 		func(spec source.Spec, want string) { Expect(entryURL(spec)).To(Equal(want)) },
 		Entry("an https remote", remote("https://example.org/acme/tools.git", "", ""), "https://example.org/acme/tools.git"),
 		Entry("an ssh remote in scp form, its user dropped", remote("git@example.org:acme/tools.git", "", ""), "example.org:acme/tools.git"),
-		Entry("credentials, query and fragment dropped", remote("https://user:secret@example.org/acme/tools.git?x=1#f", "", ""), "https://example.org/acme/tools.git"),
+		Entry("credentials, query and fragment dropped", remote("https://user:secret@example.org/acme/tools.git?x=1#f", "", ""), "https://example.org/acme/tools.git"), // secretlint-disable-line @secretlint/secretlint-rule-basicauth -- made-up userinfo in a strip test, not a credential
 		Entry("an archive URL", source.Spec{Kind: source.KindArchive, Location: "https://example.org/tools.tar.gz"}, "https://example.org/tools.tar.gz"),
 		Entry("a folder", source.Spec{Kind: source.KindFolder, Location: "/srv/tools"}, ""),
 		Entry("a file URL", remote("file:///srv/tools", "", ""), ""),

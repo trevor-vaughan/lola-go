@@ -1,0 +1,5 @@
+# Modules `task go:deps` leaves at their current version, one path per line.
+# Add one with the reason; remove it once the blocker is gone.
+
+# v1.1.0 prints [=true|false] after every bool flag in help.
+github.com/spf13/pflag

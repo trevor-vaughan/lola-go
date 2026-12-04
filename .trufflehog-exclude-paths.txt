@@ -16,6 +16,7 @@
 # each pattern names exactly one file.
 ^internal/config/repokey_test\.go$
 ^internal/engine/repokey_test\.go$
+^internal/engine/market_weburl_test\.go$
 ^internal/module/agentplugins_test\.go$
 ^internal/source/fetch_test\.go$
 ^internal/source/source_test\.go$

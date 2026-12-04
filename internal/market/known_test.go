@@ -11,7 +11,7 @@ import (
 	"github.com/trevor-vaughan/lola-go/internal/testenv"
 )
 
-const knownCommit = "0123456789abcdef0123456789abcdef01234567"
+const knownCommit = "0123456789abcdef0123456789abcdef01234567" // DevSkim: ignore DS173237 - fake commit ID fixture, not a key
 
 // knownSeed is a seed of one entry whose lines are replaced by set, a field name to its YAML line
 // ("# none" leaves the field out).
