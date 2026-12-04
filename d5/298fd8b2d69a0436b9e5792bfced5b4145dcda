@@ -1,0 +1,21 @@
+go.mod
+  s_82de177b27faf8::t_356456a2bd51fc 20
+go.sum
+  s_82de177b27faf8::t_8f1dd3b0d6a5e0 108-109
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "d5298fd8b2d69a0436b9e5792bfced5b4145dcda",
+  "prompts": {},
+  "sessions": {
+    "s_82de177b27faf8": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "049ab1ab-dd35-43dd-a32b-a566e063194a",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "LLM (riotbox) <llm@riotbox>"
+    }
+  }
+}
