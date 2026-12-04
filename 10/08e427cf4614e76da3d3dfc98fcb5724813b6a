@@ -1,0 +1,21 @@
+.taskfiles/go.yml
+  s_82de177b27faf8::t_20fe0ed46931cc 13-16,129,134
+scripts/deps-update.sh
+  s_82de177b27faf8::t_20fe0ed46931cc 1-16
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "1008e427cf4614e76da3d3dfc98fcb5724813b6a",
+  "prompts": {},
+  "sessions": {
+    "s_82de177b27faf8": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "049ab1ab-dd35-43dd-a32b-a566e063194a",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "LLM (riotbox) <llm@riotbox>"
+    }
+  }
+}
