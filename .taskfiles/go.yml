@@ -122,13 +122,12 @@ tasks:
     cmd: go run ./scripts/tuiflows
 
   deps:
-    desc: Update every Go dependency to its latest version, tidy, then open an interactive commit of go.mod and go.sum
+    desc: Update every Go dependency not listed in go.pins to its latest version, tidy, then open an interactive commit of go.mod and go.sum
     # interactive so git can open the editor on the terminal.
     interactive: true
     dir: "{{.ROOT_DIR}}"
     cmds:
-      - go get -u -t ./...
-      - go mod tidy
+      - bash "{{.ROOT_DIR}}/scripts/deps-update.sh" "{{.ROOT_DIR}}/go.pins"
       - |
         if git diff --quiet -- go.mod go.sum; then
           echo "dependencies already up to date"
