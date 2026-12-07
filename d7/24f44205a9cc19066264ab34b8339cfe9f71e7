@@ -1,0 +1,27 @@
+internal/engine/eras_test.go
+  s_7a06ab089d35d5::t_69121e87aa2cc3 431-445
+docs/usage.md
+  s_7a06ab089d35d5::t_69121e87aa2cc3 505
+internal/engine/engine.go
+  s_7a06ab089d35d5::t_69121e87aa2cc3 1577-1578,1584
+internal/targetspec/specs/gemini-cli.yaml
+  s_7a06ab089d35d5::t_69121e87aa2cc3 3-4
+internal/targetspec/spec.go
+  s_7a06ab089d35d5::t_69121e87aa2cc3 91
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "d724f44205a9cc19066264ab34b8339cfe9f71e7",
+  "prompts": {},
+  "sessions": {
+    "s_7a06ab089d35d5": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "70d9d0b0-545d-43d0-a45d-b862f16b1769",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "LLM (riotbox) <llm@riotbox>"
+    }
+  }
+}
