@@ -1,0 +1,41 @@
+internal/engine/probe.go
+  s_7a06ab089d35d5::t_cc95612de29c26 253-255
+  s_7a06ab089d35d5::t_cb12b28d322183 272,274,282-289
+internal/targetspec/specs/gemini-cli.yaml
+  s_7a06ab089d35d5::t_cb12b28d322183 1,5,20-21,23-29,66-85
+internal/cli/notices_test.go
+  s_7a06ab089d35d5::t_042aa94b2b0488 64,92,110,114,120,142,174,217,245,268,284,286,312,320
+internal/engine/eras_test.go
+  s_7a06ab089d35d5::t_08ecd4f173628d 379,396-399,405,407,420-423,425-428,431-434,436-449
+internal/cli/core_test.go
+  s_7a06ab089d35d5::t_042aa94b2b0488 254,737,739,795
+internal/cli/info_test.go
+  s_7a06ab089d35d5::t_042aa94b2b0488 201
+internal/cli/profile_edit_paths_test.go
+  s_7a06ab089d35d5::t_042aa94b2b0488 222
+internal/cli/flow_test.go
+  s_7a06ab089d35d5::t_042aa94b2b0488 2653
+docs/usage.md
+  s_7a06ab089d35d5::t_e9bbb0eace0c0f 128,505
+  s_7a06ab089d35d5::t_042aa94b2b0488 215
+internal/cli/selections_test.go
+  s_7a06ab089d35d5::t_042aa94b2b0488 304,355,379,406,410
+internal/target/spec/spec.go
+  s_7a06ab089d35d5::t_5d177f644fbc5f 155-156
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "46c06d3ba4bd33f22c3e92d485811ae2149c3e75",
+  "prompts": {},
+  "sessions": {
+    "s_7a06ab089d35d5": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "70d9d0b0-545d-43d0-a45d-b862f16b1769",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "LLM (riotbox) <llm@riotbox>"
+    }
+  }
+}
