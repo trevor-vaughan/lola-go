@@ -1,0 +1,48 @@
+docs/guides/choosing-what-to-install.md
+  s_7a06ab089d35d5::t_b0d3b9c4d5f273 555-561
+internal/targets/agents_test.go
+  s_7a06ab089d35d5::t_84518beb62b598 44
+docs/decisions.md
+  s_7a06ab089d35d5::t_b0d3b9c4d5f273 15
+internal/engine/agents_test.go
+  s_7a06ab089d35d5::t_4a9b1337db8158 183-197,199-254
+  s_7a06ab089d35d5::t_4a6124aa7100cf 198
+internal/engine/deletes.go
+  s_7a06ab089d35d5::t_84518beb62b598 35-36,40,43
+docs/architecture/packages.md
+  s_7a06ab089d35d5::t_b0d3b9c4d5f273 181-184
+internal/engine/check.go
+  s_7a06ab089d35d5::t_710d052aba78d1 132,170,263-265,267-277,279-280,282,284-286,293,295-297
+docs/guides/target-specs.md
+  s_7a06ab089d35d5::t_b0d3b9c4d5f273 184-186
+docs/usage.md
+  s_7a06ab089d35d5::t_b0d3b9c4d5f273 183,197,480
+internal/engine/engine.go
+  s_7a06ab089d35d5::t_225b3cb46ebae1 478,1189-1190,1193-1196,1205-1230,1233,1336-1350,1352-1353,1355-1357,1369,1371-1373
+internal/target/finding.go
+  s_7a06ab089d35d5::t_33526bf26708ce 37-38
+internal/target/mech/agentskills.go
+  s_7a06ab089d35d5::t_be7ada46c07b71 29
+internal/target/spec/spec.go
+  s_7a06ab089d35d5::t_f90679945ffeed 106
+internal/target/spec/spec_test.go
+  s_7a06ab089d35d5::t_b05fa34fac1b52 173,206
+internal/target/target.go
+  s_7a06ab089d35d5::t_81408af59208e0 44-45,48,82-83,85-86
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "324cad195c0d050f919a2118215004b6f6ea239d",
+  "prompts": {},
+  "sessions": {
+    "s_7a06ab089d35d5": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "70d9d0b0-545d-43d0-a45d-b862f16b1769",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "LLM (riotbox) <llm@riotbox>"
+    }
+  }
+}
