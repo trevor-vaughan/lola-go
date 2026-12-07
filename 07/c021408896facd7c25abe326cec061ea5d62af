@@ -1,0 +1,21 @@
+docs/decisions.md
+  s_7a06ab089d35d5::t_292b2a756e9030 16
+docs/reference/migrate.md
+  s_7a06ab089d35d5::t_292b2a756e9030 59-61
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "07c021408896facd7c25abe326cec061ea5d62af",
+  "prompts": {},
+  "sessions": {
+    "s_7a06ab089d35d5": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "70d9d0b0-545d-43d0-a45d-b862f16b1769",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "LLM (riotbox) <llm@riotbox>"
+    }
+  }
+}
