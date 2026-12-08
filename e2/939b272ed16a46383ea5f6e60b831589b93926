@@ -1,0 +1,29 @@
+internal/engine/engine.go
+  s_d9fe39d7130640::t_f89aaed006d3ed 1575,1588
+internal/engine/probe.go
+  s_d9fe39d7130640::t_f89aaed006d3ed 289
+internal/module/vars_test.go
+  s_d9fe39d7130640::t_c5fb84a2f93ce3 27-37
+internal/engine/seen.go
+  s_d9fe39d7130640::t_f89aaed006d3ed 26
+internal/cli/complete_test.go
+  s_d9fe39d7130640::t_c5fb84a2f93ce3 133-143
+internal/engine/installed.go
+  s_d9fe39d7130640::t_f89aaed006d3ed 28-34
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "e2939b272ed16a46383ea5f6e60b831589b93926",
+  "prompts": {},
+  "sessions": {
+    "s_d9fe39d7130640": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "69656afb-f895-4e66-8cda-3c3d3b981cca",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "LLM (riotbox) <llm@riotbox>"
+    }
+  }
+}
