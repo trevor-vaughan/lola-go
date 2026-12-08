@@ -1,0 +1,19 @@
+internal/engine/remoteprofile_test.go
+  s_f616a05bf37fe6::t_ce6e73b6db510f 606-607,609
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "8847691f30ac3b5948e6c2cd0d99e42b2fe2f0bd",
+  "prompts": {},
+  "sessions": {
+    "s_f616a05bf37fe6": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "c18c2d22-66f9-4205-ac85-6c46721ed598",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "LLM (riotbox) <llm@riotbox>"
+    }
+  }
+}
