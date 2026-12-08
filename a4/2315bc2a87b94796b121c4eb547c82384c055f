@@ -1,0 +1,40 @@
+docs/usage.md
+  s_16da47bbded29d::t_5d6ccbc3fde3bb 55
+  s_16da47bbded29d::t_2b15aa9de14a72 53-54,59
+internal/cli/cmd_store.go
+  s_16da47bbded29d::t_2b15aa9de14a72 569
+internal/cli/cmd_profile.go
+  s_16da47bbded29d::t_2b15aa9de14a72 259,357,409,453,498,567,610
+internal/cli/cmd_info.go
+  s_16da47bbded29d::t_5d6ccbc3fde3bb 29
+internal/cli/conventions_test.go
+  s_16da47bbded29d::t_51fefdca870e66 47-77
+  s_16da47bbded29d::t_804a7f4d15e763 8
+internal/cli/cmd_core.go
+  s_16da47bbded29d::t_2b15aa9de14a72 726
+internal/cli/cmd_market.go
+  s_16da47bbded29d::t_2b15aa9de14a72 59,307
+internal/cli/help.go
+  s_16da47bbded29d::t_3d584f8213d103 154,156,158,160-161,165,170-172
+  s_16da47bbded29d::t_b06aee4243f77d 153,155,157,164,169
+internal/cli/cmd_migrate.go
+  s_16da47bbded29d::t_2b15aa9de14a72 28
+internal/cli/cmd_trash.go
+  s_16da47bbded29d::t_2b15aa9de14a72 110
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "a42315bc2a87b94796b121c4eb547c82384c055f",
+  "prompts": {},
+  "sessions": {
+    "s_16da47bbded29d": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "04291438-a0c1-4bbf-9276-e1108283b868",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "LLM (riotbox) <llm@riotbox>"
+    }
+  }
+}
