@@ -1,0 +1,19 @@
+docs/guides/authoring-modules.md
+  s_16da47bbded29d::t_8e9952c480b09a 166
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "fc3469a8193f91804348371653ad12ce2a5bafd7",
+  "prompts": {},
+  "sessions": {
+    "s_16da47bbded29d": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "04291438-a0c1-4bbf-9276-e1108283b868",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "LLM (riotbox) <llm@riotbox>"
+    }
+  }
+}
