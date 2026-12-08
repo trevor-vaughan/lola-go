@@ -23,7 +23,7 @@ func isState(f target.Finding) bool {
 	}
 	switch {
 	case strings.HasSuffix(f.Code, "/allowed-tools"), strings.HasSuffix(f.Code, "/permission-mode"),
-		f.Code == "module-warning", f.Code == "module-note", f.Code == CodeNativeExecutable:
+		f.Code == "module-warning", f.Code == CodeModuleNote, f.Code == CodeNativeExecutable:
 		return true
 	}
 	return (f.Severity == target.SeveritySkip || f.Forced) && f.Artifact != ""

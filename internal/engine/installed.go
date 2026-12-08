@@ -25,6 +25,13 @@ const (
 // CodeNativeExecutable is the finding that a module installs native executables.
 const CodeNativeExecutable = "module/native-executable"
 
+// CodeModuleNote is the info finding that carries a note a module's own files hold (its root AGENTS.md).
+const CodeModuleNote = "module-note"
+
+// CodeInstalledBeforeFirstEra is the finding that an assistant is older than the version that first
+// read what lola wrote for it. It describes the user's assistant, so StrictError never refuses on it.
+const CodeInstalledBeforeFirstEra = "version/installed-before-first-era"
+
 // fetchFailedError is a fetch of an entry's source that failed (network, auth, a ref or source
 // that is gone): lola update leaves the module as installed (FetchesFailedError); every other run
 // stops on it. Its message is the fetch's.

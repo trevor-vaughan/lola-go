@@ -130,6 +130,17 @@ var _ = Describe("shell completion", func() {
 		Expect(got).To(BeEmpty(), "kit is given")
 	})
 
+	DescribeTable("a group whose first argument is also a name offers its subcommand aliases first",
+		func(group, alias string) {
+			got, _ := completions(group, alias)
+			Expect(got).NotTo(BeEmpty())
+			Expect(got[0]).To(HavePrefix(alias+"\t"), "cobra never offers an alias itself; withAliasCompletions does")
+		},
+		Entry("profile mv", "profile", "mv"),
+		Entry("market ls", "market", "ls"),
+		Entry("trash undo", "trash", "undo"),
+	)
+
 	It("lola trash offers its runs, newest first with their command, then a run's originals", func() {
 		writeTree(proj, map[string]string{"notes.md": "n\n", "old.md": "o\n"})
 		at := time.Date(2026, 11, 3, 12, 0, 0, 0, time.UTC)

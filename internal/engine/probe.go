@@ -286,7 +286,7 @@ func (r *probeRun) eraFinding(sc Scope, id, probed string) *target.Finding {
 		if x := r.e.eraOf(id, probed); x.summary != "" {
 			text += "; " + id + " " + x.label + ": " + x.summary
 		}
-		return warn("version/installed-before-first-era", text, fmt.Sprintf("upgrade %s to %s or later", id, since))
+		return warn(CodeInstalledBeforeFirstEra, text, fmt.Sprintf("upgrade %s to %s or later", id, since))
 	case installed == "" || installed == since:
 		return nil
 	case sc.Kind == target.Project && !r.e.FoundHere(sc):

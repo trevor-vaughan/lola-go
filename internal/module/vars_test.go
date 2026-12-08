@@ -24,6 +24,17 @@ var _ = Describe("lola.yml vars", func() {
 		return module.Load(root, "kit", targets.Builtin().IDs())
 	}
 
+	It("takes Notes and Warnings, which a load notices, out of a module's meaning", func() {
+		m, err := load("name: kit\n")
+		Expect(err).NotTo(HaveOccurred())
+		again, err := load("name: kit\n")
+		Expect(err).NotTo(HaveOccurred())
+		again.Notes, again.Warnings = []string{"AGENTS.md is left uninstalled"}, []string{"skipped a skill"}
+		Expect(module.SameMeaning(m, again)).To(BeTrue())
+		again.Vars = map[string]any{"language": "rust"}
+		Expect(module.SameMeaning(m, again)).To(BeFalse(), "the same call still tells a real difference")
+	})
+
 	It("reads vars as strings, booleans and lists of strings, and keeps them through Normalize", func() {
 		m, err := load("name: kit\nvars:\n  language: go\n  strict: false\n  tools: [rg, jq]\n  empty: []\n  quoted: '5'\n  text: \"a\\tb\\nc\"\n")
 		Expect(err).NotTo(HaveOccurred())

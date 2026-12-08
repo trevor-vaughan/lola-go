@@ -1572,7 +1572,7 @@ func warningFindings(m *module.Module) []target.Finding {
 		finds = append(finds, target.Finding{Severity: target.SeverityWarn, Module: m.Name, Kind: "module", Code: "module-warning", Text: w})
 	}
 	for _, n := range m.Notes {
-		finds = append(finds, target.Finding{Severity: target.SeverityInfo, Module: m.Name, Kind: "module", Code: "module-note", Text: n})
+		finds = append(finds, target.Finding{Severity: target.SeverityInfo, Module: m.Name, Kind: "module", Code: CodeModuleNote, Text: n})
 	}
 	return finds
 }
@@ -1585,7 +1585,7 @@ func warningFindings(m *module.Module) []target.Finding {
 func StrictError(finds []target.Finding, rerun string, offerForce bool) error {
 	var bad []target.Finding
 	for _, f := range finds {
-		if f.Severity != target.SeverityInfo && !f.Forced && f.Code != "version/installed-before-first-era" {
+		if f.Severity != target.SeverityInfo && !f.Forced && f.Code != CodeInstalledBeforeFirstEra {
 			bad = append(bad, f)
 		}
 	}
