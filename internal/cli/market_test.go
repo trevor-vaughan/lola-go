@@ -232,6 +232,14 @@ var _ = Describe("lola market", func() {
 		Expect(r.err).To(ContainSubstring(`unknown command "acme" for "lola market list"`))
 	})
 
+	It("answers to repo and repository, upstream's synonyms for marketplace", func() {
+		Expect(lola("market", "add", url).code).To(Equal(0))
+		want := lola("market", "list", "--json")
+		Expect(want.out).To(ContainSubstring("acme"))
+		Expect(lola("repo", "list", "--json")).To(Equal(want))
+		Expect(lola("repository", "list", "--json")).To(Equal(want))
+	})
+
 	It("parses scope flags before the verb", func() {
 		Expect(lola("market", "--user", "list", "--json").code).To(Equal(0))
 	})

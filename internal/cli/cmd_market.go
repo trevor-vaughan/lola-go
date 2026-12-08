@@ -55,7 +55,7 @@ func (a *app) marketCmd() *cobra.Command {
 	var targets []string
 	cmd := &cobra.Command{
 		Use:     "market [<name> [<entry>]]",
-		Aliases: []string{"marketplace", "markets"},
+		Aliases: []string{"marketplace", "markets", "repo", "repository"},
 		Short:   "List, add and update the marketplaces whose catalogs you browse, and the ones lola knows",
 		Long: "A marketplace is a catalog of modules, each with the source it is fetched from: Claude Code's\n" +
 			".claude-plugin/marketplace.json or a lola YAML catalog. Yours are shared by every scope, listed in\n" +

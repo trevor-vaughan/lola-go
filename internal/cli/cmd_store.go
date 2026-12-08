@@ -44,8 +44,9 @@ func (a *app) completeStored(_ *cobra.Command, _ []string, toComplete string) ([
 func (a *app) addStoreCommands(root *cobra.Command) {
 	root.AddCommand(a.searchCmd(), a.initCmd())
 	cache := &cobra.Command{
-		Use:   "cache",
-		Short: "Manage your module cache",
+		Use:     "cache",
+		Aliases: []string{"mod"},
+		Short:   "Manage your module cache",
 		Long: "Your cache is lola's machine-wide copy of fetched modules ($XDG_CACHE_HOME/lola/modules).\n" +
 			"Installing renders from it; removing a module here does not touch installed files.\n" +
 			"With no subcommand, lists the cache.",
@@ -57,6 +58,11 @@ func (a *app) addStoreCommands(root *cobra.Command) {
 		RunE: func(cmd *cobra.Command, args []string) error {
 			if len(args) == 0 {
 				return a.cacheListRun(cmd, args)
+			}
+			// lola mod (Python's name for this group) had info and init, which are top-level here.
+			if top, rest, err := cmd.Root().Find(args); err == nil && top.Parent() == cmd.Root() && top != cmd {
+				return errs.WithHints(fmt.Errorf("unknown command %q for %q", args[0], cmd.CommandPath()),
+					"it is not a cache command: "+runAs([]string{"lola", args[0]}, cmd, rest), "see: "+cmd.CommandPath()+" --help")
 			}
 			return a.groupRunE(cmd, args)
 		},

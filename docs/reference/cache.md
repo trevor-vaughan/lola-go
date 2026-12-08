@@ -9,6 +9,9 @@ lola cache
 Manage your cache ([Sources and the cache](../usage.md#sources-and-the-cache)). Bare `lola cache` lists it,
 as `lola cache list` does. Removing a module from the cache does not touch installed files.
 
+Alias: `mod`, the Python lola's name for it. Its `mod info` and `mod init` are
+[`lola info`](info.md) and [`lola init`](init.md) here; `lola cache info` and `lola cache init` say so.
+
 ## `lola cache add`
 
 ```
