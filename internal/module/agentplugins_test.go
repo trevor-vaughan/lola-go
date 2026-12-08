@@ -120,7 +120,6 @@ var _ = Describe("the Agent Plugins adapter", func() {
 			_, err := detect(`{`+apSchema+fields+`}`, map[string]string{"skills/s/SKILL.md": skill("s")})
 			refused(err, Equal(msg))
 		},
-		Entry("an unknown field", `,"name":"p","targets":["x"]`, "plugin.json: targets: is not an Agent Plugins manifest field"),
 		Entry("no name", ``, "plugin.json: name: is required"),
 		Entry("a name that is not a string", `,"name":7`, "plugin.json: name: must be a string"),
 		Entry("an uppercase name", `,"name":"Tools"`, `plugin.json: name: "Tools" is not an Agent Plugins name`),
@@ -138,6 +137,18 @@ var _ = Describe("the Agent Plugins adapter", func() {
 		Entry("a null author name", `,"name":"p","author":{"name":null}`, "plugin.json: author: must be an object with name, email and url strings"),
 		Entry("a version that is not a string", `,"name":"p","version":1`, "plugin.json: version: must be a string"),
 	)
+
+	It("reports and ignores each unknown manifest field, and loads the package (Agent Plugins §5.2)", func() {
+		m, err := detect(`{`+apSchema+`,"name":"p","targets":["x"],"\u001b[2J":1}`, map[string]string{"skills/s/SKILL.md": skill("s")})
+		Expect(err).NotTo(HaveOccurred())
+		Expect(m.Name).To(Equal("p"))
+		Expect(m.Skills).To(HaveLen(1))
+		Expect(m.Warnings).To(Equal([]string{
+			"plugin.json: ?[2J is not an Agent Plugins manifest field; it was ignored",
+			"plugin.json: targets is not an Agent Plugins manifest field; it was ignored",
+		}))
+		Expect(m.Formats).NotTo(HaveKey("agent-plugins"), "an unknown field is given no meaning, not even kept")
+	})
 
 	It("accepts a 64-character name with dots and hyphens", func() {
 		name := "a.b-" + strings.Repeat("c", 60)
@@ -186,50 +197,66 @@ var _ = Describe("the Agent Plugins adapter", func() {
 		))
 	})
 
-	DescribeTable("refuses an mcp.json that breaks a rule",
+	DescribeTable("disables the package's MCP servers for an invalid mcp.json, with a warning, and loads the rest (Agent Plugins §7.2.2)",
 		func(doc, msg string) {
-			_, err := detect(`{`+apSchema+`,"name":"p"}`, map[string]string{"mcp.json": doc, "skills/s/SKILL.md": skill("s")})
-			refused(err, Equal(msg))
+			m, err := detect(`{`+apSchema+`,"name":"p"}`, map[string]string{"mcp.json": doc, "skills/s/SKILL.md": skill("s")})
+			Expect(err).NotTo(HaveOccurred())
+			Expect(m.MCPServers).To(BeEmpty())
+			Expect(m.Skills).To(HaveLen(1))
+			Expect(m.Warnings).To(Equal([]string{msg + "; the package's MCP servers were disabled"}))
 		},
 		Entry("another top-level field", `{`+mcpSchema+`,"mcpServers":{},"x":1}`, "mcp.json must hold exactly $schema and mcpServers"),
 		Entry("no $schema", `{"mcpServers":{}}`, "mcp.json must hold exactly $schema and mcpServers"),
 		Entry("another $schema", `{"$schema":"https://agent-plugins.org/schemas/2.0.0/mcp.schema.json","mcpServers":{}}`, "mcp.json: $schema: must be https://agent-plugins.org/schemas/1.0.0/mcp.schema.json"),
 		Entry("servers as a list", `{`+mcpSchema+`,"mcpServers":[]}`, "mcp.json: mcpServers: must be an object of servers"),
-		Entry("an unknown transport", servers(`"s":{"type":"ws","url":"wss://x"}`), `mcp.json: mcpServers.s.type: "ws" is not stdio, streamable-http or sse`),
-		Entry("no type", servers(`"s":{"command":"x"}`), `mcp.json: mcpServers.s.type: "" is not stdio, streamable-http or sse`),
-		Entry("a field of another variant", servers(`"s":{"type":"stdio","command":"x","url":"https://x"}`), "mcp.json: mcpServers.s: a stdio server takes only type, command, args, env and cwd, as strings (args a list, env an object)"),
-		Entry("no command", servers(`"s":{"type":"stdio"}`), "mcp.json: mcpServers.s.command: is required"),
-		Entry("a multi-token command", servers(`"s":{"type":"stdio","command":"npx -y srv"}`), "mcp.json: mcpServers.s.command: must be one executable token"),
-		Entry("a command path that is not ./", servers(`"s":{"type":"stdio","command":"/usr/bin/x"}`), `mcp.json: mcpServers.s.command: "/usr/bin/x" is neither a bare executable name nor a ./ path`),
-		Entry("a command leaving the package", servers(`"s":{"type":"stdio","command":"./../x"}`), `mcp.json: mcpServers.s.command: "./../x" leaves the package`),
-		Entry("a command placeholder", servers(`"s":{"type":"stdio","command":"${PLUGIN_ROOT}"}`), "mcp.json: mcpServers.s.command: takes no placeholders"),
-		Entry("env PLUGIN_ROOT", servers(`"s":{"type":"stdio","command":"x","env":{"PLUGIN_ROOT":"/"}}`), "mcp.json: mcpServers.s.env: PLUGIN_ROOT is reserved: the host sets it"),
-		Entry("env PLUGIN_DATA", servers(`"s":{"type":"stdio","command":"x","env":{"PLUGIN_DATA":"/"}}`), "mcp.json: mcpServers.s.env: PLUGIN_DATA is reserved: the host sets it"),
-		Entry("env values that are not strings", servers(`"s":{"type":"stdio","command":"x","env":{"A":1}}`), "mcp.json: mcpServers.s: a stdio server takes only type, command, args, env and cwd, as strings (args a list, env an object)"),
-		Entry("an absolute cwd", servers(`"s":{"type":"stdio","command":"x","cwd":"/tmp"}`), `mcp.json: mcpServers.s.cwd: "/tmp" must start with ./, ${PLUGIN_ROOT} or ${PLUGIN_DATA}`),
-		Entry("a cwd leaving the root", servers(`"s":{"type":"stdio","command":"x","cwd":"${PLUGIN_ROOT}/../x"}`), `mcp.json: mcpServers.s.cwd: "${PLUGIN_ROOT}/../x" leaves the directory it starts in`),
-		Entry("a ./ cwd leaving the root", servers(`"s":{"type":"stdio","command":"x","cwd":"./a/../../x"}`), `mcp.json: mcpServers.s.cwd: "./a/../../x" leaves the directory it starts in`),
-		Entry("a non-loopback http url", servers(`"s":{"type":"streamable-http","url":"http://example.com/mcp"}`), "mcp.json: mcpServers.s.url: http://example.com/mcp must use https: plain http is allowed only for a loopback host"),
-		Entry("a url with user information", servers(`"s":{"type":"sse","url":"https://u:s3cr3t@example.com/mcp"}`), "mcp.json: mcpServers.s.url: https://example.com/mcp must not carry user information or a fragment"),
-		Entry("a url with a fragment", servers(`"s":{"type":"sse","url":"https://example.com/mcp#x"}`), "mcp.json: mcpServers.s.url: https://example.com/mcp must not carry user information or a fragment"),
-		Entry("a url that is not http", servers(`"s":{"type":"sse","url":"ftp://example.com/mcp"}`), "mcp.json: mcpServers.s.url: must be an absolute http or https URL"),
-		Entry("a relative url", servers(`"s":{"type":"sse","url":"/mcp"}`), "mcp.json: mcpServers.s.url: must be an absolute http or https URL"),
-		Entry("a url placeholder", servers(`"s":{"type":"sse","url":"https://x/${PLUGIN_ROOT}"}`), "mcp.json: mcpServers.s.url: takes no placeholders"),
-		Entry("a remote server with a command", servers(`"s":{"type":"streamable-http","url":"https://x","command":"x"}`), "mcp.json: mcpServers.s: a remote server takes only type, url and headers, as strings (headers an object)"),
 		Entry("a header twice", servers(`"s":{"type":"sse","url":"https://x","headers":{"X-A":"1","X-A":"2"}}`), `mcp.json: key "X-A" appears twice in /mcpServers/s/headers`),
-		Entry("an invalid header name", servers(`"s":{"type":"sse","url":"https://x","headers":{"X A":"1"}}`), `mcp.json: mcpServers.s.headers: "X A" is not a valid header name`),
-		Entry("a header value with a newline", servers(`"s":{"type":"sse","url":"https://x","headers":{"X":"a\nb"}}`), "mcp.json: mcpServers.s.headers.X: is not a valid header value"),
-		Entry("a header value with a control character", servers(`"s":{"type":"sse","url":"https://x","headers":{"X":"a\u0001b"}}`), "mcp.json: mcpServers.s.headers.X: is not a valid header value"),
-		Entry("a header value with DEL", servers(`"s":{"type":"sse","url":"https://x","headers":{"X":"a\u007fb"}}`), "mcp.json: mcpServers.s.headers.X: is not a valid header value"),
-		Entry("a command that is ..", servers(`"s":{"type":"stdio","command":".."}`), `mcp.json: mcpServers.s.command: ".." is not an executable name`),
-		Entry("a command with a control byte", servers(`"s":{"type":"stdio","command":"a\u0001b"}`), "mcp.json: mcpServers.s.command: must not contain control characters"),
-		Entry("null args", servers(`"s":{"type":"stdio","command":"x","args":[null]}`), "mcp.json: mcpServers.s: a stdio server takes only type, command, args, env and cwd, as strings (args a list, env an object)"),
-		Entry("null env", servers(`"s":{"type":"stdio","command":"x","env":{"A":null}}`), "mcp.json: mcpServers.s: a stdio server takes only type, command, args, env and cwd, as strings (args a list, env an object)"),
-		Entry("null cwd", servers(`"s":{"type":"stdio","command":"x","cwd":null}`), "mcp.json: mcpServers.s: a stdio server takes only type, command, args, env and cwd, as strings (args a list, env an object)"),
-		Entry("a null header", servers(`"s":{"type":"sse","url":"https://x","headers":{"X":null}}`), "mcp.json: mcpServers.s: a remote server takes only type, url and headers, as strings (headers an object)"),
-		Entry("a header placeholder", servers(`"s":{"type":"sse","url":"https://x","headers":{"X":"${PLUGIN_DATA}"}}`), "mcp.json: mcpServers.s.headers.X: takes no placeholders"),
-		Entry("a server name lola cannot use", servers(`"Bad Name":{"type":"stdio","command":"x"}`), `mcp.json: MCP server name "Bad Name" is invalid: B and N are uppercase, ' ' is not allowed; use 1-64 characters from a-z, 0-9, '.', '_' and '-', starting with a letter or digit, with no '..'`),
 		Entry("a repeated server", `{`+mcpSchema+`,"mcpServers":{"s":{"type":"stdio","command":"x"},"s":{"type":"stdio","command":"y"}}}`, `mcp.json: key "s" appears twice in /mcpServers`),
+		Entry("not JSON", `{"mcpServers":`, "mcp.json: unexpected end of JSON input"),
+		Entry("a list", `[]`, "mcp.json must be a JSON object"),
+		Entry("null", `null`, "mcp.json must hold a JSON object"),
+	)
+
+	DescribeTable("skips an invalid MCP server with a warning, and loads the other servers (Agent Plugins §7.2.2)",
+		func(server, msg string) {
+			m, err := detect(`{`+apSchema+`,"name":"p"}`, map[string]string{"mcp.json": servers(server + `,"ok":{"type":"stdio","command":"ok"}`), "skills/s/SKILL.md": skill("s")})
+			Expect(err).NotTo(HaveOccurred())
+			Expect(m.MCPServers).To(HaveLen(1))
+			Expect(m.MCPServers[0].Name).To(Equal("ok"))
+			Expect(m.Warnings).To(Equal([]string{msg + "; server skipped"}))
+		},
+		Entry("an unknown transport", `"s":{"type":"ws","url":"wss://x"}`, `mcp.json: mcpServers.s.type: "ws" is not stdio, streamable-http or sse`),
+		Entry("no type", `"s":{"command":"x"}`, "mcp.json: mcpServers.s.type: is required"),
+		Entry("a field of another variant", `"s":{"type":"stdio","command":"x","url":"https://x"}`, "mcp.json: mcpServers.s: a stdio server takes only type, command, args, env and cwd, as strings (args a list, env an object)"),
+		Entry("no command", `"s":{"type":"stdio"}`, "mcp.json: mcpServers.s.command: is required"),
+		Entry("a multi-token command", `"s":{"type":"stdio","command":"npx -y srv"}`, "mcp.json: mcpServers.s.command: must be one executable token"),
+		Entry("a command path that is not ./", `"s":{"type":"stdio","command":"/usr/bin/x"}`, `mcp.json: mcpServers.s.command: "/usr/bin/x" is neither a bare executable name nor a ./ path`),
+		Entry("a command leaving the package", `"s":{"type":"stdio","command":"./../x"}`, `mcp.json: mcpServers.s.command: "./../x" leaves the package`),
+		Entry("a command placeholder", `"s":{"type":"stdio","command":"${PLUGIN_ROOT}"}`, "mcp.json: mcpServers.s.command: takes no placeholders"),
+		Entry("env PLUGIN_ROOT", `"s":{"type":"stdio","command":"x","env":{"PLUGIN_ROOT":"/"}}`, "mcp.json: mcpServers.s.env: PLUGIN_ROOT is reserved: the host sets it"),
+		Entry("env PLUGIN_DATA", `"s":{"type":"stdio","command":"x","env":{"PLUGIN_DATA":"/"}}`, "mcp.json: mcpServers.s.env: PLUGIN_DATA is reserved: the host sets it"),
+		Entry("env values that are not strings", `"s":{"type":"stdio","command":"x","env":{"A":1}}`, "mcp.json: mcpServers.s: a stdio server takes only type, command, args, env and cwd, as strings (args a list, env an object)"),
+		Entry("an absolute cwd", `"s":{"type":"stdio","command":"x","cwd":"/tmp"}`, `mcp.json: mcpServers.s.cwd: "/tmp" must start with ./, ${PLUGIN_ROOT} or ${PLUGIN_DATA}`),
+		Entry("a cwd leaving the root", `"s":{"type":"stdio","command":"x","cwd":"${PLUGIN_ROOT}/../x"}`, `mcp.json: mcpServers.s.cwd: "${PLUGIN_ROOT}/../x" leaves the directory it starts in`),
+		Entry("a ./ cwd leaving the root", `"s":{"type":"stdio","command":"x","cwd":"./a/../../x"}`, `mcp.json: mcpServers.s.cwd: "./a/../../x" leaves the directory it starts in`),
+		Entry("a non-loopback http url", `"s":{"type":"streamable-http","url":"http://example.com/mcp"}`, "mcp.json: mcpServers.s.url: http://example.com/mcp must use https: plain http is allowed only for a loopback host"),
+		Entry("a url with user information", `"s":{"type":"sse","url":"https://u:s3cr3t@example.com/mcp"}`, "mcp.json: mcpServers.s.url: https://example.com/mcp must not carry user information or a fragment"),
+		Entry("a url with a fragment", `"s":{"type":"sse","url":"https://example.com/mcp#x"}`, "mcp.json: mcpServers.s.url: https://example.com/mcp must not carry user information or a fragment"),
+		Entry("a url that is not http", `"s":{"type":"sse","url":"ftp://example.com/mcp"}`, "mcp.json: mcpServers.s.url: must be an absolute http or https URL"),
+		Entry("a relative url", `"s":{"type":"sse","url":"/mcp"}`, "mcp.json: mcpServers.s.url: must be an absolute http or https URL"),
+		Entry("a url placeholder", `"s":{"type":"sse","url":"https://x/${PLUGIN_ROOT}"}`, "mcp.json: mcpServers.s.url: takes no placeholders"),
+		Entry("a remote server with a command", `"s":{"type":"streamable-http","url":"https://x","command":"x"}`, "mcp.json: mcpServers.s: a remote server takes only type, url and headers, as strings (headers an object)"),
+		Entry("an invalid header name", `"s":{"type":"sse","url":"https://x","headers":{"X A":"1"}}`, `mcp.json: mcpServers.s.headers: "X A" is not a valid header name`),
+		Entry("a header value with a newline", `"s":{"type":"sse","url":"https://x","headers":{"X":"a\nb"}}`, "mcp.json: mcpServers.s.headers.X: is not a valid header value"),
+		Entry("a header value with a control character", `"s":{"type":"sse","url":"https://x","headers":{"X":"a\u0001b"}}`, "mcp.json: mcpServers.s.headers.X: is not a valid header value"),
+		Entry("a header value with DEL", `"s":{"type":"sse","url":"https://x","headers":{"X":"a\u007fb"}}`, "mcp.json: mcpServers.s.headers.X: is not a valid header value"),
+		Entry("a command that is ..", `"s":{"type":"stdio","command":".."}`, `mcp.json: mcpServers.s.command: ".." is not an executable name`),
+		Entry("a command with a control byte", `"s":{"type":"stdio","command":"a\u0001b"}`, "mcp.json: mcpServers.s.command: must not contain control characters"),
+		Entry("null args", `"s":{"type":"stdio","command":"x","args":[null]}`, "mcp.json: mcpServers.s: a stdio server takes only type, command, args, env and cwd, as strings (args a list, env an object)"),
+		Entry("null env", `"s":{"type":"stdio","command":"x","env":{"A":null}}`, "mcp.json: mcpServers.s: a stdio server takes only type, command, args, env and cwd, as strings (args a list, env an object)"),
+		Entry("null cwd", `"s":{"type":"stdio","command":"x","cwd":null}`, "mcp.json: mcpServers.s: a stdio server takes only type, command, args, env and cwd, as strings (args a list, env an object)"),
+		Entry("a null header", `"s":{"type":"sse","url":"https://x","headers":{"X":null}}`, "mcp.json: mcpServers.s: a remote server takes only type, url and headers, as strings (headers an object)"),
+		Entry("a header placeholder", `"s":{"type":"sse","url":"https://x","headers":{"X":"${PLUGIN_DATA}"}}`, "mcp.json: mcpServers.s.headers.X: takes no placeholders"),
+		Entry("a server name lola cannot use", `"Bad Name":{"type":"stdio","command":"x"}`, `mcp.json: MCP server name "Bad Name" is invalid: B and N are uppercase, ' ' is not allowed; use 1-64 characters from a-z, 0-9, '.', '_' and '-', starting with a letter or digit, with no '..'`),
 	)
 
 	It("warns about placeholders other than PLUGIN_ROOT and PLUGIN_DATA in args, env values and cwd", func() {
@@ -245,11 +272,27 @@ var _ = Describe("the Agent Plugins adapter", func() {
 		))
 	})
 
-	It("still refuses PLUGIN_ROOT and PLUGIN_DATA below the cwd base", func() {
+	It("still skips a server with PLUGIN_ROOT or PLUGIN_DATA below the cwd base", func() {
 		for _, cwd := range []string{"${PLUGIN_ROOT}/${PLUGIN_DATA}", "${PLUGIN_DATA}/a/${PLUGIN_ROOT}"} {
-			_, err := detect(`{`+apSchema+`,"name":"p"}`, map[string]string{"mcp.json": servers(`"s":{"type":"stdio","command":"x","cwd":"` + cwd + `"}`)})
-			Expect(err).To(MatchError(ContainSubstring("leaves the directory it starts in")), cwd)
+			m, err := detect(`{`+apSchema+`,"name":"p"}`, map[string]string{"mcp.json": servers(`"s":{"type":"stdio","command":"x","cwd":"` + cwd + `"}`),
+				"skills/s/SKILL.md": skill("s")})
+			Expect(err).NotTo(HaveOccurred(), cwd)
+			Expect(m.MCPServers).To(BeEmpty(), cwd)
+			Expect(m.Warnings).To(ConsistOf(ContainSubstring("leaves the directory it starts in; server skipped")), cwd)
 		}
+	})
+
+	It("drops what it noted about a server it skips", func() {
+		m, err := detect(`{`+apSchema+`,"name":"p"}`, map[string]string{"mcp.json": servers(`"s":{"type":"stdio","command":"x","args":["${HOME}"],"cwd":"/tmp"}`),
+			"skills/s/SKILL.md": skill("s")})
+		Expect(err).NotTo(HaveOccurred())
+		Expect(m.Warnings).To(Equal([]string{`mcp.json: mcpServers.s.cwd: "/tmp" must start with ./, ${PLUGIN_ROOT} or ${PLUGIN_DATA}; server skipped`}))
+	})
+
+	It("still refuses a package whose only content is an invalid mcp.json, naming the problem", func() {
+		_, err := detect(`{`+apSchema+`,"name":"p"}`, map[string]string{"mcp.json": servers(`"s":{"type":"ws","url":"wss://x"}`)})
+		refused(err, Equal("plugin.json declares nothing lola can install"))
+		Expect(errs.Hints(err)).To(ContainElement(ContainSubstring(`"ws" is not stdio, streamable-http or sse; server skipped`)))
 	})
 
 	It("allows plain http to a loopback host", func() {

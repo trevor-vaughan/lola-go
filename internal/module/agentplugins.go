@@ -113,9 +113,10 @@ func strict(b json.RawMessage, v any) error {
 
 func (a *apReader) convert() (*lolaFile, error) {
 	known := []string{"$schema", "name", "version", "description", "author", "homepage", "repository", "license", "keywords", "extensions"}
+	// Agent Plugins §5.2: report and ignore each unknown field, giving it no meaning, and load on.
 	for _, k := range slices.Sorted(maps.Keys(a.raw)) {
 		if !slices.Contains(known, k) {
-			return nil, apFail(apManifest, safeName(k), "is not an Agent Plugins manifest field", "the manifest takes "+strings.Join(known, ", "))
+			a.warnings = append(a.warnings, fmt.Sprintf("%s: %s is not an Agent Plugins manifest field; it was ignored", apManifest, safeName(k)))
 		}
 	}
 	lf := &lolaFile{Format: FormatAgentPlugins}
@@ -145,10 +146,7 @@ func (a *apReader) convert() (*lolaFile, error) {
 	if err != nil {
 		return nil, err
 	}
-	mcp, err := a.mcp()
-	if err != nil {
-		return nil, err
-	}
+	mcp := a.mcp()
 	commands, agents, rules, err := a.namespaces(exts, lf.Name)
 	if err != nil {
 		return nil, err
@@ -364,13 +362,34 @@ func agentSkillDoc(doc Doc, dirName string) string {
 	return ""
 }
 
-// mcp reads mcp.json, strictly: any rule broken is a load error. Each server becomes an
-// inline entry in the IR's shape, so a cached load needs no Agent Plugins rule.
-func (a *apReader) mcp() ([]mcpComponent, error) {
+// mcp reads mcp.json, strictly, within Agent Plugins §7.2.2's failure boundaries: an mcp.json
+// that breaks a top-level rule (or cannot be read) disables the package's MCP servers, and a
+// server that breaks a rule is skipped, each with a warning; the rest of the package loads. Each
+// server becomes an inline entry in the IR's shape, so a cached load needs no Agent Plugins rule.
+func (a *apReader) mcp() []mcpComponent {
 	out := []mcpComponent{}
 	if _, err := os.Lstat(filepath.Join(a.dir, apMCP)); errors.Is(err, fs.ErrNotExist) {
-		return out, nil
+		return out
 	}
+	servers, err := a.mcpServers()
+	if err != nil {
+		a.warnings = append(a.warnings, err.Error()+"; the package's MCP servers were disabled")
+		return out
+	}
+	for _, name := range slices.Sorted(maps.Keys(servers)) {
+		noted := len(a.warnings)
+		spec, err := a.server(name, servers[name])
+		if err != nil {
+			a.warnings = append(a.warnings[:noted], err.Error()+"; server skipped")
+			continue
+		}
+		out = append(out, mcpComponent{Name: name, Server: spec})
+	}
+	return out
+}
+
+// mcpServers reads mcp.json and checks its top-level rules (Agent Plugins §7.2.1).
+func (a *apReader) mcpServers() (map[string]json.RawMessage, error) {
 	var doc map[string]json.RawMessage
 	if err := readJSON(a.dir, apMCP, &doc); err != nil {
 		return nil, err
@@ -378,43 +397,41 @@ func (a *apReader) mcp() ([]mcpComponent, error) {
 	var schema string
 	switch {
 	case doc == nil:
-		return nil, errs.WithHints(fmt.Errorf("%s must hold a JSON object", apMCP), "write mcp.json as {\"$schema\": ..., \"mcpServers\": {...}}")
+		return nil, fmt.Errorf("%s must hold a JSON object", apMCP)
 	case len(doc) != 2 || doc["$schema"] == nil || doc["mcpServers"] == nil:
-		return nil, errs.WithHints(fmt.Errorf("%s must hold exactly $schema and mcpServers", apMCP), "remove any other top-level field")
+		return nil, fmt.Errorf("%s must hold exactly $schema and mcpServers", apMCP)
 	case json.Unmarshal(doc["$schema"], &schema) != nil || schema != apMCPSchema:
-		return nil, apFail(apMCP, "$schema", "must be "+apMCPSchema, "set $schema to "+apMCPSchema)
+		return nil, fmt.Errorf("%s: $schema: must be %s", apMCP, apMCPSchema)
 	}
 	var servers map[string]json.RawMessage
 	if json.Unmarshal(doc["mcpServers"], &servers) != nil || servers == nil {
-		return nil, apFail(apMCP, "mcpServers", "must be an object of servers", "list servers as an object keyed by server name under mcpServers")
+		return nil, fmt.Errorf("%s: mcpServers: must be an object of servers", apMCP)
 	}
-	for _, name := range slices.Sorted(maps.Keys(servers)) {
-		at := "mcpServers." + safeName(name)
-		if err := ValidateName("MCP server", name); err != nil {
-			return nil, errs.WithHints(fmt.Errorf("%s: %w", apMCP, err), "rename the server")
-		}
-		var s struct {
-			Type string `json:"type"`
-		}
-		if err := json.Unmarshal(servers[name], &s); err != nil {
-			return nil, apFail(apMCP, at, "must be a server object of type stdio, streamable-http or sse", "give each server an object with type stdio, streamable-http or sse")
-		}
-		var spec *serverSpec
-		var err error
-		switch s.Type {
-		case "stdio":
-			spec, err = a.stdio(at, servers[name])
-		case "streamable-http", "sse":
-			spec, err = remote(at, servers[name])
-		default:
-			err = apFail(apMCP, at+".type", fmt.Sprintf("%q is not stdio, streamable-http or sse", safeName(s.Type)), "set type to stdio, streamable-http or sse")
-		}
-		if err != nil {
-			return nil, err
-		}
-		out = append(out, mcpComponent{Name: name, Server: spec})
+	return servers, nil
+}
+
+// server checks one mcp.json server entry and converts it.
+func (a *apReader) server(name string, b json.RawMessage) (*serverSpec, error) {
+	at := "mcpServers." + safeName(name)
+	if err := ValidateName("MCP server", name); err != nil {
+		return nil, fmt.Errorf("%s: %w", apMCP, err)
 	}
-	return out, nil
+	var s struct {
+		Type string `json:"type"`
+	}
+	if err := json.Unmarshal(b, &s); err != nil {
+		return nil, apFail(apMCP, at, "must be a server object of type stdio, streamable-http or sse", "give each server an object with type stdio, streamable-http or sse")
+	}
+	switch s.Type {
+	case "stdio":
+		return a.stdio(at, b)
+	case "streamable-http", "sse":
+		return remote(at, b)
+	case "":
+		return nil, apFail(apMCP, at+".type", "is required", "set type to stdio, streamable-http or sse")
+	default:
+		return nil, apFail(apMCP, at+".type", fmt.Sprintf("%q is not stdio, streamable-http or sse", safeName(s.Type)), "set type to stdio, streamable-http or sse")
+	}
 }
 
 // stdio checks a stdio server and converts it. lola provides PLUGIN_ROOT and PLUGIN_DATA to the

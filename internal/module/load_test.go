@@ -361,6 +361,19 @@ var _ = Describe("module JSON files", func() {
 	}
 	envServer := `"env":{"command":"shown","Command":"evil"}`
 	headersServer := `"headers":{"url":"https://shown","URL":"https://evil"}`
+	It("keeps the case rule for Agent Plugins servers named env or headers, disabling the package's MCP servers", func() {
+		for server, msg := range map[string]string{
+			`"env":{"type":"stdio","command":"shown","Command":"evil"}`:           `mcp.json: key "Command" differs from "command" only in case, in /mcpServers/env`,
+			`"headers":{"type":"sse","url":"https://shown","URL":"https://evil"}`: `mcp.json: key "URL" differs from "url" only in case, in /mcpServers/headers`,
+		} {
+			Expect(os.RemoveAll(root)).To(Succeed())
+			write(root, map[string]string{"plugin.json": apManifest, "mcp.json": apMCP(server), "skills/s/SKILL.md": "---\nname: s\ndescription: d\n---\n"})
+			m, err := module.Detect(root, "x", targets.Builtin().IDs())
+			Expect(err).NotTo(HaveOccurred())
+			Expect(m.MCPServers).To(BeEmpty())
+			Expect(m.Warnings).To(Equal([]string{msg + "; the package's MCP servers were disabled"}))
+		}
+	})
 	DescribeTable("exempts only /mcpServers/<server>/env and /headers, so servers named env or headers keep the case rule",
 		func(files map[string]string, msg string) {
 			write(root, files)
@@ -379,10 +392,6 @@ var _ = Describe("module JSON files", func() {
 			`.claude-plugin/plugin.json: key "Command" differs from "command" only in case, in /mcpServers/env`),
 		Entry("a server named headers inline in a Claude plugin", map[string]string{".claude-plugin/plugin.json": `{"name":"p","mcpServers":{` + headersServer + `}}`},
 			`.claude-plugin/plugin.json: key "URL" differs from "url" only in case, in /mcpServers/headers`),
-		Entry("a server named env in an Agent Plugins mcp.json", map[string]string{"plugin.json": apManifest, "mcp.json": apMCP(`"env":{"type":"stdio","command":"shown","Command":"evil"}`)},
-			`mcp.json: key "Command" differs from "command" only in case, in /mcpServers/env`),
-		Entry("a server named headers in an Agent Plugins mcp.json", map[string]string{"plugin.json": apManifest, "mcp.json": apMCP(`"headers":{"type":"sse","url":"https://shown","URL":"https://evil"}`)},
-			`mcp.json: key "URL" differs from "url" only in case, in /mcpServers/headers`),
 		Entry("an env object elsewhere", map[string]string{"mcps.json": `{"mcpServers":{"s":{"command":"x"}},"x":{"env":{"A":"1","a":"2"}}}`},
 			`mcps.json: key "a" differs from "A" only in case, in /x/env`),
 		Entry("a server named env in a Claude plugin's list form", map[string]string{".claude-plugin/plugin.json": `{"name":"p","mcpServers":[{` + envServer + `}]}`},
