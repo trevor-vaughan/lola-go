@@ -29,7 +29,7 @@ die() {
 
 # fetch downloads over HTTPS only, TLS 1.2 or later, failing on an HTTP error.
 fetch() {
-  curl --proto '=https' --tlsv1.2 -fsSL "$@"
+  curl --proto '=https' --tlsv1.2 -fsSL "$@" # DevSkim: ignore DS440001,DS440016 - a TLS 1.2 floor, not a pin to an old protocol
 }
 
 # is_version accepts X.Y.Z or vX.Y.Z: three runs of digits joined by two dots, nothing else (a
