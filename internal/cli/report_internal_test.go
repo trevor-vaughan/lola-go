@@ -58,7 +58,7 @@ var _ = Describe("printReport", func() {
 
 	It("prints its sections in order, each under a header when it has content", func() {
 		out := rendered(style{}, report{Result: run(2), Verb: "installed"})
-		order := []string{"Runtime hooks — new:", "Warnings — new:", "Unchanged since last run:", "Files:",
+		order := []string{"Runtime hooks — new:", "Warnings:", "Unchanged since last run:", "Files:",
 			"✓ installed caveman (claude-code)", "→ " + foldFooter}
 		at := 0
 		for _, h := range order {
@@ -66,7 +66,7 @@ var _ = Describe("printReport", func() {
 			Expect(i).To(BeNumerically(">=", 0), "%q after offset %d in\n%s", h, at, out)
 			at += i
 		}
-		Expect(out).NotTo(ContainSubstring("Skipped — new:"), "no section without content")
+		Expect(out).NotTo(ContainSubstring("Skipped:"), "no section without content")
 		Expect(out).To(ContainSubstring("caveman: 1 runtime hook for claude-code in .claude/settings.json (granted)\n    "))
 	})
 
@@ -156,7 +156,7 @@ var _ = Describe("printReport", func() {
 		r.Findings[1].Hint = "a hint the review did not show"
 		out := rendered(style{}, report{Result: r, Verb: "installed", Reviewed: shown})
 		Expect(out).To(HavePrefix("▸ 1 warning, 1 runtime hook shown in the review above\n"))
-		Expect(out).To(ContainSubstring("Warnings — new:\n"))
+		Expect(out).To(ContainSubstring("Warnings:\n"))
 		Expect(out).To(ContainSubstring("skill fmt: pre-approves tools Claude Code then runs without asking: Read, Write\n    hint: a hint the review did not show\n"), "the review did not show its hint")
 		Expect(out).To(ContainSubstring("AGENTS.md in a module is not installed (2 modules)"))
 		Expect(out).NotTo(ContainSubstring("Runtime hooks — new:"))

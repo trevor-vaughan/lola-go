@@ -121,7 +121,7 @@ var builtinSpecs = sync.OnceValue(func() map[string]targetspec.Spec {
 
 // order is the built-ins' registration order, which is also help and completion order.
 func order() []string {
-	return []string{"claude-code", "gemini-cli", "opencode", "cursor", "copilot", "windsurf", "codex", "agents"}
+	return []string{"claude-code", "gemini-cli", "opencode", "cursor", "copilot", "windsurf", "codex", "openclaw", "agents"}
 }
 
 // Builtin is the registry of lola's built-in specs alone.

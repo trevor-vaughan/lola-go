@@ -1503,7 +1503,7 @@ var _ = Describe("the install flow", func() {
 
 		Expect(r.out).To(MatchRegexp(`(?m)^▸ 1 warning, 1 runtime hook shown in the review above$`))
 		Expect(r.out).NotTo(ContainSubstring("Runtime hooks — new:"))
-		Expect(r.out).NotTo(ContainSubstring("Warnings — new:"))
+		Expect(r.out).NotTo(MatchRegexp(`(?m)^Warnings:$`))
 		Expect(r.out).NotTo(ContainSubstring("echo reviewed"), "folded")
 		Expect(r.out).To(MatchRegexp(`✓ installed review-kit \(claude-code\)\n(→ .*\n)*$`), "the screen ends on the outcome")
 
@@ -2665,6 +2665,7 @@ var _ = Describe("the version question", func() {
 			"  hint: for copilot: lola install m --project -t claude-code,copilot\n"+
 			"  hint: for windsurf: lola install m --project -t claude-code,windsurf\n"+
 			"  hint: for codex: lola install m --project -t claude-code,codex\n"+
+			"  hint: for openclaw: lola install m --project -t claude-code,openclaw\n"+
 			"  hint: for agents: lola install m --project -t claude-code,agents\n"),
 		Entry("two versions", "opencode@1.0,opencode@2.0", "-t opencode@2.0: -t gives opencode version 1.0 too; give one version\n"+
 			"  hint: for opencode >=2.0: lola install m --project -t opencode@2.0\n"+

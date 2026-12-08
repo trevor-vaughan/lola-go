@@ -26,7 +26,7 @@ var skillName = regexp.MustCompile(`^[a-z0-9]+(-[a-z0-9]+)*$`)
 
 // agentSkills renders skills into an agentskills.io directory (env.Entry.Path), held to the
 // limits tools reading it enforce: they fail to load, or silently drop, a skill past them. With
-// reads_shared_skills, a skill the agents target delivers (ctx.SharedSkills) is left to it,
+// reads_shared_skills, a skill another target delivers there (ctx.SharedSkills) is left to it,
 // reported, not written twice.
 func agentSkills(env Env, m *module.Module) ([]plan.Intent, []target.Finding, error) {
 	var out []plan.Intent

@@ -121,7 +121,7 @@ var _ = Describe("store, search and init commands", func() {
 		Expect(r.code).To(Equal(0), r.err)
 		Expect(r.out).To(ContainSubstring("example 1.2.0"))
 		Expect(r.out).To(ContainSubstring("⚠ example has install hooks; lola runs them only with your consent:\n    pre-install: setup.sh"))
-		Expect(r.out).To(ContainSubstring("AGENTS.md in a module is not installed"))
+		Expect(r.out).To(ContainSubstring("→ AGENTS.md in a module is not installed"), "a note, not a warning")
 		Expect(r.out).To(ContainSubstring("✓ cached example; install it with: lola install example"))
 
 		r = lola("cache", "ls")
@@ -135,6 +135,8 @@ var _ = Describe("store, search and init commands", func() {
 		Expect(info["skills"]).To(Equal([]any{}))
 		Expect(info["rules"]).To(Equal([]any{}))
 		Expect(info["hooks"]).To(Equal([]any{map[string]any{"event": "pre-install", "script": "setup.sh"}}))
+		Expect(info["warnings"]).To(Equal([]any{}))
+		Expect(info["notes"]).To(Equal([]any{"AGENTS.md in a module is not installed: lola never edits your assistants' instruction files. Move it to rules/<topic>.md to ship it as always-on rules"}))
 
 		Expect(lola("cache", "update").out).To(ContainSubstring("→ example (default): unchanged"))
 		writeTree(mod, map[string]string{"commands/ship.md": "Ship v2\n"})
@@ -387,6 +389,32 @@ var _ = Describe("store, search and init commands", func() {
 		Expect(r.err).To(ContainSubstring(`hint: did you mean: lola cache list`))
 	})
 
+	It("lola mod is lola cache, and its Python verbs that moved to the top level coach there", func() {
+		Expect(lola("mod", "add", mod).code).To(Equal(0))
+		Expect(lola("mod", "list").out).To(Equal(lola("cache", "list").out))
+		for _, verb := range []string{"info", "show"} {
+			r := lola("mod", verb, "example")
+			Expect(r.code).To(Equal(1))
+			Expect(r.err).To(Equal("error: unknown command \"" + verb + "\" for \"lola cache\"\n" +
+				"  hint: it is not a cache command: lola " + verb + " example\n  hint: see: lola cache --help\n"))
+		}
+		r := lola("cache", "init", "my-module")
+		Expect(r.code).To(Equal(1))
+		Expect(r.err).To(ContainSubstring("hint: it is not a cache command: lola init my-module\n"))
+		r = lola("mod", "lst")
+		Expect(r.err).To(ContainSubstring("hint: did you mean: lola cache list"))
+		Expect(r.err).NotTo(ContainSubstring("not a cache command"))
+	})
+
+	It("lola cache uninstall coaches the cache's own removal, not a project uninstall", func() {
+		for _, group := range []string{"cache", "mod"} {
+			r := lola(group, "uninstall", "example")
+			Expect(r.code).To(Equal(1))
+			Expect(r.err).To(Equal("error: uninstall is not a lola cache command; it is lola cache rm\n" +
+				"  hint: lola cache rm example\n"))
+		}
+	})
+
 	It("completes subcommand aliases, including group aliases", func() {
 		Expect(lola("__complete", "cache", "ls").out).To(HavePrefix("ls\tList modules in your cache\n"))
 		Expect(lola("__complete", "cache", "l").out).To(HavePrefix("list\t"))
@@ -526,12 +554,13 @@ var _ = Describe("published alias table", func() {
 			"lola update":         {"upgrade"},
 			"lola info":           {"show", "view"},
 			"lola search":         {"find"},
+			"lola cache":          {"mod"},
 			"lola cache add":      {"get"},
 			"lola cache rm":       {"remove", "delete", "del", "erase"},
 			"lola cache list":     {"ls"},
 			"lola cache search":   {"find"},
 			"lola version":        {"ver"},
-			"lola market":         {"marketplace", "markets"},
+			"lola market":         {"marketplace", "markets", "repo", "repository"},
 			"lola market list":    {"ls"},
 			"lola market add":     {"get"},
 			"lola market update":  {"upgrade"},

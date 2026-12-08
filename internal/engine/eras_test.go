@@ -170,7 +170,7 @@ var _ = Describe("the era each scope declares", func() {
 		res, err := install(project())
 		Expect(res).To(BeNil())
 		Expect(err).To(MatchError(".lola/project.yml: target_versions.nope: lola has no target nope"))
-		Expect(errs.Hints(err)).To(ContainElements("valid targets: claude-code, gemini-cli, opencode, cursor, copilot, windsurf, codex, agents, quill",
+		Expect(errs.Hints(err)).To(ContainElements("valid targets: claude-code, gemini-cli, opencode, cursor, copilot, windsurf, codex, openclaw, agents, quill",
 			"remove it, or add a target spec for it to "+p.Targets))
 		Expect(filepath.Join(proj, "old")).NotTo(BeAnExistingFile())
 		Expect(filepath.Join(proj, "new")).NotTo(BeAnExistingFile())
@@ -373,5 +373,94 @@ var _ = Describe("the era each scope declares", func() {
 			paths = append(paths, u.Path)
 		}
 		Expect(paths).To(ConsistOf(filepath.Join(proj, "old", "commands", "stray.md")))
+	})
+})
+
+var _ = Describe("an installed assistant older than the first era lola knows", func() {
+	var (
+		p         paths.Paths
+		tmp, proj string
+		mod       string
+	)
+	BeforeEach(func() {
+		var err error
+		tmp, err = filepath.EvalSymlinks(testenv.Isolate())
+		Expect(err).NotTo(HaveOccurred())
+		p, err = paths.Resolve(os.Getenv)
+		Expect(err).NotTo(HaveOccurred())
+		proj, mod = filepath.Join(tmp, "proj"), filepath.Join(tmp, "m")
+		writeTree(mod, map[string]string{"lola.yml": "name: m\n", "skills/s/SKILL.md": "---\ndescription: d\n---\nGo.\n", "commands/c.md": "Go.\n"})
+		Expect(os.MkdirAll(filepath.Join(proj, ".lola"), 0o755)).To(Succeed())
+		Expect(os.MkdirAll(filepath.Join(proj, ".gemini"), 0o755)).To(Succeed())
+	})
+	gemini := func(version string) {
+		Expect(os.WriteFile(filepath.Join(tmp, "bin", "gemini"), []byte("#!/bin/sh\necho "+version+"\n"), 0o755)).To(Succeed())
+	}
+	install := func(dir string) (*engine.InstallResult, error) {
+		GinkgoHelper()
+		reg, err := targets.Load(p)
+		Expect(err).NotTo(HaveOccurred())
+		e := engine.New(p, reg)
+		e.Getwd = func() (string, error) { return proj, nil }
+		return e.InstallAll(context.Background(), engine.InstallSpec{Cwd: proj, Modules: []engine.InstallRequest{{Arg: mod}},
+			Options: engine.Options{Targets: []string{"gemini-cli"}},
+			Scopes: []engine.ScopeInstall{{ScopeChoice: engine.ScopeChoice{Scope: engine.Scope{Kind: target.Project, ProjectDir: dir}, Source: engine.SourceFlag},
+				Targets: []string{"gemini-cli"}}}})
+	}
+	versionFindings := func(res *engine.InstallResult) []target.Finding {
+		var out []target.Finding
+		for _, f := range res.Findings {
+			if strings.HasPrefix(f.Code, "version/") {
+				out = append(out, f)
+			}
+		}
+		return out
+	}
+
+	It("warns once, naming the installed version and 0.40, and still writes", func() {
+		gemini("0.39.1")
+		res, err := install(proj)
+		Expect(err).NotTo(HaveOccurred())
+		Expect(filepath.Join(proj, ".gemini", "skills", "s", "SKILL.md")).To(BeAnExistingFile())
+		Expect(versionFindings(res)).To(ConsistOf(And(HaveField("Code", "version/installed-before-first-era"), HaveField("Target", "gemini-cli"),
+			HaveField("Severity", target.SeverityWarn),
+			HaveField("Text", "gemini-cli 0.39.1 is installed, but lola writes for gemini-cli 0.40 or later; gemini-cli >=0.40: loads skills from .agents/skills and rules from included directories by default"),
+			HaveField("Hint", "upgrade gemini-cli to 0.40 or later"))))
+	})
+
+	It("does not fail --strict, which only the module's findings do", func() {
+		gemini("0.25.0")
+		reg, err := targets.Load(p)
+		Expect(err).NotTo(HaveOccurred())
+		e := engine.New(p, reg)
+		e.Getwd = func() (string, error) { return proj, nil }
+		res, err := e.InstallAll(context.Background(), engine.InstallSpec{Cwd: proj, Modules: []engine.InstallRequest{{Arg: mod}},
+			Options: engine.Options{Targets: []string{"gemini-cli"}, Strict: true},
+			Scopes: []engine.ScopeInstall{{ScopeChoice: engine.ScopeChoice{Scope: engine.Scope{Kind: target.Project, ProjectDir: proj}, Source: engine.SourceFlag},
+				Targets: []string{"gemini-cli"}}}})
+		Expect(err).NotTo(HaveOccurred())
+		Expect(versionFindings(res)).To(ConsistOf(HaveField("Code", "version/installed-before-first-era")))
+		Expect(filepath.Join(proj, ".gemini", "skills", "s", "SKILL.md")).To(BeAnExistingFile())
+	})
+
+	It("says nothing for 0.40.0, or for no gemini on PATH", func() {
+		gemini("0.40.0")
+		res, err := install(proj)
+		Expect(err).NotTo(HaveOccurred())
+		Expect(versionFindings(res)).To(BeEmpty())
+		Expect(os.Remove(filepath.Join(tmp, "bin", "gemini"))).To(Succeed())
+		res, err = install(proj)
+		Expect(err).NotTo(HaveOccurred())
+		Expect(versionFindings(res)).To(BeEmpty())
+	})
+
+	It("does not warn about the project it was not asked to read, and never refuses an install elsewhere", func() {
+		gemini("0.25.0")
+		other := filepath.Join(tmp, "other")
+		Expect(os.MkdirAll(filepath.Join(other, ".gemini"), 0o755)).To(Succeed())
+		res, err := install(other)
+		Expect(err).NotTo(HaveOccurred())
+		Expect(versionFindings(res)).To(BeEmpty(), "this machine's gemini says nothing of the one reading another directory")
+		Expect(filepath.Join(other, ".gemini", "skills", "s", "SKILL.md")).To(BeAnExistingFile())
 	})
 })

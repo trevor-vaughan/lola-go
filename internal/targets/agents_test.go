@@ -41,7 +41,7 @@ var _ = Describe("agents", func() {
 		Expect(err).NotTo(HaveOccurred())
 		Expect(a.Root(target.User, "/proj", p)).To(Equal("/home/u"))
 		Expect(a.Root(target.Project, "/proj", p)).To(Equal("/proj"))
-		Expect(a.Destinations(target.User, "/home/u")).To(Equal(target.Destinations{Dirs: []target.DestDir{{Kind: "skill", Path: ".agents/skills", Shared: true}}}))
+		Expect(a.Destinations(target.User, "/home/u")).To(Equal(target.Destinations{Dirs: []target.DestDir{{Kind: "skill", Path: ".agents/skills", Mech: "agentskills-dir", Shared: true}}}))
 	})
 
 	It("is set up where .agents/skills exists, not where only .agents does", func() {

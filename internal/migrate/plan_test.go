@@ -110,7 +110,8 @@ var _ = Describe("NewPlan", func() {
 		Entry("copilot-cli, set up here", "copilot-cli", func() { Expect(os.MkdirAll(filepath.Join(projA, ".github", "agents"), 0o755)).To(Succeed()) }, "install", "copilot"),
 		Entry("copilot-vscode, set up here", "copilot-vscode", func() { Expect(os.MkdirAll(filepath.Join(projA, ".github", "agents"), 0o755)).To(Succeed()) }, "install", "copilot"),
 		Entry("copilot-cli, not set up here", "copilot-cli", nil, "unmappable", "copilot-cli is not installed here"),
-		Entry("openclaw", "openclaw", nil, "unmappable", "lola-go has no target for openclaw"),
+		Entry("openclaw, set up here", "openclaw", func() { writeFile(filepath.Join(projA, "SOUL.md"), "Calm.\n") }, "install", "openclaw"),
+		Entry("openclaw, not set up here", "openclaw", nil, "unmappable", "openclaw is not installed here"),
 		Entry("an unknown assistant", "zed", nil, "unmappable", "lola-go has no target for zed"),
 		Entry("no source.yml", "claude-code", func() {
 			Expect(os.RemoveAll(filepath.Join(h.dir, "modules"))).To(Succeed())
@@ -356,7 +357,7 @@ var _ = Describe("NewPlan", func() {
 	})
 
 	It("keeps every record of a module at a destination when one of them cannot be migrated", func() {
-		h.install(at(projA, "claude-code"), at(projA, "openclaw"), at(projA, "opencode"), at(projB, "claude-code"))
+		h.install(at(projA, "claude-code"), at(projA, "zed"), at(projA, "opencode"), at(projB, "claude-code"))
 		p := plan()
 		a, b := p.Destinations[0], p.Destinations[1]
 		Expect(a.Installs).To(BeEmpty())
@@ -364,13 +365,35 @@ var _ = Describe("NewPlan", func() {
 		Expect(a.Targets).To(BeEmpty())
 		Expect(a.Unmappable).To(HaveLen(3))
 		for _, u := range a.Unmappable {
-			if u.Assistant == "openclaw" {
+			if u.Assistant == "zed" {
 				continue
 			}
-			Expect(u.Reason).To(Equal("kept with review for openclaw, which lola-go cannot migrate: they share the Python lola's copy of review"), u.Assistant)
+			Expect(u.Reason).To(Equal("kept with review for zed, which lola-go cannot migrate: they share the Python lola's copy of review"), u.Assistant)
 			Expect(u.Hints).NotTo(BeEmpty())
 		}
 		Expect(b.Installs).To(HaveLen(1), "another destination migrates on its own")
+	})
+
+	It("maps an openclaw record to openclaw at the workspace it names, recording the skills the Python lola wrote there", func() {
+		writeFile(filepath.Join(tmp, "bin", "openclaw"), "#!/bin/sh\n")
+		Expect(os.Chmod(filepath.Join(tmp, "bin", "openclaw"), 0o755)).To(Succeed())
+		e = newEngine()
+		ws := filepath.Join(userHome, ".openclaw", "workspace-foo")
+		Expect(os.MkdirAll(ws, 0o755)).To(Succeed())
+		h.install(rec{"module": "review", "assistant": "openclaw", "scope": "project", "project_path": ws, "skills": []string{"review"}},
+			rec{"module": "review", "assistant": "openclaw", "scope": "user", "skills": []string{"review"}})
+		p := plan()
+		Expect(p.Destinations).To(HaveLen(2))
+		w, u := p.Destinations[0], p.Destinations[1]
+		Expect(w.Root).To(Equal(ws))
+		Expect(w.Unmappable).To(BeEmpty())
+		Expect(w.Targets).To(Equal([]string{"openclaw"}))
+		Expect(w.Recorded).To(ConsistOf(
+			migrate.Recorded{Module: "review", Target: "openclaw", Kind: migrate.KindSkill, Name: "review", Root: ws, Rel: "skills/review", Dir: true},
+			migrate.Recorded{Module: "review", Kind: migrate.KindModuleCopy, Name: "review", Root: ws, Rel: ".lola/modules/review", Dir: true}))
+		Expect(u.Targets).To(Equal([]string{"openclaw"}))
+		Expect(u.Recorded).To(ConsistOf(migrate.Recorded{Module: "review", Target: "openclaw", Kind: migrate.KindSkill, Name: "review",
+			Root: userHome, Rel: ".openclaw/workspace/skills/review", Dir: true}))
 	})
 
 	It("matches a skill the Python lola renamed with the module's name as prefix to its own name", func() {
@@ -787,13 +810,13 @@ var _ = Describe("NewPlan", func() {
 			for _, name := range []string{"gemini", "opencode"} {
 				Expect(os.Remove(filepath.Join(tmp, "bin", name))).To(Succeed())
 			}
-			h.install(at(projA, "claude-code"), at(projB, "openclaw"))
+			h.install(at(projA, "claude-code"), at(projB, "zed"))
 			p := plan()
 			Expect(p.Destinations).To(HaveLen(2))
 			Expect(p.Destinations[0].Unmappable[0].Hints).To(Equal([]string{"install claude-code and rerun lola migrate, or rerun it with --map-target claude-code=<assistant> " +
 				"to install for one you have (claude-code=claude-code installs for claude-code anyway)"}))
 			Expect(p.Destinations[1].Unmappable[0].Hints).To(Equal([]string{"its files stay exactly as the Python lola wrote them; remove them by hand when you no longer need them",
-				"to install its modules for an assistant you have instead, rerun lola migrate with --map-target openclaw=agents. agents takes skills only: the record's commands and agents are skipped"}))
+				"to install its modules for an assistant you have instead, rerun lola migrate with --map-target zed=<assistant>"}))
 		})
 
 		It("installs for an assistant set up where the record goes, though it is not on your PATH, as lola tidy counts it", func() {
@@ -819,12 +842,12 @@ var _ = Describe("NewPlan", func() {
 		})
 
 		It("maps an assistant lola has no target for, whose hint names --map-target", func() {
-			h.install(at(projA, "openclaw"))
+			h.install(at(projA, "zed"))
 			p := plan()
-			Expect(p.TargetSuggestions).To(ConsistOf(HaveField("Old", "openclaw")))
-			Expect(p.Destinations[0].Unmappable[0].Hints).To(ContainElement("to install its modules for an assistant you have instead, rerun lola migrate with --map-target openclaw=gemini-cli,opencode,agents. agents takes skills only: the record's commands and agents are skipped"))
+			Expect(p.TargetSuggestions).To(ConsistOf(HaveField("Old", "zed")))
+			Expect(p.Destinations[0].Unmappable[0].Hints).To(ContainElement("to install its modules for an assistant you have instead, rerun lola migrate with --map-target zed=gemini-cli,opencode"))
 
-			p = planWith(migrate.Options{Targets: map[string][]string{"openclaw": {"opencode"}}})
+			p = planWith(migrate.Options{Targets: map[string][]string{"zed": {"opencode"}}})
 			Expect(p.Destinations[0].Installs).To(HaveLen(1))
 			Expect(p.Destinations[0].Installs[0].Targets).To(Equal([]string{"opencode"}))
 		})

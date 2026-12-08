@@ -475,7 +475,7 @@ type Result struct {
 	// dropped is each target an install's -t leaves out of a module installed on it, whose files
 	// the plan deletes (planInstallModule, PickDeletes).
 	dropped []droppedTarget
-	// viaAgents is each native skill copy a target leaves to the agents target (leftToAgents),
+	// viaAgents is each native skill copy a target leaves to the shared-skill provider (leftToAgents),
 	// which the plan deletes where the module had it (PickDeletes).
 	viaAgents []leftCopy
 	// home is the directory user scope writes under, which a removal's Where names (deletedBy).
@@ -1186,9 +1186,13 @@ func pinMismatch(r InstallRequest) error {
 		"run lola install again to list the current versions")
 }
 
-// agentsTarget is the target whose .agents/skills other assistants read too: planned first, the
-// skills it delivers are each target's PlanContext.SharedSkills.
+// agentsTarget is the target that writes only .agents/skills, the directory other assistants
+// read too: the shared-skill provider wherever it is a target (sharedSkillProvider).
 const agentsTarget = "agents"
+
+// sharedSkillsDir is the agentskills.io directory several assistants read (Codex, Gemini CLI,
+// OpenCode and others).
+const sharedSkillsDir = ".agents/skills"
 
 // targetPlan is one target's plan of a module: the copy of it rendered for the target, and the
 // intents and findings the target gave.
@@ -1198,12 +1202,35 @@ type targetPlan struct {
 	finds    []target.Finding
 }
 
-// sharedSkills is what tp, the agents target's plan, delivers: each skill of its module it admits
-// with no skip and no forced finding (PlanContext.SharedSkills).
-func sharedSkills(tp targetPlan) map[string]bool {
+// sharedSkillProvider is the target among ts, the module's targets at sc in the run's order and
+// at their eras, whose skills the others that read .agents/skills leave to it: agents when among
+// them, else the first whose skill layout at sc writes agentskills.io skills into a shared
+// .agents/skills (codex); "" for none. The provider is planned first, and what it delivers is
+// each target's PlanContext.SharedSkills.
+func (e *Engine) sharedSkillProvider(sc Scope, ts []target.Target) (string, error) {
+	if slices.ContainsFunc(ts, func(t target.Target) bool { return t.ID() == agentsTarget }) {
+		return agentsTarget, nil
+	}
+	for _, t := range ts {
+		d, err := t.Destinations(sc.Kind, t.Root(sc.Kind, sc.ProjectDir, e.Paths))
+		if err != nil {
+			return "", err
+		}
+		if slices.ContainsFunc(d.Dirs, func(d target.DestDir) bool {
+			return d.Kind == "skill" && d.Mech == "agentskills-dir" && d.Path == sharedSkillsDir && d.Shared
+		}) {
+			return t.ID(), nil
+		}
+	}
+	return "", nil
+}
+
+// sharedSkills is what tp, the plan of provider (sharedSkillProvider), delivers: each skill of
+// its module it admits with no skip and no forced finding (PlanContext.SharedSkills).
+func sharedSkills(tp targetPlan, provider string) map[string]bool {
 	out := map[string]bool{}
 	for _, s := range tp.rendered.Skills {
-		if module.Supports(s.Targets, agentsTarget) && !slices.ContainsFunc(tp.finds, func(f target.Finding) bool {
+		if module.Supports(s.Targets, provider) && !slices.ContainsFunc(tp.finds, func(f target.Finding) bool {
 			return f.Kind == "skill" && f.Artifact == s.Name && (f.Severity == target.SeveritySkip || f.Forced)
 		}) {
 			out[s.Name] = true
@@ -1306,20 +1333,29 @@ func (e *Engine) planModule(sc Scope, v store.Version, targets []string, ment *m
 		}
 		return targetPlan{rendered, ins, fs}, nil
 	}
-	// The agents target is planned first: what it delivers, the others leave to it; install asks
-	// before deleting the copies they no longer write (leftToAgents). Its error is returned at its
-	// place in targets, so a run refused is refused for the target it names first, and agents is
-	// never rendered twice.
-	var (
-		viaAgents targetPlan
-		agentsErr error
-		agentsRan bool
-	)
-	if slices.Contains(targets, agentsTarget) && module.Supports(m.Targets, agentsTarget) {
-		if viaAgents, agentsErr = planOne(agentsTarget); agentsErr == nil {
-			pctx.SharedSkills = sharedSkills(viaAgents)
+	// The shared-skill provider is planned first: what it delivers, the others leave to it;
+	// install asks before deleting the copies they no longer write (leftToAgents). Its error is
+	// returned at its place in targets, so a run refused is refused for the target it names first,
+	// and the provider is never rendered twice. A target lola does not know is no candidate; the
+	// loop below refuses it at its place.
+	var cands []target.Target
+	for _, id := range targets {
+		if t, err := e.target(id); err == nil && module.Supports(m.Targets, id) {
+			cands = append(cands, e.atEra(tv, t))
 		}
-		agentsRan = true
+	}
+	provider, err := e.sharedSkillProvider(sc, cands)
+	if err != nil {
+		return nil, nil, nil, mr, err
+	}
+	var (
+		viaProvider targetPlan
+		providerErr error
+	)
+	if provider != "" {
+		if viaProvider, providerErr = planOne(provider); providerErr == nil {
+			pctx.SharedSkills = sharedSkills(viaProvider, provider)
+		}
 	}
 	var intents []plan.Intent
 	for i, id := range targets {
@@ -1330,11 +1366,11 @@ func (e *Engine) planModule(sc Scope, v store.Version, targets []string, ment *m
 			notes = append(notes, Notice{Level: LevelInfo, Text: fmt.Sprintf("%s does not support %s; skipped there", m.Name, id)})
 			continue
 		}
-		tp := viaAgents
+		tp := viaProvider
 		switch {
-		case id == agentsTarget && agentsRan && agentsErr != nil:
-			return nil, nil, nil, mr, agentsErr
-		case id != agentsTarget || !agentsRan:
+		case id == provider && providerErr != nil:
+			return nil, nil, nil, mr, providerErr
+		case id != provider:
 			p, err := planOne(id)
 			if err != nil {
 				return nil, nil, nil, mr, err
@@ -1527,24 +1563,29 @@ func (e *Engine) checkName(arg string, v store.Version, index func() (store.Orig
 	return arg
 }
 
-// warningFindings turns a module's load warnings (legacy instruction files, skipped rule
-// entries) into findings about the module itself.
+// warningFindings turns a module's load warnings (skipped rule entries) and notes (a root
+// AGENTS.md left uninstalled) into findings about the module itself; a note is info, which
+// --strict never fails on.
 func warningFindings(m *module.Module) []target.Finding {
 	finds := []target.Finding{}
 	for _, w := range m.Warnings {
 		finds = append(finds, target.Finding{Severity: target.SeverityWarn, Module: m.Name, Kind: "module", Code: "module-warning", Text: w})
 	}
+	for _, n := range m.Notes {
+		finds = append(finds, target.Finding{Severity: target.SeverityInfo, Module: m.Name, Kind: "module", Code: CodeModuleNote, Text: n})
+	}
 	return finds
 }
 
 // StrictError lists the findings --strict refuses: every warn and skip, except skipped artifacts
-// that --force rendered. It returns nil when none remains. rerun is the caller's advice for getting
+// that --force rendered, and version/installed-before-first-era, which describes the user's assistant,
+// not the module. It returns nil when none remains. rerun is the caller's advice for getting
 // past the findings; offerForce says the command has --force, which is advised only when a refused
 // finding is one --force can render.
 func StrictError(finds []target.Finding, rerun string, offerForce bool) error {
 	var bad []target.Finding
 	for _, f := range finds {
-		if f.Severity != target.SeverityInfo && !f.Forced {
+		if f.Severity != target.SeverityInfo && !f.Forced && f.Code != CodeInstalledBeforeFirstEra {
 			bad = append(bad, f)
 		}
 	}

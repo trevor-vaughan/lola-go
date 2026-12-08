@@ -49,6 +49,9 @@ var nothingToDo = map[string]map[string]string{
 		"skip kind-unsupported":        "codex has no place for the kind; no change to the module or the run gives it one",
 		"info frontmatter-key-dropped": "a lossless adaptation: lola writes the agent's name from its file name",
 	},
+	"openclaw": {
+		"skip kind-unsupported": "openclaw reads skills only; no change to the module or the run gives the kind a place there",
+	},
 	"agents": {
 		"skip kind-unsupported": ".agents holds skills only; no change to the module or the run gives the kind a place there",
 	},
@@ -234,6 +237,9 @@ func own(id string) []producer {
 		}
 	case "codex":
 		// Its own codes are pinned in codex_test.go.
+		return []producer{}
+	case "openclaw":
+		// Its own codes are pinned in openclaw_test.go.
 		return []producer{}
 	case "agents":
 		return []producer{

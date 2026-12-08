@@ -476,15 +476,6 @@ var _ = Describe("migrate paths", func() {
 		Expect(home).To(BeADirectory())
 	})
 
-	It("offers agents for a Copilot record when no assistant is on your PATH", func() {
-		userRecords("openclaw")
-		p := &scripted{mapTargets: [][]string{{cancelRun}}}
-		r := lolaP(p, "migrate")
-		Expect(r.code).To(Equal(4), r.err)
-		Expect(p.calls).To(Equal([]string{"migrate-targets:openclaw"}))
-		Expect(p.mapTargetSteps[0]).To(Equal(cli.MigrateTargetStep{Old: "openclaw", Supported: false, Modules: 1, Options: []string{"agents"}}))
-	})
-
 	It("migrate: start --run (a missing assistant, none to offer)--> confirm", func() {
 		writeTree(home, map[string]string{"installed.yml": "version: '1.0'\ninstallations:\n" +
 			"- {module: review, assistant: claude-code, scope: project, project_path: " + proj + ", commands: [ship]}\n" +

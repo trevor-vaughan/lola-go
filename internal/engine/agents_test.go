@@ -180,6 +180,78 @@ var _ = Describe("Skills the agents target delivers to gemini-cli and opencode",
 		Expect(err).NotTo(HaveOccurred())
 		Expect(rep.Modules[0].Findings).To(ContainElement(via("opencode", "review")), "the scope's targets now include agents")
 	})
+
+	Context("when agents is not a target, codex, which writes .agents/skills, holds the shared skills", func() {
+		It("writes a skill codex admits only to .agents/skills, with an info finding on gemini-cli and opencode", func() {
+			res, err := e.InstallAll(ctx, spec(mod, "codex", "gemini-cli", "opencode"))
+			Expect(err).NotTo(HaveOccurred())
+			Expect(at(".agents/skills/review/SKILL.md")).To(BeAnExistingFile())
+			Expect(at(".gemini/skills/review")).NotTo(BeAnExistingFile())
+			Expect(at(".opencode/skills/review")).NotTo(BeAnExistingFile())
+			Expect(res.Findings).To(ContainElements(via("gemini-cli", "review"), via("opencode", "review")))
+			Expect(res.Findings).NotTo(ContainElement(via("codex", "review")))
+			Expect(at(".gemini/skills/bad_name/SKILL.md")).To(BeAnExistingFile(), "codex skips it: gemini keeps its copy")
+		})
+
+		It("keeps gemini-cli's copy of a skill whose own targets leave codex out", func() {
+			only := filepath.Join(filepath.Dir(mod), "only")
+			writeTree(only, map[string]string{"lola.yml": "name: only\ncomponents:\n  skills:\n    - {path: skills/review, targets: [gemini-cli]}\n",
+				"skills/review/SKILL.md": "---\ndescription: Review code\n---\nReview it.\n"})
+			res, err := e.InstallAll(ctx, spec(only, "codex", "gemini-cli"))
+			Expect(err).NotTo(HaveOccurred())
+			Expect(at(".gemini/skills/review/SKILL.md")).To(BeAnExistingFile())
+			Expect(at(".agents/skills/review")).NotTo(BeAnExistingFile())
+			Expect(res.Findings).NotTo(ContainElement(HaveField("Code", "skill-via-agents")))
+		})
+
+		It("leaves the skill to agents, not codex, when both are targets: .agents/skills is written once, by agents", func() {
+			res, err := e.InstallAll(ctx, spec(mod, "codex", "agents", "gemini-cli"))
+			Expect(err).NotTo(HaveOccurred())
+			Expect(at(".agents/skills/review/SKILL.md")).To(BeAnExistingFile())
+			Expect(at(".gemini/skills/review")).NotTo(BeAnExistingFile())
+			Expect(res.Findings).To(ContainElements(via("codex", "review"), via("gemini-cli", "review")))
+			var writers []string
+			for _, st := range res.Steps {
+				if st.Path == ".agents/skills/review/SKILL.md" {
+					writers = append(writers, st.Target)
+				}
+			}
+			Expect(writers).To(Equal([]string{"agents"}))
+		})
+
+		It("asks before adding codex removes gemini-cli's copies, and writes them back when codex is dropped", func() {
+			_, err := e.InstallAll(ctx, spec(mod, "gemini-cli"))
+			Expect(err).NotTo(HaveOccurred())
+			native := at(".gemini/skills/review/SKILL.md")
+			Expect(native).To(BeAnExistingFile())
+			viaCodex := engine.Removal{Module: "m", Targets: []string{"gemini-cli"}, Paths: []engine.RemovedPath{{Target: "gemini-cli", Path: ".gemini/skills/review/SKILL.md"}},
+				Why: "delivered through .agents/skills", Scope: "project"}
+
+			add := spec("m", "gemini-cli", "codex")
+			var asked [][]engine.Removal
+			add.ConfirmRemovals = func(rs []engine.Removal) (bool, error) { asked = append(asked, rs); return true, nil }
+			_, err = e.InstallAll(ctx, add)
+			Expect(err).NotTo(HaveOccurred())
+			Expect(asked).To(Equal([][]engine.Removal{{viaCodex}}))
+			Expect(native).NotTo(BeAnExistingFile())
+			Expect(at(".agents/skills/review/SKILL.md")).To(BeAnExistingFile())
+
+			drop := spec("m", "gemini-cli")
+			drop.ConfirmRemovals = func([]engine.Removal) (bool, error) { return true, nil }
+			_, err = e.InstallAll(ctx, drop)
+			Expect(err).NotTo(HaveOccurred())
+			Expect(native).To(BeAnExistingFile(), "written back")
+			Expect(at(".agents/skills/review")).NotTo(BeAnExistingFile())
+		})
+
+		It("lola check agrees with install", func() {
+			rep, err := e.Check(ctx, sc, proj, []string{mod}, []string{"codex", "gemini-cli", "opencode"}, nil, nil)
+			Expect(err).NotTo(HaveOccurred())
+			Expect(rep.Modules).To(HaveLen(1))
+			Expect(rep.Modules[0].Findings).To(SatisfyAll(ContainElements(via("gemini-cli", "review"), via("opencode", "review")),
+				Not(ContainElement(via("gemini-cli", "bad_name"))), Not(ContainElement(via("codex", "review")))))
+		})
+	})
 })
 
 var _ = Describe("The shared .agents/skills directory", func() {

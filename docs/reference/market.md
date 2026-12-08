@@ -8,7 +8,7 @@ lola market add <source> [<name>] [--ref <ref>] [--path <file-or-dir>] | add --e
 lola market enable <id> [<name>] | update <name>... | update --all | rm <name>
 ```
 
-Aliases: `marketplace`, `markets`; `ls` for `list`, `get` for `add`, `upgrade` for `update`, `remove`,
+Aliases: `marketplace`, `markets`, `repo`, `repository`; `ls` for `list`, `get` for `add`, `upgrade` for `update`, `remove`,
 `delete`, `del` and `erase` for `rm`. On a terminal, bare `lola market` opens [the picker](#the-picker).
 `lola market <name> [<entry>]` is `lola market show <name> [<entry>]`. A word that is a verb runs
 the verb: when it also names a marketplace of yours, the run adds the note `ran check; to show the
@@ -147,6 +147,8 @@ Refusals:
 - A source where the name goes (`lola market add acme https://github.com/acme/plugins`): the
   source is refused as a marketplace name, hinting the run with the two swapped (`lola market add
   https://github.com/acme/plugins acme`).
+- A name after `list` (`lola market list acme`), which lists every marketplace: `unknown command "acme"
+  for "lola market list"`, hinting `lola market show acme`.
 - A word near a verb that names no marketplace (`lola market updat`): `unknown marketplace or command`,
   hinting `did you mean: lola market update` and `see them: lola market list`.
 

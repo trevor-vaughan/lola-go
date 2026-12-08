@@ -4,7 +4,7 @@ A guide for lola users; back to the [README](../../README.md).
 
 A *target* is an assistant lola installs modules into. Each one is a YAML *spec* that says where the
 assistant reads skills, commands, agents, MCP servers and rules, how lola finds it, and what its
-frontmatter accepts. lola ships specs for `claude-code`, `gemini-cli`, `opencode`, `cursor`, `copilot`, `windsurf`, `codex` and `agents`. You
+frontmatter accepts. lola ships specs for `claude-code`, `gemini-cli`, `opencode`, `cursor`, `copilot`, `windsurf`, `codex`, `openclaw` and `agents`. You
 can add a spec for a tool lola does not know, or write one with a built-in's id to replace it. No
 Go change and no rebuild is needed.
 
@@ -25,7 +25,7 @@ Put one file per target in `$XDG_CONFIG_HOME/lola/targets/` (normally `~/.config
 - If `targets` exists but is not a directory, every command stops and says so.
 
 `lola install --help` lists the targets, built-ins first (`claude-code`, `gemini-cli`, `opencode`,
-`cursor`, `copilot`, `windsurf`, `codex`, `agents`), then your own by id. `-t <id>` and `targets:` accept your id like any other.
+`cursor`, `copilot`, `windsurf`, `codex`, `openclaw`, `agents`), then your own by id. `-t <id>` and `targets:` accept your id like any other.
 
 ## A complete example
 
@@ -181,8 +181,9 @@ Parameters:
   with its dot (`.md`, `.toml`).
 - `shared: true`: other tools install into `path` too, so `lola tidy` names what lola does not own
   there as theirs.
-- `reads_shared_skills: true` (`skill-dir`, `agentskills-dir`): the tool also reads the `agents` target's skills directory, so lola
-  does not write a second copy of a skill that target delivers.
+- `reads_shared_skills: true` (`skill-dir`, `agentskills-dir`): the tool also reads `.agents/skills`, so lola
+  does not write a second copy of a skill delivered there: by the `agents` target when it is a target, else by the
+  first target whose `skill` entry is `agentskills-dir` at `.agents/skills` with `shared: true` (`codex`).
 - `name_matches_dir: true`: a skill's `name:` must equal its directory name.
 - `prepend_name: true`: add `name:` from the file name when the frontmatter has none.
 - `defaults` (agents): frontmatter keys added to an agent that lacks them (`{mode: subagent}`).
@@ -330,7 +331,7 @@ the built-in:
 
 1. Copy its spec from
    [`internal/targetspec/specs/`](../../internal/targetspec/specs/) (`claude-code.yaml`,
-   `gemini-cli.yaml`, `opencode.yaml`, `cursor.yaml`, `copilot.yaml`, `windsurf.yaml`, `codex.yaml`, `agents.yaml`) to `~/.config/lola/targets/<id>.yaml`.
+   `gemini-cli.yaml`, `opencode.yaml`, `cursor.yaml`, `copilot.yaml`, `windsurf.yaml`, `codex.yaml`, `openclaw.yaml`, `agents.yaml`) to `~/.config/lola/targets/<id>.yaml`.
 2. Edit the copy.
 
 lola tells you each time:

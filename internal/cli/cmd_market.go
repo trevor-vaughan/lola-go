@@ -55,8 +55,8 @@ func (a *app) marketCmd() *cobra.Command {
 	var targets []string
 	cmd := &cobra.Command{
 		Use:     "market [<name> [<entry>]]",
-		Aliases: []string{"marketplace", "markets"},
-		Short:   "List, add and update the marketplaces whose catalogs you browse, and the ones lola knows",
+		Aliases: []string{"marketplace", "markets", "repo", "repository"},
+		Short:   "Manage the marketplaces you browse and the ones lola knows",
 		Long: "A marketplace is a catalog of modules, each with the source it is fetched from: Claude Code's\n" +
 			".claude-plugin/marketplace.json or a lola YAML catalog. Yours are shared by every scope, listed in\n" +
 			"$XDG_CONFIG_HOME/lola/markets.yaml; each fetched catalog is cached in $XDG_CACHE_HOME/lola/markets/.\n" +
@@ -81,7 +81,7 @@ func (a *app) marketCmd() *cobra.Command {
 		GroupID:                    groupCore,
 		Args:                       cobra.ArbitraryArgs,
 		SuggestionsMinimumDistance: 2,
-		ValidArgsFunction:          a.completeMarket,
+		ValidArgsFunction:          withAliasCompletions(a.completeMarket),
 	}
 	ns := nounSpec{
 		noun: "marketplace",
@@ -126,12 +126,22 @@ func (a *app) marketCmd() *cobra.Command {
 
 func (a *app) marketListCmd() *cobra.Command {
 	return &cobra.Command{
-		Use:               "list",
-		Aliases:           []string{"ls"},
-		Short:             "List your marketplaces",
-		Long:              "List your marketplaces as text: never the picker bare lola market opens on a terminal. Nothing is fetched.",
-		Example:           "  lola market list\n  lola market list --json",
-		Args:              cobra.NoArgs,
+		Use:     "list",
+		Aliases: []string{"ls"},
+		Short:   "List your marketplaces",
+		Long:    "List your marketplaces as text: never the picker bare lola market opens on a terminal. Nothing is fetched.",
+		Example: "  lola market list\n  lola market list --json",
+		Args: func(cmd *cobra.Command, args []string) error {
+			if len(args) == 0 {
+				return nil
+			}
+			// Python's lola market ls <name> showed one marketplace; lola market show does.
+			err := fmt.Errorf("unknown command %q for %q", args[0], cmd.CommandPath())
+			if len(args) > 2 {
+				return err
+			}
+			return errs.WithHints(err, runAs([]string{"lola", "market", "show"}, cmd, args))
+		},
 		ValidArgsFunction: cobra.NoFileCompletions,
 		RunE: func(cmd *cobra.Command, _ []string) error {
 			eng, err := a.engine()
@@ -294,7 +304,7 @@ func (a *app) marketUpdateCmd() *cobra.Command {
 	cmd := &cobra.Command{
 		Use:     "update [<name>...]",
 		Aliases: []string{"upgrade"},
-		Short:   "Fetch the named marketplaces' catalogs again and report what changed",
+		Short:   "Fetch marketplaces' catalogs again and report what changed",
 		Long: "Fetch the named marketplaces' catalogs again and report what changed; --all updates every\n" +
 			"marketplace you have. One that failed makes the run fail once the others are written.",
 		Example: "  lola market update acme\n  lola market update acme beta\n  lola market update acme --ssh-host git.example.com\n" +

@@ -150,17 +150,26 @@ func aliasedName(c *cobra.Command) string {
 	return c.Name() + " (" + strings.Join(c.Aliases, ", ") + ")"
 }
 
-// aliasedPad pads aliasedName to the widest sibling so command lists stay aligned.
+// maxCommandCell is the widest aliasedName a command list keeps on its Short's line; a wider one
+// takes a line of its own, so one long alias list does not push every Short toward the edge.
+const maxCommandCell = 25
+
+// aliasedPad pads aliasedName to the widest sibling of at most maxCommandCell so command lists stay
+// aligned. A wider name ends its line, and its Short starts the next at the list's column.
 func aliasedPad(c *cobra.Command) string {
-	width := len(aliasedName(c))
+	name := aliasedName(c)
+	width := 0
 	if p := c.Parent(); p != nil {
 		for _, s := range p.Commands() {
-			if s.IsAvailableCommand() && len(aliasedName(s)) > width {
-				width = len(aliasedName(s))
+			if n := len(aliasedName(s)); s.IsAvailableCommand() && n <= maxCommandCell && n > width {
+				width = n
 			}
 		}
 	}
-	return fmt.Sprintf("%-*s", width, aliasedName(c))
+	if len(name) > maxCommandCell {
+		return name + "\n" + strings.Repeat(" ", width+2)
+	}
+	return fmt.Sprintf("%-*s", width, name)
 }
 
 // aliasFlags gives cmd's flags the aliases in aliases (canonical name → aliases), defining each
@@ -246,6 +255,16 @@ func aliasCompletions(cmd *cobra.Command, args []string, toComplete string) ([]c
 		}
 	}
 	return out, cobra.ShellCompDirectiveNoFileComp
+}
+
+// withAliasCompletions offers a group's subcommand aliases (aliasCompletions) before what next
+// completes, for a group whose first argument is also a name (lola profile <name>).
+func withAliasCompletions(next cobra.CompletionFunc) cobra.CompletionFunc {
+	return func(cmd *cobra.Command, args []string, toComplete string) ([]cobra.Completion, cobra.ShellCompDirective) {
+		aliases, _ := aliasCompletions(cmd, args, toComplete)
+		rest, directive := next(cmd, args, toComplete)
+		return append(aliases, rest...), directive
+	}
 }
 
 // longHelpAsked reports whether args, the arguments cobra's help function received, ask for

@@ -19,6 +19,7 @@ var _ = Describe("state and event findings", func() {
 		Entry("pre-approved tools", warn("claude-code/allowed-tools"), true),
 		Entry("a permission mode", warn("claude-code/permission-mode"), true),
 		Entry("a load warning", target.Finding{Severity: target.SeverityWarn, Module: "kit", Kind: "module", Code: "module-warning", Text: "w"}, true),
+		Entry("a module note", target.Finding{Severity: target.SeverityInfo, Module: "kit", Kind: "module", Code: CodeModuleNote, Text: "n"}, true),
 		Entry("native executables", target.Finding{Severity: target.SeverityWarn, Module: "kit", Kind: "module", Code: CodeNativeExecutable, Text: "n"}, true),
 		Entry("a skipped artifact", target.Finding{Severity: target.SeveritySkip, Module: "kit", Target: "gemini-cli", Kind: "agent", Artifact: "r", Code: "x", Text: "t"}, true),
 		Entry("declined runtime hooks", warn("claude-code/runtime-hooks-declined"), false),

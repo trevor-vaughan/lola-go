@@ -32,15 +32,15 @@ func (e *DeletesRefusedError) Is(target error) bool { return target == errs.ErrN
 // whose root is root.
 type droppedTarget struct{ root, module, target string }
 
-// leftCopy is a skill's own copy that a target no longer writes because the agents target
-// delivers the skill: dir, relative to the target's root, of module's skill for target, at the
+// leftCopy is a skill's own copy that a target no longer writes because the shared-skill
+// provider (sharedSkillProvider) delivers the skill: dir, relative to the target's root, of module's skill for target, at the
 // scope whose root is root.
 type leftCopy struct{ root, module, target, dir string }
 
-// leftToAgents reads module's findings at sc for skill-via-agents (planModule's agents pre-pass):
+// leftToAgents reads module's findings at sc for skill-via-agents (planModule's provider pre-pass):
 // for each, the skill's directory in each skill destination of the target that gave it, for the
 // era sc declares. A plan that deletes files there deletes the copy that target wrote before
-// agents delivered the skill.
+// the provider delivered the skill.
 func (e *Engine) leftToAgents(sc Scope, module string, finds []target.Finding) ([]leftCopy, error) {
 	var out []leftCopy
 	var tv map[string]string

@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # Scenario A: the Python lola installs fixture modules from a folder, a git server and a zip
 # into /work/proj (review for claude-code, gemini-cli, opencode, cursor, copilot-cli and
-# copilot-vscode; kit for claude-code and, through --workspace, the unmappable openclaw, so neither
-# of kit's records migrates) and at user scope, and one from a
+# copilot-vscode; kit for claude-code and, through --workspace, openclaw, which is not installed
+# there, so neither of kit's records migrates) and at user scope, and one from a
 # folder with content_dirname "/" beside a module/ directory. It registers the marketplace general
 # from a git repository (git+ URL) whose catalog is the only .yml at its root (catalog.yml, which
 # lola's own lookup does not try), and the same one again as off, disabled.

@@ -36,7 +36,7 @@ license: MIT
 homepage: https://example.com
 repository: https://example.com/repo.git
 keywords: [review, git]
-targets: [claude-code]          # restrict which assistants it supports: claude-code, gemini-cli, opencode, cursor, copilot, windsurf, codex, agents (skills only)
+targets: [claude-code]          # restrict which assistants it supports: claude-code, gemini-cli, opencode, cursor, copilot, windsurf, codex, openclaw, agents (skills only)
 hooks: {pre-install: setup.sh}  # executable, path relative to the module root; run only with your consent (below)
 vars:                           # what templates read as vars, with defaults (../reference/templates.md, Vars)
   language: go
@@ -82,7 +82,8 @@ in rules.
 
 A rule whose remaining text starts with `---` gets an empty `---` block first, so that
 text is never read as the rule's frontmatter. A module-root `INSTRUCTIONS.md` or `AGENTS.md` is not
-installed; lola warns and suggests moving it to `rules/`. `lola install --no-rules` installs
+installed: a module may ship one for its contributors. lola notes it (an `info` finding, which
+`--strict` never fails on) and suggests moving it to `rules/` to deliver it. `lola install --no-rules` installs
 everything else and records `rules: false` on the module's entry in the scope's manifest
 (`.lola/project.yml`, or your default profile, `default.yml`, at user scope: which modules and targets you want), so
 later renders keep it off; `--rules` turns them back on.
@@ -150,7 +151,8 @@ not stored, so later installs from your cache do not repeat them.
 **Agent Plugins packages** (root `plugin.json`):
 
 - The manifest takes only `$schema`, `name`, `version`, `description`, `author`, `homepage`,
-  `repository`, `license`, `keywords` and `extensions`; anything else is an error. `name` uses
+  `repository`, `license`, `keywords` and `extensions`. Any other field is ignored with a
+  warning, and the package loads, as Agent Plugins requires; lola keeps nothing of it. `name` uses
   `a-z`, `0-9`, `.` and `-`, starts and ends with a letter or digit, has no `--` or `..`, and is
   at most 64 characters.
 - Each `skills/<name>/SKILL.md` is a skill. One that breaks the
@@ -158,16 +160,21 @@ not stored, so later installs from your cache do not repeat them.
   a `description` of 1 to 1024 characters, a `compatibility` of at most 500; limits count
   characters) is skipped with a warning, as is a `skills` that is not a directory. A package
   that declares nothing lola can install is an error ("declares nothing lola can install").
-- `mcp.json` is checked strictly; any problem is an error. It needs:
-  - exactly `$schema` and `mcpServers`;
-  - server types `stdio`, `streamable-http` and `sse`;
-  - a `command` that is one bare name or a `./` path, without `..` or control characters;
-  - no `PLUGIN_ROOT` or `PLUGIN_DATA` in `env`;
-  - a `cwd` under `./`, `${PLUGIN_ROOT}` or `${PLUGIN_DATA}` that stays inside it;
-  - `http(s)` URLs without user information or a fragment, `https` unless the host is loopback;
-  - no placeholders in `command`, `url` or headers, and tab as the only control character in
-    header values;
-  - no `null` where the schema wants a type.
+- `mcp.json` is checked strictly, with the failure boundaries Agent Plugins sets: an `mcp.json`
+  that is not valid JSON or breaks a top-level rule disables the package's MCP servers, and a
+  server that breaks a rule is skipped; each with a warning, and the rest of the package loads.
+  An `mcp.json` lola cannot read (permission denied, an I/O error) is an error, not a warning.
+  - The file needs exactly `$schema` and `mcpServers`, with no key repeated.
+  - Each server needs:
+    - a name lola can use as an MCP server name;
+    - a type of `stdio`, `streamable-http` or `sse`;
+    - a `command` that is one bare name or a `./` path, without `..` or control characters;
+    - no `PLUGIN_ROOT` or `PLUGIN_DATA` in `env`;
+    - a `cwd` under `./`, `${PLUGIN_ROOT}` or `${PLUGIN_DATA}` that stays inside it;
+    - `http(s)` URLs without user information or a fragment, `https` unless the host is loopback;
+    - no placeholders in `command`, `url` or headers, and tab as the only control character in
+      header values;
+    - no `null` where the schema wants a type.
 - lola puts `PLUGIN_ROOT` and `PLUGIN_DATA` in the environment of every stdio server of
   `mcp.json`. Any other `${NAME}` in a stdio server's `args`, `env` or `cwd` is kept, with a warning: Agent Plugins
   treats it as literal text, but your assistants expand it.

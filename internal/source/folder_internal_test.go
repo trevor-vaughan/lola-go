@@ -1,6 +1,7 @@
 package source
 
 import (
+	"context"
 	"os"
 	"path/filepath"
 	"runtime"
@@ -8,6 +9,7 @@ import (
 	. "github.com/onsi/ginkgo/v2"
 	. "github.com/onsi/gomega"
 
+	"github.com/trevor-vaughan/lola-go/internal/errs"
 	"github.com/trevor-vaughan/lola-go/internal/testenv"
 )
 
@@ -69,5 +71,26 @@ var _ = Describe("copyFile", func() {
 		Expect(os.Symlink(filepath.Join(outside, "secret"), filepath.Join(dir, "ref", "a.md"))).To(Succeed())
 		_, err = root.Open(filepath.FromSlash(target))
 		Expect(err).To(HaveOccurred(), "the root never opens a file outside the source")
+	})
+})
+
+var _ = Describe("copyFiles", func() {
+	It("names a staging write that fails as lola's own, never as an unreadable source", func() {
+		if os.Geteuid() == 0 || runtime.GOOS == "windows" {
+			Skip("root, and Windows, write past permission bits")
+		}
+		dir := testenv.Isolate()
+		src, dst := filepath.Join(dir, "m"), filepath.Join(dir, "staged")
+		Expect(os.MkdirAll(src, 0o755)).To(Succeed())
+		Expect(os.WriteFile(filepath.Join(src, "a.md"), []byte("A"), 0o644)).To(Succeed())
+		Expect(os.Mkdir(dst, 0o500)).To(Succeed())
+		DeferCleanup(os.Chmod, dst, os.FileMode(0o755))
+
+		c := &copier{boundary: src, mode: listWalk, left: maxEntries}
+		_, _, err := c.copyFiles(context.Background(), src, dst, []string{"a.md"}, false, "", nil)
+		Expect(err).To(MatchError(ContainSubstring("a.md")))
+		Expect(err).To(MatchError(ContainSubstring("permission denied")))
+		Expect(err).NotTo(MatchError(ContainSubstring("lola cannot read it")))
+		Expect(errs.Hints(err)).To(BeEmpty())
 	})
 })

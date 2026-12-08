@@ -170,7 +170,7 @@ eras:
 
 		dest, err := st.Destinations(target.User, testenv.Isolate())
 		Expect(err).NotTo(HaveOccurred())
-		Expect(dest.Dirs).To(Equal([]target.DestDir{{Kind: "agent", Path: ".scoped/agents", Ext: ".md"}}))
+		Expect(dest.Dirs).To(Equal([]target.DestDir{{Kind: "agent", Path: ".scoped/agents", Ext: ".md", Mech: "markdown-file"}}))
 	})
 	Describe("rules-dir with ext, frontmatter and flat", func() {
 		rulesTarget := func(entry string) target.Target {
@@ -203,7 +203,7 @@ eras:
 			}))
 			dest, err := t.Destinations(target.Project, testenv.Isolate())
 			Expect(err).NotTo(HaveOccurred())
-			Expect(dest.Dirs).To(Equal([]target.DestDir{{Kind: "rule", Path: ".r/instructions", Ext: ".instructions.md"}}))
+			Expect(dest.Dirs).To(Equal([]target.DestDir{{Kind: "rule", Path: ".r/instructions", Ext: ".instructions.md", Mech: "rules-dir"}}))
 		})
 
 		It("writes <module>/<rule><ext> with a boolean frontmatter value", func() {

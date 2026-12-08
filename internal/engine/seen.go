@@ -13,7 +13,7 @@ import (
 )
 
 // isState reports whether f says what a module is rather than what a run did: a safety finding
-// about a module that is a component's pre-approved tools or permission mode, a load warning, the
+// about a module that is a component's pre-approved tools or permission mode, a load warning or note, the
 // module's native executables, or an artifact skipped or, under --force, rendered anyway. Its key
 // is recorded in lock.json (ledger.Entry.Safety), so a later run that shows it again reports it as
 // seen. Every other finding is an event: new on every run, never recorded.
@@ -23,7 +23,7 @@ func isState(f target.Finding) bool {
 	}
 	switch {
 	case strings.HasSuffix(f.Code, "/allowed-tools"), strings.HasSuffix(f.Code, "/permission-mode"),
-		f.Code == "module-warning", f.Code == CodeNativeExecutable:
+		f.Code == "module-warning", f.Code == CodeModuleNote, f.Code == CodeNativeExecutable:
 		return true
 	}
 	return (f.Severity == target.SeveritySkip || f.Forced) && f.Artifact != ""

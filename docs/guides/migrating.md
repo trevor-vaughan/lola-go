@@ -19,9 +19,12 @@ consents to a hook; `--trust=<kinds>` does.
 
 1. **Reads the Python lola's home** (`$LOLA_HOME`, else `~/.lola`).
 2. **Finds its records**: every project, and user scope, where the Python lola installed a module
-   for Claude Code, Gemini CLI, OpenCode, Cursor or GitHub Copilot (its `copilot-cli` and
-   `copilot-vscode` both become lola's `copilot`), and that assistant is installed or set up there
-   ([From another machine](#from-another-machine)).
+   for Claude Code, Gemini CLI, OpenCode, Cursor, GitHub Copilot (its `copilot-cli` and
+   `copilot-vscode` both become lola's `copilot`) or OpenClaw, and that assistant is installed or
+   set up there ([From another machine](#from-another-machine)). An OpenClaw install's place is
+   the workspace it went to (`--workspace`, default `~/.openclaw/workspace`): lola installs it
+   there as a project, the way `lola install -C <workspace> -t openclaw` does, so its skills stay
+   in `<workspace>/skills/`.
 3. **Checks each source.** Before it plans anything else, lola fetches each source and checks
    that the module it finds there has every skill, command, agent and MCP server the Python lola
    recorded (a skill it renamed to `<module>_<skill>` counts as `<skill>`). If not, the record is
@@ -156,8 +159,6 @@ flowchart TD
 
 Each of these is listed with its file, and how to remove it by hand:
 
-- Installs for OpenClaw. Their files stay exactly as they are, though
-  `--map-target` can install their modules for an assistant lola has.
 - Modules with no recorded source or a source lola cannot fetch (`git://`, `.tar.bz2`, …).
 - Instruction blocks (`<!-- lola:module:<name>:start -->` in `CLAUDE.md`, `GEMINI.md`,
   `AGENTS.md`, `.github/copilot-instructions.md`, and at user scope `~/.claude/CLAUDE.md`,
@@ -176,7 +177,7 @@ lola keeps rules as files of their own instead of blocks in your instruction fil
 ([Module layout](authoring-modules.md#module-layout)).
 
 A module's installs in one project (or at user scope) migrate together or not at all: when one
-of them cannot be migrated (say, the module is also installed for OpenClaw there), the others stay
+of them cannot be migrated (say, the module is also installed there for an assistant lola has no target for), the others stay
 with it, since they share the Python lola's copy of the module.
 
 ### Before anything is written

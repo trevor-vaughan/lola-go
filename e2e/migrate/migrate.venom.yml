@@ -36,7 +36,7 @@ testcases:
           - result.code ShouldEqual 0
           - result.systemout ShouldContainSubstring "plan (dry run; nothing was written):"
           - result.systemout ShouldContainSubstring "install review (claude-code, gemini-cli, opencode, cursor, copilot)"
-          - result.systemout ShouldContainSubstring "unmappable kit (openclaw)"
+          - 'result.systemout ShouldContainSubstring "unmappable kit (openclaw): openclaw is not installed here"'
           - result.systemout ShouldContainSubstring "kept with kit for openclaw, which lola-go cannot migrate"
           - 'result.systemout ShouldContainSubstring "marketplaces:"'
           - result.systemout ShouldContainSubstring "register general from http://127.0.0.1:8765/market.git"

@@ -7,6 +7,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"runtime"
+	"strings"
 
 	. "github.com/onsi/ginkgo/v2"
 	. "github.com/onsi/gomega"
@@ -131,6 +132,28 @@ var _ = Describe("Fetch of a folder", func() {
 		_, err := source.Fetch(ctx, source.Spec{Kind: source.KindFolder, Location: src, Path: "nope\x1b[31mRED"}, staging)
 		Expect(err).To(MatchError(ContainSubstring(`--path "nope?[31mRED"`)))
 	})
+
+	DescribeTable("reports what it cannot read in the source, coached, and leaves nothing staged",
+		func(locked, want string) {
+			if os.Geteuid() == 0 || runtime.GOOS == "windows" {
+				Skip("root, and Windows, read past permission bits")
+			}
+			writeTree(src, map[string]string{"skills/s/SKILL.md": "S", "shared/x.md": "X"})
+			Expect(os.Symlink("../shared/x.md", filepath.Join(src, "skills", "b.md"))).To(Succeed())
+			at := filepath.Join(src, locked)
+			Expect(os.Chmod(at, 0)).To(Succeed())
+			DeferCleanup(os.Chmod, at, os.FileMode(0o755))
+			_, err := source.Fetch(ctx, source.Spec{Kind: source.KindFolder, Location: src, Path: "skills"}, staging)
+			Expect(err).To(MatchError(strings.ReplaceAll(want, "SRC", filepath.Join(src, "skills")) + ": lola cannot read it: permission denied"))
+			Expect(errs.Hints(err)).To(Equal([]string{"check that you can read the source's files, then try again"}))
+			entries, _ := os.ReadDir(staging)
+			Expect(entries).To(BeEmpty())
+		},
+		Entry("a file", "skills/s/SKILL.md", "s/SKILL.md"),
+		Entry("a directory", "skills/s", "s"),
+		Entry("the file a link names, named from the source's top as link errors are", "shared/x.md", "skills/b.md"),
+		Entry("the module root", "skills", "SRC"),
+	)
 
 	It("refuses an absolute symlink and leaves nothing staged", func() {
 		writeTree(src, map[string]string{"commands/a.md": "A"})

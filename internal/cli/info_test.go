@@ -87,6 +87,14 @@ var _ = Describe("lola info", func() {
 		Expect(r.out).NotTo(ContainSubstring("\x1b"))
 	})
 
+	It("info of a module with no version heads it with its name alone", func() {
+		bare := filepath.Join(tmp, "src", "bare")
+		writeTree(bare, map[string]string{"skills/s/SKILL.md": "---\nname: s\ndescription: d\n---\nbody\n"})
+		r := lola("info", bare, "-C", proj, "-t", "claude-code")
+		Expect(r.code).To(Equal(0), r.err)
+		Expect(r.out).To(HavePrefix("bare\n"))
+	})
+
 	It("info of an installed module lists the MCP servers it runs and says they are installed", func() {
 		r := lola("install", kit, "-C", proj, "-t", "claude-code", "--trust=hooks,runtime-hooks", "--unseen")
 		Expect(r.code).To(Equal(0), r.err)
@@ -508,7 +516,7 @@ var _ = Describe("lola info", func() {
 
 	It("cache add and cache list JSON keep the module identity and contents", func() {
 		keys := []string{"name", "description", "version", "digest", "commit", "format", "source", "type", "heads", "skills", "commands", "agents",
-			"mcp_servers", "rules", "hooks", "warnings", "vars", "templates", "partials", "attributes"}
+			"mcp_servers", "rules", "hooks", "warnings", "notes", "vars", "templates", "partials", "attributes"}
 		r := lola("cache", "add", kit, "--json")
 		Expect(r.code).To(Equal(0), r.err)
 		var added map[string]any

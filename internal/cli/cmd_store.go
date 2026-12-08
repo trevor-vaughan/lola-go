@@ -44,8 +44,9 @@ func (a *app) completeStored(_ *cobra.Command, _ []string, toComplete string) ([
 func (a *app) addStoreCommands(root *cobra.Command) {
 	root.AddCommand(a.searchCmd(), a.initCmd())
 	cache := &cobra.Command{
-		Use:   "cache",
-		Short: "Manage your module cache",
+		Use:     "cache",
+		Aliases: []string{"mod"},
+		Short:   "Manage your module cache",
 		Long: "Your cache is lola's machine-wide copy of fetched modules ($XDG_CACHE_HOME/lola/modules).\n" +
 			"Installing renders from it; removing a module here does not touch installed files.\n" +
 			"With no subcommand, lists the cache.",
@@ -57,6 +58,16 @@ func (a *app) addStoreCommands(root *cobra.Command) {
 		RunE: func(cmd *cobra.Command, args []string) error {
 			if len(args) == 0 {
 				return a.cacheListRun(cmd, args)
+			}
+			// lola mod (Python's name for this group) had info and init, which are top-level here.
+			if top, rest, err := cmd.Root().Find(args); err == nil && top.Parent() == cmd.Root() && top != cmd {
+				// Under the cache, uninstall means the cache's own removal; lola uninstall would touch a project.
+				if top.Name() == "uninstall" {
+					return errs.WithHints(fmt.Errorf("uninstall is not a %s command; it is lola cache rm", cmd.CommandPath()),
+						runAs([]string{"lola", "cache", "rm"}, cmd, rest))
+				}
+				return errs.WithHints(fmt.Errorf("unknown command %q for %q", args[0], cmd.CommandPath()),
+					"it is not a cache command: "+runAs([]string{"lola", args[0]}, cmd, rest), "see: "+cmd.CommandPath()+" --help")
 			}
 			return a.groupRunE(cmd, args)
 		},
@@ -70,7 +81,7 @@ func printModuleView(w io.Writer, s style, mv engine.ModuleView) {
 		fmt.Fprintf(w, "%s\t%s\t%s\t%s\t%s\n", mv.Name, mv.Version, mv.Digest, mv.Format, mv.Source)
 		return
 	}
-	fmt.Fprintf(w, "%s %s\n", mv.Name, mv.Version)
+	fmt.Fprintln(w, strings.TrimSuffix(mv.Name+" "+mv.Version, " "))
 	if mv.Description != "" {
 		fmt.Fprintf(w, "  %s\n", mv.Description)
 	}
@@ -117,6 +128,9 @@ func printModuleView(w io.Writer, s style, mv engine.ModuleView) {
 	}
 	for _, warn := range mv.Warnings {
 		fmt.Fprintln(w, s.warn(warn))
+	}
+	for _, n := range mv.Notes {
+		fmt.Fprintln(w, s.info(n))
 	}
 }
 
@@ -552,7 +566,7 @@ func (a *app) initCmd() *cobra.Command {
 	var yes bool
 	cmd := &cobra.Command{
 		Use:   "init [dir]",
-		Short: "Create a new module in a directory (default: the current one)",
+		Short: "Create a new module in a directory (default: this one)",
 		Long: "Scaffold a module named after the directory. The default format is an Agent Plugins package:\n" +
 			"plugin.json, a portable skill and a dev.getlola command. --format lola writes the native layout:\n" +
 			"lola.yml, one skill and one command.\n" +

@@ -130,6 +130,17 @@ var _ = Describe("shell completion", func() {
 		Expect(got).To(BeEmpty(), "kit is given")
 	})
 
+	DescribeTable("a group whose first argument is also a name offers its subcommand aliases first",
+		func(group, alias string) {
+			got, _ := completions(group, alias)
+			Expect(got).NotTo(BeEmpty())
+			Expect(got[0]).To(HavePrefix(alias+"\t"), "cobra never offers an alias itself; withAliasCompletions does")
+		},
+		Entry("profile mv", "profile", "mv"),
+		Entry("market ls", "market", "ls"),
+		Entry("trash undo", "trash", "undo"),
+	)
+
 	It("lola trash offers its runs, newest first with their command, then a run's originals", func() {
 		writeTree(proj, map[string]string{"notes.md": "n\n", "old.md": "o\n"})
 		at := time.Date(2026, 11, 3, 12, 0, 0, 0, time.UTC)
@@ -195,34 +206,34 @@ var _ = Describe("shell completion", func() {
 	It("-t offers the assistants found here first, saying where, and the rest as not found", func() {
 		got, d := completions("install", "x", "-t", "")
 		Expect(got).To(Equal([]string{"claude-code\tnot found on this machine", "gemini-cli\tnot found on this machine",
-			"opencode\tnot found on this machine", "cursor\tnot found on this machine", "copilot\tnot found on this machine", "windsurf\tnot found on this machine", "codex\tnot found on this machine", "agents\t" + agentsReaders}))
+			"opencode\tnot found on this machine", "cursor\tnot found on this machine", "copilot\tnot found on this machine", "windsurf\tnot found on this machine", "codex\tnot found on this machine", "openclaw\tnot found on this machine", "agents\t" + agentsReaders}))
 		Expect(d).To(Equal(dirOrdered))
 		fakeAssistant(tmp, "opencode", "1.0")
 		got, _ = completions("install", "x", "-t", "")
 		Expect(got).To(Equal([]string{"opencode\tfound at " + filepath.Join(tmp, "bin", "opencode"),
-			"claude-code\tnot found on this machine", "gemini-cli\tnot found on this machine", "cursor\tnot found on this machine", "copilot\tnot found on this machine", "windsurf\tnot found on this machine", "codex\tnot found on this machine", "agents\t" + agentsReaders}))
+			"claude-code\tnot found on this machine", "gemini-cli\tnot found on this machine", "cursor\tnot found on this machine", "copilot\tnot found on this machine", "windsurf\tnot found on this machine", "codex\tnot found on this machine", "openclaw\tnot found on this machine", "agents\t" + agentsReaders}))
 		got, _ = completions("list", "-t", "opencode,")
 		Expect(got).To(Equal([]string{"opencode,claude-code\tnot found on this machine", "opencode,gemini-cli\tnot found on this machine",
-			"opencode,cursor\tnot found on this machine", "opencode,copilot\tnot found on this machine", "opencode,windsurf\tnot found on this machine", "opencode,codex\tnot found on this machine", "opencode,agents\t" + agentsReaders}))
+			"opencode,cursor\tnot found on this machine", "opencode,copilot\tnot found on this machine", "opencode,windsurf\tnot found on this machine", "opencode,codex\tnot found on this machine", "opencode,openclaw\tnot found on this machine", "opencode,agents\t" + agentsReaders}))
 	})
 
 	It("-t offers agents last, as set up where the command's scope has .agents/skills", func() {
 		Expect(os.MkdirAll(filepath.Join(proj, ".agents", "skills"), 0o755)).To(Succeed())
 		got, _ := completions("install", "x", "-C", proj, "-t", "")
-		Expect(got).To(HaveLen(8))
-		Expect(got[7]).To(Equal("agents\tset up here"))
+		Expect(got).To(HaveLen(9))
+		Expect(got[8]).To(Equal("agents\tset up here"))
 		got, _ = completions("install", "x", "--user", "-t", "")
-		Expect(got[7]).To(Equal("agents\t"+agentsReaders), "the user scope has no .agents/skills")
+		Expect(got[8]).To(Equal("agents\t"+agentsReaders), "the user scope has no .agents/skills")
 		got, _ = completions("install", "x", "-C", proj, "--scope", "both", "-t", "")
-		Expect(got[7]).To(Equal("agents\tset up here"), "set up in one of the run's scopes")
+		Expect(got[8]).To(Equal("agents\tset up here"), "set up in one of the run's scopes")
 		Expect(os.RemoveAll(filepath.Join(proj, ".agents"))).To(Succeed())
 		Expect(os.MkdirAll(filepath.Join(os.Getenv("HOME"), ".agents", "skills"), 0o755)).To(Succeed())
 		got, _ = completions("install", "x", "--user", "-t", "")
-		Expect(got[7]).To(Equal("agents\tset up here"))
+		Expect(got[8]).To(Equal("agents\tset up here"))
 		got, _ = completions("install", "x", "-C", proj, "--scope", "both", "-t", "")
-		Expect(got[7]).To(Equal("agents\tset up here"), "set up in the other of the run's scopes")
+		Expect(got[8]).To(Equal("agents\tset up here"), "set up in the other of the run's scopes")
 		got, _ = completions("install", "x", "-C", proj, "--scope", "project", "-t", "")
-		Expect(got[7]).To(Equal("agents\t" + agentsReaders))
+		Expect(got[8]).To(Equal("agents\t" + agentsReaders))
 	})
 
 	It("writes nothing", func() {

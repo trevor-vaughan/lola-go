@@ -18,7 +18,7 @@ The output formats lola's commands share. It is split out of [usage](../usage.md
   - `--plain`, `--json` and `--strict` are unchanged, and `--json` lists every finding.
 - A run's report (`install`, `uninstall`, `sync`, `update` and the `lola profile` actions that
   apply) has these sections, each under a `Title:` line (bold on a terminal) and omitted when
-  empty: `Runtime hooks — new`, `Warnings — new`, `Skipped — new`, `Hooks and scripts`, `MCP
+  empty: `Runtime hooks — new`, `Warnings`, `Skipped`, `Hooks and scripts`, `MCP
   servers`, `Notices`, `Unchanged since last run`, `Files`, `Removed` (`To remove` in a plan),
   then the outcome. A dry run of `install`, `sync` or `update` that would change nothing (no
   step, edit, pin or removal, every runtime hook granted or declined as before, no warning or
@@ -30,7 +30,7 @@ The output formats lola's commands share. It is split out of [usage](../usage.md
   - A safety warning or skip, or a runtime hook, is new when lola has not shown it for that module
     before.
     - In `lock.json` a module's entry records `safety`, the keys of its state findings
-      (pre-approved tools, permission modes, load warnings, native executables, skipped artifacts
+      (pre-approved tools, permission modes, load warnings and notes, native executables, skipped artifacts
       and those `--force` rendered anyway, a fact apart from the skip, and runtime hooks, declined
       or installed), on every run that is not a dry run, whatever the output mode.
     - A changed tool list, or a changed hook, is new again, while an unchanged one stays seen when

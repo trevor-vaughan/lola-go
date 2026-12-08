@@ -218,7 +218,7 @@ func (a *app) profileCmd() *cobra.Command {
 		GroupID:                    groupCore,
 		Args:                       cobra.ArbitraryArgs,
 		SuggestionsMinimumDistance: 2,
-		ValidArgsFunction:          a.completeProfileArgs((*engine.Engine).ProfileNames, false),
+		ValidArgsFunction:          withAliasCompletions(a.completeProfileArgs((*engine.Engine).ProfileNames, false)),
 	}
 	ns := nounSpec{noun: "profile", bare: a.listProfiles, show: a.showProfile, exists: a.profileExists,
 		retired: map[string]string{"uninstall": "rm"}}
@@ -256,7 +256,7 @@ func (a *app) profileListCmd() *cobra.Command {
 func (a *app) profileShowCmd() *cobra.Command {
 	return &cobra.Command{
 		Use:               "show <name>",
-		Short:             "Show a profile and the layer each of its modules comes from",
+		Short:             "Show a profile and the layer each module comes from",
 		Long:              "Show the profile and, per scope, the layer each of its modules comes from. lola profile <name> is the same.",
 		Example:           profileShowGuide.example(),
 		Args:              profileShowGuide.args(1),
@@ -354,7 +354,7 @@ func (a *app) profileEditCmd() *cobra.Command {
 	cmd := &cobra.Command{
 		Use:     "edit [<name>] <module>...",
 		Aliases: []string{"pick", "modify"},
-		Short:   "Change a profile's modules and picks, as lola install would",
+		Short:   "Change a profile's modules and picks",
 		Long: "Change the named profile's modules and their picks, as lola install would, applying it in each scope\n" +
 			"it is on; with no name, the profile edits go to. With no module on a terminal, open the pages.\n" +
 			"--new makes the profile first; --bundle sets a bundle's members.",
@@ -406,7 +406,7 @@ func (a *app) profileMoveCmd() *cobra.Command {
 	cmd := &cobra.Command{
 		Use:     "move <module>...",
 		Aliases: []string{"mv"},
-		Short:   "Move modules' entries from a profile, base or project.yml into another",
+		Short:   "Move modules between profiles, base and project.yml",
 		Long: "Move the modules' entries, keeping their version, from the layer each comes from (or --from's) to\n" +
 			"--to: a profile, or base. Into a profile that is off, --switch turns it on and --keep-off leaves it\n" +
 			"off, removing the modules' files here; without either a terminal asks. With --user and -C, the\n" +
@@ -450,7 +450,7 @@ func (a *app) profileSplitCmd() *cobra.Command {
 	var to string
 	cmd := &cobra.Command{
 		Use:   "split <name>",
-		Short: "Split a profile of bundle: and modules: into a bundle and a profile of the modules",
+		Short: "Split a profile's bundle: and modules: into two",
 		Long: "Split a profile that lists both bundle: and modules: into a bundle and a new profile of its modules,\n" +
 			"<name>-modules unless --to names it. It shows the plan and asks on a terminal (-y and --force answer).",
 		Example: profileSplitGuide.example(),
@@ -495,7 +495,7 @@ func (a *app) profileAddCmd() *cobra.Command {
 	cmd := &cobra.Command{
 		Use:     "add <source> [<name>]",
 		Aliases: []string{"get"},
-		Short:   "Fetch a remote profile from a git repository or https archive",
+		Short:   "Fetch a remote profile from git or an https archive",
 		Long: "Fetch the profiles/ of <source>, a git repository or https archive, show the profile named (on a\n" +
 			"terminal with none named, the one you pick) and its content, and ask before adding it; off a terminal\n" +
 			"--trust answers. Nothing is turned on.",
@@ -564,7 +564,7 @@ func (a *app) profileUpdateCmd() *cobra.Command {
 	cmd := &cobra.Command{
 		Use:     "update [<name>...]",
 		Aliases: []string{"upgrade"},
-		Short:   "Fetch remote profiles again, show what changed, ask, and apply",
+		Short:   "Fetch remote profiles again, show and apply changes",
 		Long: "Fetch the named remote profiles again, or with --all every one you have; show what changed and ask\n" +
 			"about each (off a terminal --trust answers), then apply the changes in each scope they are on.",
 		Example: "  lola profile update go\n  lola profile update --all\n  lola profile update go --user --trust -y",
@@ -607,7 +607,7 @@ func (a *app) profileRmCmd() *cobra.Command {
 	cmd := &cobra.Command{
 		Use:     "rm <name>",
 		Aliases: []string{"remove", "delete", "del", "erase"},
-		Short:   "Delete a profile of yours (to the trash) or a remote one",
+		Short:   "Delete your profile (to the trash) or a remote one",
 		Long: "Delete a profile of yours, which goes to the trash, or a remote one. It asks on a terminal (-y\n" +
 			"answers) and refuses a profile in use in user scope or the project here unless --force.",
 		Example: profileRmGuide.example(),

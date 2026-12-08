@@ -646,7 +646,8 @@ func loadRules(dir string, m *Module) error {
 		_, err := os.Stat(filepath.Join(dir, f))
 		switch {
 		case err == nil:
-			m.Warnings = append(m.Warnings, f+" in a module is not installed: lola never edits your assistants' "+
+			// A note, not a warning: a module may ship AGENTS.md for its contributors.
+			m.Notes = append(m.Notes, f+" in a module is not installed: lola never edits your assistants' "+
 				"instruction files. Move it to rules/<topic>.md to ship it as always-on rules")
 		case !errors.Is(err, fs.ErrNotExist):
 			return err

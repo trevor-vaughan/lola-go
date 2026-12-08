@@ -5,6 +5,7 @@ import (
 	"os"
 	"slices"
 	"strings"
+	"unicode/utf8"
 
 	. "github.com/onsi/ginkgo/v2"
 	. "github.com/onsi/gomega"
@@ -41,6 +42,37 @@ var _ = Describe("command-tree conventions", func() {
 			Expect(c.Short).NotTo(BeEmpty(), c.CommandPath())
 			Expect(c.Example).NotTo(BeEmpty(), c.CommandPath())
 		}
+	})
+
+	It("fits every command list in 80 columns, each Short starting at its list's column", func() {
+		var over []string
+		for _, c := range commands() {
+			var subs []*cobra.Command
+			for _, s := range c.Commands() {
+				if s.IsAvailableCommand() || s.Name() == "help" {
+					subs = append(subs, s)
+				}
+			}
+			if len(subs) == 0 {
+				continue
+			}
+			args := append([]string{"help"}, strings.Fields(c.CommandPath())[1:]...)
+			lines := strings.Split(lola(append(args, "--short")...).out, "\n")
+			col := -1
+			for _, s := range subs {
+				i := slices.IndexFunc(lines, func(l string) bool { return strings.HasSuffix(l, " "+s.Short) })
+				Expect(i).To(BeNumerically(">=", 0), "%s: no row for %s", c.CommandPath(), s.Name())
+				at := utf8.RuneCountInString(lines[i]) - utf8.RuneCountInString(s.Short)
+				if col < 0 {
+					col = at
+				}
+				Expect(at).To(Equal(col), "%s %s: its Short starts at another column", c.CommandPath(), s.Name())
+				if n := utf8.RuneCountInString(lines[i]); n > 80 {
+					over = append(over, fmt.Sprintf("%s %s: %d columns", c.CommandPath(), s.Name(), n))
+				}
+			}
+		}
+		Expect(over).To(BeEmpty())
 	})
 
 	It("keeps help short: one-line Short, Long of 15 lines at most, Use and flag usages one short line", func() {

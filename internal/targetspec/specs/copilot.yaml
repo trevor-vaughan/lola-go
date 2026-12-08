@@ -8,7 +8,7 @@
 #                 https://docs.github.com/en/copilot/reference/custom-agents-configuration
 #   mcp           https://docs.github.com/en/copilot/how-tos/copilot-cli/customize-copilot/add-mcp-servers
 #   skills        https://docs.github.com/en/copilot/how-tos/copilot-cli/customize-copilot/add-skills
-#                 https://code.visualstudio.com/docs/copilot/reference/mcp-configuration
+#                 https://code.visualstudio.com/docs/agent-customization/agent-skills
 #   mcp (CLI)     https://docs.github.com/en/copilot/reference/copilot-cli-reference/cli-command-reference
 # Project MCP servers go to .mcp.json, which VS Code's Copilot and Copilot CLI read (VS Code never
 # reads .github/mcp.json) and claude-code writes too, in the same shape: lola writes it once.
