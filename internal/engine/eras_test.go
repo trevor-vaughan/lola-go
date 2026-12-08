@@ -428,6 +428,21 @@ var _ = Describe("an installed assistant older than the first era lola knows", f
 			HaveField("Hint", "upgrade gemini-cli to 0.26 or later"))))
 	})
 
+	It("does not fail --strict, which only the module's findings do", func() {
+		gemini("0.25.0")
+		reg, err := targets.Load(p)
+		Expect(err).NotTo(HaveOccurred())
+		e := engine.New(p, reg)
+		e.Getwd = func() (string, error) { return proj, nil }
+		res, err := e.InstallAll(context.Background(), engine.InstallSpec{Cwd: proj, Modules: []engine.InstallRequest{{Arg: mod}},
+			Options: engine.Options{Targets: []string{"gemini-cli"}, Strict: true},
+			Scopes: []engine.ScopeInstall{{ScopeChoice: engine.ScopeChoice{Scope: engine.Scope{Kind: target.Project, ProjectDir: proj}, Source: engine.SourceFlag},
+				Targets: []string{"gemini-cli"}}}})
+		Expect(err).NotTo(HaveOccurred())
+		Expect(versionFindings(res)).To(ConsistOf(HaveField("Code", "version/installed-before-first-era")))
+		Expect(filepath.Join(proj, ".gemini", "skills", "s", "SKILL.md")).To(BeAnExistingFile())
+	})
+
 	It("says nothing for 0.26.0, or for no gemini on PATH", func() {
 		gemini("0.26.0")
 		res, err := install(proj)

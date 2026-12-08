@@ -1,6 +1,7 @@
 # Gemini CLI. Skills: before 0.26.0 Gemini CLI loads no skills directory (agent skills were
 # experimental, behind a setting, in 0.23 to 0.25, and are on by default from 0.26.0):
-# https://github.com/google-gemini/gemini-cli/blob/main/docs/changelogs/index.md (v0.23.0, v0.26.0)
+# https://github.com/google-gemini/gemini-cli/releases/tag/v0.26.0 (PR #16736, "feat(agent): enable
+# agent skills by default"; v0.23.0 notes the experimental preview)
 # and https://github.com/google-gemini/gemini-cli/blob/main/docs/cli/skills.md (.gemini/skills and
 # .agents/skills). lola warns when the installed version predates this era (version/installed-before-first-era).
 id: gemini-cli

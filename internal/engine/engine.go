@@ -1574,13 +1574,14 @@ func warningFindings(m *module.Module) []target.Finding {
 }
 
 // StrictError lists the findings --strict refuses: every warn and skip, except skipped artifacts
-// that --force rendered. It returns nil when none remains. rerun is the caller's advice for getting
+// that --force rendered, and version/installed-before-first-era, which describes the user's assistant,
+// not the module. It returns nil when none remains. rerun is the caller's advice for getting
 // past the findings; offerForce says the command has --force, which is advised only when a refused
 // finding is one --force can render.
 func StrictError(finds []target.Finding, rerun string, offerForce bool) error {
 	var bad []target.Finding
 	for _, f := range finds {
-		if f.Severity != target.SeverityInfo && !f.Forced {
+		if f.Severity != target.SeverityInfo && !f.Forced && f.Code != "version/installed-before-first-era" {
 			bad = append(bad, f)
 		}
 	}
