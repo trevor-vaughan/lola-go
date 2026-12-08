@@ -1,5 +1,8 @@
-# Gemini CLI. Skills: before 0.28.0 Gemini CLI does not read the shared .agents/skills directory
-# lola leaves to codex and agents (reads_shared_skills), so 0.26 and 0.27 would get no skills:
+# Gemini CLI. lola writes for 0.40 or later, the first version that loads by default both what
+# lola writes skills into and the GEMINI.md of each rules directory it lists in
+# context.includeDirectories.
+# Skills: before 0.28.0 Gemini CLI does not read the shared .agents/skills directory lola leaves
+# to codex and agents (reads_shared_skills), so 0.26 and 0.27 would get no skills:
 #   0.26.0  agent skills on by default (experimental, behind a setting, in 0.23 to 0.25):
 #           https://github.com/google-gemini/gemini-cli/releases/tag/v0.26.0 (PR #16736, "feat(agent):
 #           enable agent skills by default")
@@ -7,6 +10,14 @@
 #           https://github.com/google-gemini/gemini-cli/releases/tag/v0.28.0 (PR #18151, "feat(core): add
 #           .agents/skills directory alias for skill discovery")
 # https://github.com/google-gemini/gemini-cli/blob/main/docs/cli/skills.md describes both.
+# Rules: 0.26 passes no include directory to memory discovery; 0.27 to 0.39 read their GEMINI.md
+# only when context.loadMemoryFromIncludeDirectories is true (default false), which lola does not
+# set in users' settings; 0.40.0 turns experimental.jitContext on by default, and its
+# MemoryContextManager loads GEMINI.md from every workspace directory, include directories too,
+# in trusted folders:
+#   https://github.com/google-gemini/gemini-cli/releases/tag/v0.40.0 (PR #25716, "refactor(memory):
+#   replace MemoryManagerAgent with prompt-driven memory editing across four tiers";
+#   packages/core/src/context/memoryContextManager.ts, discoverMemoryPaths)
 # lola warns when the installed version predates this era (version/installed-before-first-era).
 id: gemini-cli
 probe:
@@ -22,8 +33,8 @@ detect:
   project: { any: [.gemini/, GEMINI.md] }
   user: { any: [.gemini/, GEMINI.md] }
 eras:
-  - since: "0.28"
-    summary: "loads skills from .gemini/skills and .agents/skills by default"
+  - since: "0.40"
+    summary: "loads skills from .agents/skills and rules from included directories by default"
     layout:
       skill:
         {
@@ -54,7 +65,7 @@ eras:
           shape: gemini,
         }
       # Gemini has no rules directory: a module's rules become one GEMINI.md in a directory
-      # listed in context.includeDirectories, which Gemini reads in trusted folders.
+      # listed in context.includeDirectories, which Gemini loads in trusted folders (see the header).
       rule:
         {
           mech: rules-dir,
