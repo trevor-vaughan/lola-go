@@ -1,0 +1,38 @@
+internal/engine/probe.go
+  s_d9fe39d7130640::t_f89aaed006d3ed 289
+docs/usage.md
+  s_d9fe39d7130640::t_0caadfeba8ed9c 468,494-495
+internal/engine/engine.go
+  s_d9fe39d7130640::t_f89aaed006d3ed 1575,1588
+internal/engine/seen.go
+  s_d9fe39d7130640::t_f89aaed006d3ed 26
+internal/engine/installed.go
+  s_d9fe39d7130640::t_f89aaed006d3ed 28-34
+internal/engine/seen_internal_test.go
+  s_d9fe39d7130640::t_4fa2a797eeb992 22
+internal/cli/market_test.go
+  s_d9fe39d7130640::t_6abe5b69092f97 236-238
+internal/cli/complete_test.go
+  s_d9fe39d7130640::t_c5fb84a2f93ce3 133-143
+internal/source/folder_internal_test.go
+  s_d9fe39d7130640::t_33ab996e78ef01 95-96
+  s_d9fe39d7130640::t_6abe5b69092f97 4,12,76-94
+internal/module/vars_test.go
+  s_d9fe39d7130640::t_c5fb84a2f93ce3 27-37
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "0c0018735b4ecbf1c376054c4d36f4fbbe80b5e7",
+  "prompts": {},
+  "sessions": {
+    "s_d9fe39d7130640": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "69656afb-f895-4e66-8cda-3c3d3b981cca",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "LLM (riotbox) <llm@riotbox>"
+    }
+  }
+}
