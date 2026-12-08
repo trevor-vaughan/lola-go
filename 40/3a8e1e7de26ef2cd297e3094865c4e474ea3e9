@@ -1,0 +1,19 @@
+internal/cli/cmd_migrate.go
+  s_7a06ab089d35d5::t_0c200b32911590 30
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "403a8e1e7de26ef2cd297e3094865c4e474ea3e9",
+  "prompts": {},
+  "sessions": {
+    "s_7a06ab089d35d5": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "70d9d0b0-545d-43d0-a45d-b862f16b1769",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "LLM (riotbox) <llm@riotbox>"
+    }
+  }
+}

@@ -1,0 +1,19 @@
+internal/targetspec/specs/copilot.yaml
+  s_7a06ab089d35d5::t_292b2a756e9030 11
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "3e5f7efb127e74edd67cbd03b3b5c99b188d373b",
+  "prompts": {},
+  "sessions": {
+    "s_7a06ab089d35d5": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "70d9d0b0-545d-43d0-a45d-b862f16b1769",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "LLM (riotbox) <llm@riotbox>"
+    }
+  }
+}

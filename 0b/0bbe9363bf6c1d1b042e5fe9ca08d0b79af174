@@ -1,0 +1,23 @@
+internal/engine/openclaw_test.go
+  s_7a06ab089d35d5::t_a173189eb8a304 97-105
+internal/targetspec/specs/openclaw.yaml
+  s_7a06ab089d35d5::t_5020ad8be8b298 11-12,29
+docs/decisions.md
+  s_7a06ab089d35d5::t_5020ad8be8b298 16
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "0b0bbe9363bf6c1d1b042e5fe9ca08d0b79af174",
+  "prompts": {},
+  "sessions": {
+    "s_7a06ab089d35d5": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "70d9d0b0-545d-43d0-a45d-b862f16b1769",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "LLM (riotbox) <llm@riotbox>"
+    }
+  }
+}

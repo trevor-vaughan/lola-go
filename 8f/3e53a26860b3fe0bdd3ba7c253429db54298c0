@@ -1,0 +1,114 @@
+internal/engine/eras_test.go
+  s_7a06ab089d35d5::t_8d8db0eb5e6136 173
+internal/module/components_test.go
+  s_7a06ab089d35d5::t_8d8db0eb5e6136 456
+internal/engine/engine_test.go
+  s_7a06ab089d35d5::t_906a55c84691dc 919
+  s_7a06ab089d35d5::t_796cc222ac04b1 915,935,937,940,943,952,957,995,1003,1185,1188
+internal/targets/targets_test.go
+  s_7a06ab089d35d5::t_952703e23d897a 33
+internal/targetspec/specs/openclaw.yaml
+  s_7a06ab089d35d5::t_e4acad87aaaf3e 1-13,15-49
+docs/architecture/tui-flows.md
+  s_7a06ab089d35d5::t_341103886fec92 1795,1806
+internal/migrate/plan_test.go
+  s_7a06ab089d35d5::t_1110aad585a313 113-114,360,368,371,377-398,813,819,845,847-848,850
+internal/cli/flow_test.go
+  s_7a06ab089d35d5::t_27792efbcad382 2668
+docs/reference/install.md
+  s_7a06ab089d35d5::t_8170ae74889ffb 29
+README.md
+  s_7a06ab089d35d5::t_44a50f6eb3be4f 110,203
+e2e/user-target/user-target.venom.yml
+  s_7a06ab089d35d5::t_8d8db0eb5e6136 32
+internal/targets/targets.go
+  s_7a06ab089d35d5::t_1110aad585a313 124
+internal/migrate/remap_test.go
+  s_7a06ab089d35d5::t_c831071103581a 60-63
+docs/reference/migrate.md
+  s_7a06ab089d35d5::t_f80ee2159941b4 49,57-59
+docs/architecture/packages.md
+  s_7a06ab089d35d5::t_b2c79b81e591e9 177-178
+docs/guides/authoring-modules.md
+  s_7a06ab089d35d5::t_8d8db0eb5e6136 39
+docs/decisions.md
+  s_7a06ab089d35d5::t_44a50f6eb3be4f 15-16
+internal/cli/complete_test.go
+  s_7a06ab089d35d5::t_27792efbcad382 198,203,206,212-213,215
+  s_7a06ab089d35d5::t_ffc67d3b77feb7 217,221,223,225
+docs/guides/migrating.md
+  s_7a06ab089d35d5::t_f13c09c9e80a40 22-27,180
+internal/cli/targets_test.go
+  s_7a06ab089d35d5::t_8d8db0eb5e6136 44
+e2e/migrate/migrate.venom.yml
+  s_7a06ab089d35d5::t_ed1d4eb5793153 39
+internal/migrate/remap.go
+  s_7a06ab089d35d5::t_3477d59e2f8eab 236-238
+  s_7a06ab089d35d5::t_311f64c49de46f 261
+docs/guides/target-specs.md
+  s_7a06ab089d35d5::t_8170ae74889ffb 7,28,334
+internal/migrate/plan.go
+  s_7a06ab089d35d5::t_311f64c49de46f 28,483-485,493,775-783
+docs/reference/templates.md
+  s_7a06ab089d35d5::t_8170ae74889ffb 139,260,359
+  s_7a06ab089d35d5::t_8d8db0eb5e6136 361
+internal/cli/migrate_test.go
+  s_7a06ab089d35d5::t_8d8db0eb5e6136 343
+  s_7a06ab089d35d5::t_9c8c588b989b61 172,203,363,368,377,387
+e2e/migrate/scripts/python-setup.sh
+  s_7a06ab089d35d5::t_442e97e7d1bba0 5
+  s_7a06ab089d35d5::t_fe4af765a6f169 4
+docs/usage.md
+  s_7a06ab089d35d5::t_dbbfab04d4ba22 86,92,101-102,189-200,208
+  s_7a06ab089d35d5::t_ab6e3a10ef4227 492
+internal/module/attrs_test.go
+  s_7a06ab089d35d5::t_8d8db0eb5e6136 87-89
+internal/migrate/run_test.go
+  s_7a06ab089d35d5::t_1110aad585a313 775,781-782,1376
+docs/guides/choosing-what-to-install.md
+  s_7a06ab089d35d5::t_8170ae74889ffb 540-541,546,550,556-557
+docs/reference/tidy.md
+  s_7a06ab089d35d5::t_8170ae74889ffb 21
+internal/cli/core_test.go
+  s_7a06ab089d35d5::t_8d8db0eb5e6136 1092,1095
+  s_7a06ab089d35d5::t_27792efbcad382 241-242,739
+docs/reference/list.md
+  s_7a06ab089d35d5::t_8d8db0eb5e6136 89
+internal/targets/openclaw_test.go
+  s_7a06ab089d35d5::t_51b5bf198955ba 1-83
+internal/engine/openclaw_test.go
+  s_7a06ab089d35d5::t_92b3dd3131a34f 47,49-58,71-73
+  s_7a06ab089d35d5::t_b2d92975820199 1-46,48,59-60,62-70,74-118
+internal/target/conformance/coaching_test.go
+  s_7a06ab089d35d5::t_f710374009ef83 52-54,241-243
+internal/target/conformance/consent_test.go
+  s_7a06ab089d35d5::t_c87f248b054e05 89-96
+internal/target/conformance/templates_test.go
+  s_7a06ab089d35d5::t_719064c24a9b8e 86
+internal/engine/info_test.go
+  s_a07ceb1972d1d6::t_15db13c49163e2 311
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "8f3e53a26860b3fe0bdd3ba7c253429db54298c0",
+  "prompts": {},
+  "sessions": {
+    "s_7a06ab089d35d5": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "70d9d0b0-545d-43d0-a45d-b862f16b1769",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "LLM (riotbox) <llm@riotbox>"
+    },
+    "s_a07ceb1972d1d6": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "agent-afd0bb6414dd7928d",
+        "model": "unknown"
+      },
+      "human_author": "LLM (riotbox) <llm@riotbox>"
+    }
+  }
+}

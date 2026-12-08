@@ -1,0 +1,101 @@
+docs/reference/market.md
+  s_7a06ab089d35d5::t_786e2af50822cc 11
+internal/cli/store_test.go
+  s_7a06ab089d35d5::t_2dd21e68329def 390-406,546,552
+internal/cli/cmd_market.go
+  s_7a06ab089d35d5::t_34953fd5f0f4e3 58
+  s_7a06ab089d35d5::t_7e33b8b219dbcc 84
+internal/cli/cmd_store.go
+  s_7a06ab089d35d5::t_34953fd5f0f4e3 47-49,62-65
+  s_7a06ab089d35d5::t_4589357dea477d 66
+internal/cli/market_test.go
+  s_7a06ab089d35d5::t_6b8b388e699d24 235-242
+docs/decisions.md
+  s_7a06ab089d35d5::t_786e2af50822cc 29
+  s_7a06ab089d35d5::t_b0d3b9c4d5f273 15
+docs/reference/cache.md
+  s_7a06ab089d35d5::t_786e2af50822cc 12-14
+internal/cli/cmd_profile.go
+  s_7a06ab089d35d5::t_d84988e58065be 221
+internal/cli/cmd_trash.go
+  s_7a06ab089d35d5::t_63cf8b494024bb 41
+internal/cli/help.go
+  s_7a06ab089d35d5::t_83f38bfa86caaf 251-260
+internal/cli/profile_test.go
+  s_7a06ab089d35d5::t_650c3dbd2e946a 416-425
+docs/guides/choosing-what-to-install.md
+  s_7a06ab089d35d5::t_b0d3b9c4d5f273 555-561
+internal/targets/agents_test.go
+  s_7a06ab089d35d5::t_84518beb62b598 44
+internal/engine/agents_test.go
+  s_7a06ab089d35d5::t_4a9b1337db8158 183-197,199-254
+  s_7a06ab089d35d5::t_4a6124aa7100cf 198
+internal/engine/deletes.go
+  s_7a06ab089d35d5::t_84518beb62b598 35-36,40,43
+docs/architecture/packages.md
+  s_7a06ab089d35d5::t_b0d3b9c4d5f273 181-184
+internal/engine/check.go
+  s_7a06ab089d35d5::t_710d052aba78d1 132,170,263-265,267-277,279-280,282,284-286,293,295-297
+docs/guides/target-specs.md
+  s_7a06ab089d35d5::t_b0d3b9c4d5f273 184-186
+docs/usage.md
+  s_7a06ab089d35d5::t_b0d3b9c4d5f273 183,197,480
+  s_7a06ab089d35d5::t_e9bbb0eace0c0f 128
+  s_7a06ab089d35d5::t_042aa94b2b0488 215
+  s_7a06ab089d35d5::t_69121e87aa2cc3 505
+internal/engine/engine.go
+  s_7a06ab089d35d5::t_225b3cb46ebae1 478,1189-1190,1193-1196,1205-1230,1233,1336-1350,1352-1353,1355-1357,1369,1371-1373
+  s_7a06ab089d35d5::t_69121e87aa2cc3 1577-1578,1584
+internal/target/finding.go
+  s_7a06ab089d35d5::t_33526bf26708ce 37-38
+internal/target/mech/agentskills.go
+  s_7a06ab089d35d5::t_be7ada46c07b71 29
+internal/target/spec/spec.go
+  s_7a06ab089d35d5::t_f90679945ffeed 106
+  s_7a06ab089d35d5::t_5d177f644fbc5f 155-156
+internal/target/spec/spec_test.go
+  s_7a06ab089d35d5::t_b05fa34fac1b52 173,206
+internal/target/target.go
+  s_7a06ab089d35d5::t_81408af59208e0 44-45,48,82-83,85-86
+internal/engine/eras_test.go
+  s_7a06ab089d35d5::t_19e78a6aa0d722 378,380-395,400-404,406,408,409-419,429-430,443,444-445,454-455,466
+  s_7a06ab089d35d5::t_08ecd4f173628d 379,396-399,405,407,420-423,425-426,428,446-449,451-464
+  s_7a06ab089d35d5::t_69121e87aa2cc3 431-445
+internal/targetspec/specs/gemini-cli.yaml
+  s_7a06ab089d35d5::t_5925d051c85287 2,5
+  s_7a06ab089d35d5::t_cb12b28d322183 1,6,21-22,24-30,67-86
+  s_7a06ab089d35d5::t_69121e87aa2cc3 3-4
+internal/engine/probe.go
+  s_7a06ab089d35d5::t_cc95612de29c26 253-255
+  s_7a06ab089d35d5::t_cb12b28d322183 272,274,282-285,288-289
+internal/cli/notices_test.go
+  s_7a06ab089d35d5::t_042aa94b2b0488 64,92,110,114,120,142,174,217,245,268,284,286,312,320
+internal/cli/core_test.go
+  s_7a06ab089d35d5::t_042aa94b2b0488 254,737,739,795
+internal/cli/info_test.go
+  s_7a06ab089d35d5::t_042aa94b2b0488 201
+internal/cli/profile_edit_paths_test.go
+  s_7a06ab089d35d5::t_042aa94b2b0488 222
+internal/cli/flow_test.go
+  s_7a06ab089d35d5::t_042aa94b2b0488 2653
+internal/cli/selections_test.go
+  s_7a06ab089d35d5::t_042aa94b2b0488 304,355,379,406,410
+internal/targetspec/spec.go
+  s_7a06ab089d35d5::t_69121e87aa2cc3 91
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "149c928911b5a1a69068c734c2355b44c4f41a3b",
+  "prompts": {},
+  "sessions": {
+    "s_7a06ab089d35d5": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "70d9d0b0-545d-43d0-a45d-b862f16b1769",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "LLM (riotbox) <llm@riotbox>"
+    }
+  }
+}
