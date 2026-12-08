@@ -203,7 +203,7 @@ var _ = Describe("the Agent Plugins adapter", func() {
 			Expect(err).NotTo(HaveOccurred())
 			Expect(m.MCPServers).To(BeEmpty())
 			Expect(m.Skills).To(HaveLen(1))
-			Expect(m.Warnings).To(Equal([]string{msg + "; the package's MCP servers were disabled"}))
+			Expect(m.Warnings).To(ConsistOf(HavePrefix(msg + "; the package's MCP servers were disabled")))
 		},
 		Entry("another top-level field", `{`+mcpSchema+`,"mcpServers":{},"x":1}`, "mcp.json must hold exactly $schema and mcpServers"),
 		Entry("no $schema", `{"mcpServers":{}}`, "mcp.json must hold exactly $schema and mcpServers"),
@@ -216,13 +216,26 @@ var _ = Describe("the Agent Plugins adapter", func() {
 		Entry("null", `null`, "mcp.json must hold a JSON object"),
 	)
 
+	It("says how to fix the mcp.json whose servers it disabled, and contains a symbolic link one", func() {
+		m, err := detect(`{`+apSchema+`,"name":"p"}`, map[string]string{"mcp.json": `{"mcpServers":{}}`, "skills/s/SKILL.md": skill("s")})
+		Expect(err).NotTo(HaveOccurred())
+		Expect(m.Warnings).To(Equal([]string{"mcp.json must hold exactly $schema and mcpServers; the package's MCP servers were disabled: remove any other top-level field"}))
+		Expect(os.Remove(filepath.Join(root, "mcp.json"))).To(Succeed())
+		Expect(os.WriteFile(filepath.Join(root, "real.json"), []byte(servers(`"a":{"type":"stdio","command":"a"}`)), 0o644)).To(Succeed())
+		Expect(os.Symlink("real.json", filepath.Join(root, "mcp.json"))).To(Succeed())
+		m, err = module.Detect(root, "fallback", targets.Builtin().IDs())
+		Expect(err).NotTo(HaveOccurred())
+		Expect(m.MCPServers).To(BeEmpty())
+		Expect(m.Warnings).To(Equal([]string{"mcp.json is a symbolic link; the package's MCP servers were disabled: lola never follows links in a module"}))
+	})
+
 	DescribeTable("skips an invalid MCP server with a warning, and loads the other servers (Agent Plugins §7.2.2)",
 		func(server, msg string) {
 			m, err := detect(`{`+apSchema+`,"name":"p"}`, map[string]string{"mcp.json": servers(server + `,"ok":{"type":"stdio","command":"ok"}`), "skills/s/SKILL.md": skill("s")})
 			Expect(err).NotTo(HaveOccurred())
 			Expect(m.MCPServers).To(HaveLen(1))
 			Expect(m.MCPServers[0].Name).To(Equal("ok"))
-			Expect(m.Warnings).To(Equal([]string{msg + "; server skipped"}))
+			Expect(m.Warnings).To(ConsistOf(HavePrefix(msg + "; server skipped")))
 		},
 		Entry("an unknown transport", `"s":{"type":"ws","url":"wss://x"}`, `mcp.json: mcpServers.s.type: "ws" is not stdio, streamable-http or sse`),
 		Entry("no type", `"s":{"command":"x"}`, "mcp.json: mcpServers.s.type: is required"),
@@ -286,7 +299,7 @@ var _ = Describe("the Agent Plugins adapter", func() {
 		m, err := detect(`{`+apSchema+`,"name":"p"}`, map[string]string{"mcp.json": servers(`"s":{"type":"stdio","command":"x","args":["${HOME}"],"cwd":"/tmp"}`),
 			"skills/s/SKILL.md": skill("s")})
 		Expect(err).NotTo(HaveOccurred())
-		Expect(m.Warnings).To(Equal([]string{`mcp.json: mcpServers.s.cwd: "/tmp" must start with ./, ${PLUGIN_ROOT} or ${PLUGIN_DATA}; server skipped`}))
+		Expect(m.Warnings).To(Equal([]string{`mcp.json: mcpServers.s.cwd: "/tmp" must start with ./, ${PLUGIN_ROOT} or ${PLUGIN_DATA}; server skipped: start cwd with ./, ${PLUGIN_ROOT} or ${PLUGIN_DATA}`}), "the warning carries the fix")
 	})
 
 	It("still refuses a package whose only content is an invalid mcp.json, naming the problem", func() {

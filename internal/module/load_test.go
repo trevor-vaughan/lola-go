@@ -372,7 +372,7 @@ var _ = Describe("module JSON files", func() {
 			m, err := module.Detect(root, "x", targets.Builtin().IDs())
 			Expect(err).NotTo(HaveOccurred())
 			Expect(m.MCPServers).To(BeEmpty())
-			Expect(m.Warnings).To(Equal([]string{msg + "; the package's MCP servers were disabled"}))
+			Expect(m.Warnings).To(ConsistOf(HavePrefix(msg + "; the package's MCP servers were disabled")))
 		}
 	})
 	DescribeTable("exempts only /mcpServers/<server>/env and /headers, so servers named env or headers keep the case rule",

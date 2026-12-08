@@ -163,6 +163,7 @@ not stored, so later installs from your cache do not repeat them.
 - `mcp.json` is checked strictly, with the failure boundaries Agent Plugins sets: an `mcp.json`
   that is not valid JSON or breaks a top-level rule disables the package's MCP servers, and a
   server that breaks a rule is skipped; each with a warning, and the rest of the package loads.
+  An `mcp.json` lola cannot read (permission denied, an I/O error) is an error, not a warning.
   - The file needs exactly `$schema` and `mcpServers`, with no key repeated.
   - Each server needs:
     - a name lola can use as an MCP server name;

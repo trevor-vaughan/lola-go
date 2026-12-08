@@ -15,6 +15,7 @@ import (
 	"regexp"
 	"slices"
 	"strings"
+	"syscall"
 	"unicode/utf8"
 
 	"github.com/trevor-vaughan/lola-go/internal/errs"
@@ -146,7 +147,10 @@ func (a *apReader) convert() (*lolaFile, error) {
 	if err != nil {
 		return nil, err
 	}
-	mcp := a.mcp()
+	mcp, err := a.mcp()
+	if err != nil {
+		return nil, err
+	}
 	commands, agents, rules, err := a.namespaces(exts, lf.Name)
 	if err != nil {
 		return nil, err
@@ -363,29 +367,46 @@ func agentSkillDoc(doc Doc, dirName string) string {
 }
 
 // mcp reads mcp.json, strictly, within Agent Plugins §7.2.2's failure boundaries: an mcp.json
-// that breaks a top-level rule (or cannot be read) disables the package's MCP servers, and a
-// server that breaks a rule is skipped, each with a warning; the rest of the package loads. Each
-// server becomes an inline entry in the IR's shape, so a cached load needs no Agent Plugins rule.
-func (a *apReader) mcp() []mcpComponent {
+// whose content breaks a top-level rule disables the package's MCP servers, and a server that
+// breaks a rule is skipped, each with a warning saying how to fix it; the rest of the package
+// loads. An mcp.json the system cannot read is an error: the cache would keep the package
+// without its servers. Each server becomes an inline entry in the IR's shape, so a cached load
+// needs no Agent Plugins rule.
+func (a *apReader) mcp() ([]mcpComponent, error) {
 	out := []mcpComponent{}
-	if _, err := os.Lstat(filepath.Join(a.dir, apMCP)); errors.Is(err, fs.ErrNotExist) {
-		return out
+	switch _, err := os.Lstat(filepath.Join(a.dir, apMCP)); {
+	case errors.Is(err, fs.ErrNotExist):
+		return out, nil
+	case err != nil:
+		return nil, ioFail(apMCP, err)
 	}
 	servers, err := a.mcpServers()
+	if errno, ok := errors.AsType[syscall.Errno](err); ok {
+		return nil, ioFail(apMCP, errno)
+	}
 	if err != nil {
-		a.warnings = append(a.warnings, err.Error()+"; the package's MCP servers were disabled")
-		return out
+		a.warnings = append(a.warnings, contained(err, "the package's MCP servers were disabled"))
+		return out, nil
 	}
 	for _, name := range slices.Sorted(maps.Keys(servers)) {
 		noted := len(a.warnings)
 		spec, err := a.server(name, servers[name])
 		if err != nil {
-			a.warnings = append(a.warnings[:noted], err.Error()+"; server skipped")
+			a.warnings = append(a.warnings[:noted], contained(err, "server skipped"))
 			continue
 		}
 		out = append(out, mcpComponent{Name: name, Server: spec})
 	}
-	return out
+	return out, nil
+}
+
+// contained is the warning for a failure mcp contains: what is wrong, what lola did, and the fix.
+func contained(err error, did string) string {
+	w := err.Error() + "; " + did
+	if hints := errs.Hints(err); len(hints) > 0 {
+		w += ": " + strings.Join(hints, "; ")
+	}
+	return w
 }
 
 // mcpServers reads mcp.json and checks its top-level rules (Agent Plugins §7.2.1).
@@ -397,15 +418,15 @@ func (a *apReader) mcpServers() (map[string]json.RawMessage, error) {
 	var schema string
 	switch {
 	case doc == nil:
-		return nil, fmt.Errorf("%s must hold a JSON object", apMCP)
+		return nil, errs.WithHints(fmt.Errorf("%s must hold a JSON object", apMCP), "write mcp.json as {\"$schema\": ..., \"mcpServers\": {...}}")
 	case len(doc) != 2 || doc["$schema"] == nil || doc["mcpServers"] == nil:
-		return nil, fmt.Errorf("%s must hold exactly $schema and mcpServers", apMCP)
+		return nil, errs.WithHints(fmt.Errorf("%s must hold exactly $schema and mcpServers", apMCP), "remove any other top-level field")
 	case json.Unmarshal(doc["$schema"], &schema) != nil || schema != apMCPSchema:
-		return nil, fmt.Errorf("%s: $schema: must be %s", apMCP, apMCPSchema)
+		return nil, apFail(apMCP, "$schema", "must be "+apMCPSchema, "set $schema to "+apMCPSchema)
 	}
 	var servers map[string]json.RawMessage
 	if json.Unmarshal(doc["mcpServers"], &servers) != nil || servers == nil {
-		return nil, fmt.Errorf("%s: mcpServers: must be an object of servers", apMCP)
+		return nil, apFail(apMCP, "mcpServers", "must be an object of servers", "list servers as an object keyed by server name under mcpServers")
 	}
 	return servers, nil
 }
@@ -414,7 +435,7 @@ func (a *apReader) mcpServers() (map[string]json.RawMessage, error) {
 func (a *apReader) server(name string, b json.RawMessage) (*serverSpec, error) {
 	at := "mcpServers." + safeName(name)
 	if err := ValidateName("MCP server", name); err != nil {
-		return nil, fmt.Errorf("%s: %w", apMCP, err)
+		return nil, errs.WithHints(fmt.Errorf("%s: %w", apMCP, err), "rename the server")
 	}
 	var s struct {
 		Type string `json:"type"`
