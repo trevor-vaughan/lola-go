@@ -404,6 +404,15 @@ var _ = Describe("store, search and init commands", func() {
 		Expect(r.err).NotTo(ContainSubstring("not a cache command"))
 	})
 
+	It("lola cache uninstall coaches the cache's own removal, not a project uninstall", func() {
+		for _, group := range []string{"cache", "mod"} {
+			r := lola(group, "uninstall", "example")
+			Expect(r.code).To(Equal(1))
+			Expect(r.err).To(Equal("error: uninstall is not a lola cache command; it is lola cache rm\n" +
+				"  hint: lola cache rm example\n"))
+		}
+	})
+
 	It("completes subcommand aliases, including group aliases", func() {
 		Expect(lola("__complete", "cache", "ls").out).To(HavePrefix("ls\tList modules in your cache\n"))
 		Expect(lola("__complete", "cache", "l").out).To(HavePrefix("list\t"))

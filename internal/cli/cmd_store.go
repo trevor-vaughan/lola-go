@@ -61,6 +61,11 @@ func (a *app) addStoreCommands(root *cobra.Command) {
 			}
 			// lola mod (Python's name for this group) had info and init, which are top-level here.
 			if top, rest, err := cmd.Root().Find(args); err == nil && top.Parent() == cmd.Root() && top != cmd {
+				// Under the cache, uninstall means the cache's own removal; lola uninstall would touch a project.
+				if top.Name() == "uninstall" {
+					return errs.WithHints(fmt.Errorf("uninstall is not a %s command; it is lola cache rm", cmd.CommandPath()),
+						runAs([]string{"lola", "cache", "rm"}, cmd, rest))
+				}
 				return errs.WithHints(fmt.Errorf("unknown command %q for %q", args[0], cmd.CommandPath()),
 					"it is not a cache command: "+runAs([]string{"lola", args[0]}, cmd, rest), "see: "+cmd.CommandPath()+" --help")
 			}
