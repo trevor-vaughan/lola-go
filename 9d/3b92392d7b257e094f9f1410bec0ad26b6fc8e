@@ -1,0 +1,32 @@
+internal/cli/report.go
+  s_16da47bbded29d::t_9fafc13e21d25b 161-162
+internal/cli/flow_test.go
+  s_16da47bbded29d::t_a70f3cec2a6503 1506
+docs/usage.md
+  s_16da47bbded29d::t_758dfac169132e 532-535
+internal/cli/install_test.go
+  s_16da47bbded29d::t_70192b0cb58a58 256
+  s_16da47bbded29d::t_a70f3cec2a6503 261,272-274,276-279
+  s_16da47bbded29d::t_0cb03a217f55a8 275
+  s_16da47bbded29d::t_1dd2c4a7b515d7 280-281
+internal/cli/report_internal_test.go
+  s_16da47bbded29d::t_a70f3cec2a6503 61,69,159
+docs/reference/output-contract.md
+  s_16da47bbded29d::t_758dfac169132e 21
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "9d3b92392d7b257e094f9f1410bec0ad26b6fc8e",
+  "prompts": {},
+  "sessions": {
+    "s_16da47bbded29d": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "04291438-a0c1-4bbf-9276-e1108283b868",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "LLM (riotbox) <llm@riotbox>"
+    }
+  }
+}
