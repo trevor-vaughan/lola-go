@@ -1,0 +1,24 @@
+internal/source/folder_internal_test.go
+  s_d9fe39d7130640::t_6abe5b69092f97 4,12,76-94
+  s_d9fe39d7130640::t_33ab996e78ef01 95-96
+docs/usage.md
+  s_d9fe39d7130640::t_0caadfeba8ed9c 468,494-495
+internal/cli/market_test.go
+  s_d9fe39d7130640::t_6abe5b69092f97 236-238
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "bc53e63488fae7757da7d8e56010434033ae8162",
+  "prompts": {},
+  "sessions": {
+    "s_d9fe39d7130640": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "69656afb-f895-4e66-8cda-3c3d3b981cca",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "LLM (riotbox) <llm@riotbox>"
+    }
+  }
+}
