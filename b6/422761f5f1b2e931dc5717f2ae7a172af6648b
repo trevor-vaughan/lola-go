@@ -1,0 +1,21 @@
+internal/module/agentplugins_test.go
+  s_16da47bbded29d::t_926a34c64f92b4 241
+internal/module/agentplugins.go
+  s_16da47bbded29d::t_3042bf1fe87058 451-452
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "b6422761f5f1b2e931dc5717f2ae7a172af6648b",
+  "prompts": {},
+  "sessions": {
+    "s_16da47bbded29d": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "04291438-a0c1-4bbf-9276-e1108283b868",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "LLM (riotbox) <llm@riotbox>"
+    }
+  }
+}
