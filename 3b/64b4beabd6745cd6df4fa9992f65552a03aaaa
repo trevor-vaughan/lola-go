@@ -1,0 +1,19 @@
+scripts/install.sh
+  s_26247826609546::t_1f346218a984ca 32
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "3b64b4beabd6745cd6df4fa9992f65552a03aaaa",
+  "prompts": {},
+  "sessions": {
+    "s_26247826609546": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "d41116bf-5921-4308-bd8d-05ad0e8ec22f",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "LLM (riotbox) <llm@riotbox>"
+    }
+  }
+}
