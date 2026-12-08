@@ -25,7 +25,7 @@ func (a *app) migrateCmd() *cobra.Command {
 	var mapRoots, mapTargets []string
 	cmd := &cobra.Command{
 		Use:   "migrate",
-		Short: "Move from the Python lola: install its modules with lola and clean up",
+		Short: "Move from the Python lola: install its modules and clean up",
 		Long: "Install, with lola, every module the Python lola ($LOLA_HOME, else ~/.lola) installed for\n" +
 			"claude-code, gemini-cli, opencode, cursor, copilot or openclaw, at the same scopes, and clean up after it.\n" +
 			"\n" +

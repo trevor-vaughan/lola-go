@@ -26,7 +26,7 @@ func (a *app) infoCmd() *cobra.Command {
 	cmd := &cobra.Command{
 		Use:     "info <source|@market/module|module>",
 		Aliases: []string{"show", "view"},
-		Short:   "Show a module, the code it runs and what installing it here would do",
+		Short:   "Show a module, its code and what installing it here does",
 		Long: "Show a module before you install it. The argument is what lola install takes: a module in your\n" +
 			"cache, @market/module, or a source (folder, archive or git URL). A source or marketplace entry is\n" +
 			"fetched into your cache as lola cache add fetches it. lola info runs nothing: no install hook,\n" +

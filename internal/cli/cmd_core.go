@@ -723,7 +723,7 @@ func (a *app) checkCmd() *cobra.Command {
 	var strict bool
 	cmd := &cobra.Command{
 		Use:   "check [module-or-source...]",
-		Short: "Report what each assistant would lose, change or skip from a module",
+		Short: "Report what each assistant would lose, change or skip",
 		Long: "Render modules for every assistant (or those given with -t) without writing anything, and\n" +
 			"report what each target drops, adapts or cannot express. A source, or @market/module, an\n" +
 			"entry of one of your marketplaces, is fetched the way lola cache add fetches it but is not\n" +

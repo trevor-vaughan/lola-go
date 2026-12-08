@@ -566,7 +566,7 @@ func (a *app) initCmd() *cobra.Command {
 	var yes bool
 	cmd := &cobra.Command{
 		Use:   "init [dir]",
-		Short: "Create a new module in a directory (default: the current one)",
+		Short: "Create a new module in a directory (default: this one)",
 		Long: "Scaffold a module named after the directory. The default format is an Agent Plugins package:\n" +
 			"plugin.json, a portable skill and a dev.getlola command. --format lola writes the native layout:\n" +
 			"lola.yml, one skill and one command.\n" +

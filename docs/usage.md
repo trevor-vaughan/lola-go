@@ -50,13 +50,13 @@ Each command has its own page, in the order `lola help` lists them:
 - [`lola update`](reference/update.md#lola-update): Update the installed modules from their sources.
 - [`lola tidy`](reference/tidy.md#lola-tidy): Move what lola does not manage to the trash.
 - [`lola profile`](reference/profile.md#lola-profile): List your profiles, show one, or turn them on and off.
-- [`lola market`](reference/market.md#lola-market): List, add and update the marketplaces whose catalogs you browse, and the ones lola knows; on a terminal, a picker that also opens a marketplace's entries and installs or uninstalls one.
-- [`lola check`](reference/check.md#lola-check): Report what each assistant would lose, change or skip from a module.
-- [`lola info`](reference/info.md#lola-info): Show a module, the code it runs and what installing it here would do.
+- [`lola market`](reference/market.md#lola-market): Manage the marketplaces you browse and the ones lola knows; on a terminal, a picker that also opens a marketplace's entries and installs or uninstalls one.
+- [`lola check`](reference/check.md#lola-check): Report what each assistant would lose, change or skip.
+- [`lola info`](reference/info.md#lola-info): Show a module, its code and what installing it here does.
 - [`lola search`](reference/search.md#lola-search): Search for modules by name, description or keyword.
 - [`lola init`](reference/init.md#lola-init): Create a new module in a directory.
 - [`lola cache`](reference/cache.md#lola-cache): Manage your module cache (`add`, `rm`, `clean`, `list`, `update`, `search`).
-- [`lola migrate`](reference/migrate.md#lola-migrate): Move from the Python lola: install its modules with lola and clean up.
+- [`lola migrate`](reference/migrate.md#lola-migrate): Move from the Python lola: install its modules and clean up.
 - [`lola repair`](reference/repair.md#lola-repair): Forget lock.json entries lola could not have written.
 - [`lola trash`](reference/trash.md#lola-trash): List, restore and empty lola's trash.
 - [`lola version`](reference/version.md#lola-version): Print lola's version.

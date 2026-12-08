@@ -107,7 +107,7 @@ func (a *app) trashRestoreCmd() *cobra.Command {
 	cmd := &cobra.Command{
 		Use:     "restore <run> [<original>...]",
 		Aliases: []string{"undo", "recover"},
-		Short:   "Move a run's entries, or the originals named, back where they were",
+		Short:   "Move a run's entries, or those named, back in place",
 		Long: "Move the run's entries back, or only the originals you name. It restores nothing when an\n" +
 			"original exists; --force first moves what is there into a new trash run. -n prints the plan.",
 		Example:           trashRunGuide.example(),

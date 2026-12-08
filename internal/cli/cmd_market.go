@@ -56,7 +56,7 @@ func (a *app) marketCmd() *cobra.Command {
 	cmd := &cobra.Command{
 		Use:     "market [<name> [<entry>]]",
 		Aliases: []string{"marketplace", "markets", "repo", "repository"},
-		Short:   "List, add and update the marketplaces whose catalogs you browse, and the ones lola knows",
+		Short:   "Manage the marketplaces you browse and the ones lola knows",
 		Long: "A marketplace is a catalog of modules, each with the source it is fetched from: Claude Code's\n" +
 			".claude-plugin/marketplace.json or a lola YAML catalog. Yours are shared by every scope, listed in\n" +
 			"$XDG_CONFIG_HOME/lola/markets.yaml; each fetched catalog is cached in $XDG_CACHE_HOME/lola/markets/.\n" +
@@ -304,7 +304,7 @@ func (a *app) marketUpdateCmd() *cobra.Command {
 	cmd := &cobra.Command{
 		Use:     "update [<name>...]",
 		Aliases: []string{"upgrade"},
-		Short:   "Fetch the named marketplaces' catalogs again and report what changed",
+		Short:   "Fetch marketplaces' catalogs again and report what changed",
 		Long: "Fetch the named marketplaces' catalogs again and report what changed; --all updates every\n" +
 			"marketplace you have. One that failed makes the run fail once the others are written.",
 		Example: "  lola market update acme\n  lola market update acme beta\n  lola market update acme --ssh-host git.example.com\n" +
