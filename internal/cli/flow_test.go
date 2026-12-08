@@ -923,6 +923,7 @@ var _ = Describe("the install flow", func() {
 
 	It("goes back from the first component page to the assistants, and from a no to no components to its page", func() {
 		fakeAssistant(tmp, "gemini", "0.63.0")
+		writeTree(proj, map[string]string{".lola/project.yml": "version: 1\ntarget_versions:\n  gemini-cli: \"0.26\"\n"}) // gemini-cli has two eras; a declared one is not asked
 		gemini := func(cli.AssistantStep) ([]string, error) { return []string{"gemini-cli"}, nil }
 		p := &scripted{
 			assistants: []func(cli.AssistantStep) ([]string, error){gemini, gemini},
@@ -2650,11 +2651,15 @@ var _ = Describe("the version question", func() {
 			"  hint: or with no version: lola install m --project -t opencode\n"),
 		Entry("no version of a target with one era", "claude-code@", "-t claude-code@: write <id>@<version>, e.g. opencode@2.0\n"+
 			"  hint: lola install m --project -t claude-code\n"),
-		Entry("no id", "@1.0", "-t @1.0: write <id>@<version>, e.g. opencode@2.0\n  hint: for opencode: lola install m --project -t opencode@1.0\n"),
+		Entry("no id", "@1.0", "-t @1.0: write <id>@<version>, e.g. opencode@2.0\n"+
+			"  hint: for gemini-cli: lola install m --project -t gemini-cli@1.0\n"+
+			"  hint: for opencode: lola install m --project -t opencode@1.0\n"),
 		Entry("no id, beside another version for the target", "@1.0,opencode@2.0", "-t @1.0: write <id>@<version>, e.g. opencode@2.0\n"+
+			"  hint: for gemini-cli: lola install m --project -t opencode@2.0,gemini-cli@1.0\n"+
 			"  hint: for opencode >=2.0: lola install m --project -t opencode@2.0\n"+
 			"  hint: for opencode >=1.0 <2.0: lola install m --project -t opencode@1.0\n"),
 		Entry("no id, after another version for the target", "opencode@2.0,@1.0", "-t @1.0: write <id>@<version>, e.g. opencode@2.0\n"+
+			"  hint: for gemini-cli: lola install m --project -t opencode@2.0,gemini-cli@1.0\n"+
 			"  hint: for opencode >=2.0: lola install m --project -t opencode@2.0\n"+
 			"  hint: for opencode >=1.0 <2.0: lola install m --project -t opencode@1.0\n"),
 		Entry("no id and no version", "claude-code,@", "-t @: write <id>@<version>, e.g. opencode@2.0\n"+

@@ -367,6 +367,7 @@ var _ = Describe("install paths", func() {
 
 	It("install: change assistants --esc--> review, assistants unchanged", func() {
 		fakeAssistant(tmp, "gemini", "0.63.0")
+		writeTree(proj, map[string]string{".lola/project.yml": "version: 1\ntarget_versions:\n  gemini-cli: \"0.26\"\n"}) // gemini-cli has two eras; a declared one is not asked
 		p := &scripted{
 			scope:   []func(cli.ScopeStep) ([]string, error){scopes("project")},
 			modules: []func(cli.ModuleStep) (cli.ModuleAnswer, error){mods("deploy")},

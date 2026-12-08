@@ -301,7 +301,7 @@ var _ = Describe("Target-narrowing: install -t of fewer assistants removes the d
 		Expect(os.MkdirAll(filepath.Join(proj, ".lola"), 0o755)).To(Succeed())
 		claudeFile, geminiFile = filepath.Join(proj, ".claude/commands/hi.md"), filepath.Join(proj, ".gemini/commands/hi.toml")
 		projectYML = filepath.Join(proj, ".lola", "project.yml")
-		r := lola("install", mod, "-C", proj, "-t", "claude-code,gemini-cli")
+		r := lola("install", mod, "-C", proj, "-t", "claude-code,gemini-cli@0.26")
 		Expect(r.code).To(Equal(0), r.err)
 		Expect(geminiFile).To(BeAnExistingFile())
 	})
@@ -352,7 +352,7 @@ var _ = Describe("Target-narrowing: install -t of fewer assistants removes the d
 		Expect(geminiFile).NotTo(BeAnExistingFile())
 		agrees()
 
-		Expect(lola("install", "m", "-C", proj, "-t", "claude-code,gemini-cli").code).To(Equal(0), "widening asks nothing")
+		Expect(lola("install", "m", "-C", proj, "-t", "claude-code,gemini-cli@0.26").code).To(Equal(0), "widening asks nothing")
 		Expect(geminiFile).To(BeAnExistingFile())
 		r = lola("install", "m", "-C", proj, "-t", "claude-code", "--force")
 		Expect(r.code).To(Equal(0), r.err)
@@ -376,7 +376,7 @@ var _ = Describe("Target-narrowing: install -t of fewer assistants removes the d
 
 	It("Target-narrowing: under --scope both each scope's removals name the scope and where it writes", func() {
 		GinkgoT().Chdir(proj)
-		Expect(lola("install", "m", "--user", "-t", "claude-code,gemini-cli").code).To(Equal(0))
+		Expect(lola("install", "m", "--user", "-t", "claude-code,gemini-cli@0.26").code).To(Equal(0))
 		home := filepath.Join(tmp, "home")
 		r := lola("install", "m", "--scope", "both", "-t", "claude-code")
 		Expect(r.code).To(Equal(3), r.out)
@@ -403,11 +403,11 @@ var _ = Describe("install -t adding agents to a module installed on gemini-cli",
 		writeTree(mod, map[string]string{"lola.yml": "name: m\n", "skills/review/SKILL.md": "---\ndescription: Review code\n---\nReview it.\n"})
 		Expect(os.MkdirAll(filepath.Join(proj, ".lola"), 0o755)).To(Succeed())
 		native := filepath.Join(proj, ".gemini/skills/review/SKILL.md")
-		r := lola("install", mod, "-C", proj, "-t", "gemini-cli")
+		r := lola("install", mod, "-C", proj, "-t", "gemini-cli@0.26")
 		Expect(r.code).To(Equal(0), r.err)
 		Expect(native).To(BeAnExistingFile())
 
-		r = lola("install", "m", "-C", proj, "-t", "gemini-cli,agents")
+		r = lola("install", "m", "-C", proj, "-t", "gemini-cli@0.26,agents")
 		Expect(r.code).To(Equal(3), r.out)
 		Expect(r.err).To(ContainSubstring("To remove:\n  ✗ m: gemini-cli (delivered through .agents/skills)\n      .gemini/skills/review/SKILL.md\n"))
 		Expect(r.err).To(ContainSubstring("error: lola install needs your confirmation to remove files"))

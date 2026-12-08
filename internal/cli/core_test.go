@@ -251,7 +251,7 @@ var _ = Describe("core commands", func() {
 
 	It("shows which list member a plan adds to a shared config file", func() {
 		writeTree(mod, map[string]string{"rules/style.md": "Be brief.\n"})
-		r := lola("install", mod, "-C", proj, "-t", "gemini-cli,opencode@2.0", "--dry-run", "-v")
+		r := lola("install", mod, "-C", proj, "-t", "gemini-cli@0.26,opencode@2.0", "--dry-run", "-v")
 		Expect(r.code).To(Equal(0), r.err)
 		Expect(r.out).To(ContainSubstring(`✓ create gemini-cli  .gemini/settings.json /context/includeDirectories ".gemini/lola/example"`))
 		Expect(r.out).To(ContainSubstring(`✓ create opencode    opencode.json /instructions ".opencode/lola/example/*.md"`))
@@ -734,9 +734,10 @@ var _ = Describe("core commands", func() {
 		Expect(r.code).To(Equal(1))
 		run := "lola install " + mod + " --json -C " + proj
 		Expect(r.err).To(MatchJSON(`{`+projectWriteContextJSON(proj)+`"error": "no assistant found on your PATH, so lola does not know where to install", "hints": ["`+
-			run+` -t claude-code", "`+run+` -t gemini-cli", "for opencode >=2.0: `+run+` -t opencode@2.0", "for opencode >=1.0 <2.0: `+run+
+			run+` -t claude-code", "for gemini-cli >=0.26: `+run+` -t gemini-cli@0.26", "for gemini-cli >=0.1 <0.26: `+run+
+			` -t gemini-cli@0.1", "for opencode >=2.0: `+run+` -t opencode@2.0", "for opencode >=1.0 <2.0: `+run+
 			` -t opencode@1.0", "`+run+` -t cursor", "`+run+` -t copilot", "`+run+` -t windsurf", "`+run+` -t codex", "`+run+` -t agents"]}`), "the typed source and every flag; opencode's version, which another directory needs")
-		for _, h := range []string{run + " -t gemini-cli", run + " -t claude-code"} {
+		for _, h := range []string{run + " -t gemini-cli@0.26", run + " -t claude-code"} {
 			again := runConfirmed(h) // the second drops gemini-cli, whose files it asks about
 			Expect(again.code).To(Equal(0), h+": "+again.err)
 		}
@@ -792,7 +793,7 @@ var _ = Describe("core commands", func() {
 		writeTree(a, map[string]string{"commands/a.md": "A\n"})
 		writeTree(b, map[string]string{"commands/b.md": "B\n"})
 		Expect(lola("install", a, "-C", proj, "-t", "claude-code").code).To(Equal(0))
-		Expect(lola("install", b, "-C", proj, "-t", "gemini-cli").code).To(Equal(0))
+		Expect(lola("install", b, "-C", proj, "-t", "gemini-cli@0.26").code).To(Equal(0))
 		r := lola("uninstall", "a", "b", "-C", proj, "-t", "gemini-cli", "-y")
 		Expect(r.code).To(Equal(1))
 		Expect(r.err).To(Equal(projectContext(proj)+"error: a is not installed on gemini-cli; it is installed on claude-code\n"+

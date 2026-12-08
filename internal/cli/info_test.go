@@ -198,7 +198,7 @@ var _ = Describe("lola info", func() {
 		simple := filepath.Join(tmp, "src", "simple")
 		writeTree(simple, map[string]string{"skills/a/SKILL.md": "---\nname: a\ndescription: a skill\n---\nhi\n"})
 		Expect(os.MkdirAll(filepath.Join(proj, ".lola"), 0o755)).To(Succeed())
-		r := lola("install", simple, "-C", proj, "-t", "claude-code,gemini-cli")
+		r := lola("install", simple, "-C", proj, "-t", "claude-code,gemini-cli@0.26")
 		Expect(r.code).To(Equal(0), r.err)
 		r = lola("info", "simple", "-C", proj, "-t", "claude-code,gemini-cli", "--json")
 		Expect(r.code).To(Equal(0), r.err)

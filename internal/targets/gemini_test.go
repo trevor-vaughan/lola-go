@@ -12,6 +12,7 @@ import (
 	"github.com/trevor-vaughan/lola-go/internal/paths"
 	"github.com/trevor-vaughan/lola-go/internal/plan"
 	"github.com/trevor-vaughan/lola-go/internal/target"
+	"github.com/trevor-vaughan/lola-go/internal/targets"
 	"github.com/trevor-vaughan/lola-go/internal/testenv"
 )
 
@@ -45,6 +46,27 @@ var _ = Describe("gemini-cli", func() {
 			Path: ".gemini/skills/review", Exclude: []string{"SKILL.md"}}))
 		Expect(ins[1].Path).To(Equal(".gemini/skills/review/SKILL.md"))
 		Expect(string(ins[1].Data)).To(Equal("---\nname: review\ndescription: r\nlicense: MIT\n---\nRun /proj/.lola/modules/example/x\n"))
+	})
+
+	It("tells Gemini CLI before 0.26.0 that it cannot see a skill, naming the release that adds skills, and writes the other kinds", func() {
+		since, before, ok := targets.Builtin().Era("gemini-cli", "0.25.0")
+		Expect([]any{since, before, ok}).To(Equal([]any{"0.1", false, true}))
+		since, _, _ = targets.Builtin().Era("gemini-cli", "0.26.0")
+		Expect(since).To(Equal("0.26"))
+
+		old, ok := targets.Builtin().For("gemini-cli", "0.25.0")
+		Expect(ok).To(BeTrue())
+		ins, fs, err := old.Plan(&module.Module{Name: "example",
+			Skills:   []module.Skill{{Name: "review", Dir: "skills/review", Doc: doc("---\ndescription: r\n---\nReview.\n")}},
+			Commands: []module.Command{{Name: "ship", Doc: doc("---\ndescription: s\n---\nShip it.\n")}}}, ctx)
+		Expect(err).NotTo(HaveOccurred())
+		Expect(fs).To(HaveLen(1))
+		Expect(fs[0].Code).To(Equal("kind-unsupported"))
+		Expect(fs[0].Text).To(Equal("gemini-cli has no place for skills: Gemini CLI reads skills from 0.26.0"))
+		Expect(byPath(ins)).To(HaveKey(".gemini/commands/ship.toml"))
+		for path := range byPath(ins) {
+			Expect(path).NotTo(HavePrefix(".gemini/skills"))
+		}
 	})
 
 	It("leaves a skill the .agents copy delivers to it, with an info finding, and still writes the others and other kinds", func() {

@@ -4,6 +4,7 @@
 package spec
 
 import (
+	"cmp"
 	"maps"
 	"os"
 	"path/filepath"
@@ -137,6 +138,7 @@ func (t Target) Plan(m *module.Module, ctx target.PlanContext) ([]plan.Intent, [
 // target places no such kind, or places it only at the other scope.
 func (t Target) unplaced(kind string, m *module.Module, ctx target.PlanContext) []target.Finding {
 	caps, elsewhere := t.caps, false
+	note := cmp.Or(t.era.KindUnsupportedNote, t.s.KindUnsupportedNote)
 	if _, ok := caps.Kinds[kind]; ok {
 		caps.Kinds, elsewhere = maps.Clone(caps.Kinds), true
 		delete(caps.Kinds, kind)
@@ -152,8 +154,8 @@ func (t Target) unplaced(kind string, m *module.Module, ctx target.PlanContext) 
 			case f[i].Code != "kind-unsupported":
 			case elsewhere:
 				f[i].Text += " at " + ctx.Scope.String() + " scope"
-			case t.s.KindUnsupportedNote != "":
-				f[i].Text += ": " + t.s.KindUnsupportedNote
+			case note != "":
+				f[i].Text += ": " + note
 			}
 		}
 		finds = append(finds, f...)
