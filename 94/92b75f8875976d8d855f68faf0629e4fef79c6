@@ -1,0 +1,19 @@
+internal/engine/seen_internal_test.go
+  s_d9fe39d7130640::t_4fa2a797eeb992 22
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "9492b75f8875976d8d855f68faf0629e4fef79c6",
+  "prompts": {},
+  "sessions": {
+    "s_d9fe39d7130640": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "69656afb-f895-4e66-8cda-3c3d3b981cca",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "LLM (riotbox) <llm@riotbox>"
+    }
+  }
+}
