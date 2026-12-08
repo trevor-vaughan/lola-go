@@ -81,7 +81,7 @@ func printModuleView(w io.Writer, s style, mv engine.ModuleView) {
 		fmt.Fprintf(w, "%s\t%s\t%s\t%s\t%s\n", mv.Name, mv.Version, mv.Digest, mv.Format, mv.Source)
 		return
 	}
-	fmt.Fprintf(w, "%s %s\n", mv.Name, mv.Version)
+	fmt.Fprintln(w, strings.TrimSuffix(mv.Name+" "+mv.Version, " "))
 	if mv.Description != "" {
 		fmt.Fprintf(w, "  %s\n", mv.Description)
 	}
