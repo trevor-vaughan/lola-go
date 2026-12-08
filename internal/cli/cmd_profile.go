@@ -218,7 +218,7 @@ func (a *app) profileCmd() *cobra.Command {
 		GroupID:                    groupCore,
 		Args:                       cobra.ArbitraryArgs,
 		SuggestionsMinimumDistance: 2,
-		ValidArgsFunction:          a.completeProfileArgs((*engine.Engine).ProfileNames, false),
+		ValidArgsFunction:          withAliasCompletions(a.completeProfileArgs((*engine.Engine).ProfileNames, false)),
 	}
 	ns := nounSpec{noun: "profile", bare: a.listProfiles, show: a.showProfile, exists: a.profileExists,
 		retired: map[string]string{"uninstall": "rm"}}

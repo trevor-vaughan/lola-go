@@ -248,6 +248,16 @@ func aliasCompletions(cmd *cobra.Command, args []string, toComplete string) ([]c
 	return out, cobra.ShellCompDirectiveNoFileComp
 }
 
+// withAliasCompletions offers a group's subcommand aliases (aliasCompletions) before what next
+// completes, for a group whose first argument is also a name (lola profile <name>).
+func withAliasCompletions(next cobra.CompletionFunc) cobra.CompletionFunc {
+	return func(cmd *cobra.Command, args []string, toComplete string) ([]cobra.Completion, cobra.ShellCompDirective) {
+		aliases, _ := aliasCompletions(cmd, args, toComplete)
+		rest, directive := next(cmd, args, toComplete)
+		return append(aliases, rest...), directive
+	}
+}
+
 // longHelpAsked reports whether args, the arguments cobra's help function received, ask for
 // long help (--help) rather than short (-h). cobra parses both into one flag, so this walks
 // them as pflag does: a flag's value is never read as a flag (-t --help, --ref --help), and

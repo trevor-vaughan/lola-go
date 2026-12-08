@@ -81,7 +81,7 @@ func (a *app) marketCmd() *cobra.Command {
 		GroupID:                    groupCore,
 		Args:                       cobra.ArbitraryArgs,
 		SuggestionsMinimumDistance: 2,
-		ValidArgsFunction:          a.completeMarket,
+		ValidArgsFunction:          withAliasCompletions(a.completeMarket),
 	}
 	ns := nounSpec{
 		noun: "marketplace",

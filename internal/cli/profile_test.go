@@ -413,6 +413,16 @@ var _ = Describe("profiles", func() {
 		Expect(lola("__complete", "profile", "").out).To(And(ContainSubstring("\non\t"), ContainSubstring("\ngo\n")), "the verbs and the profiles to show")
 	})
 
+	It("completes subcommand aliases under market, profile and trash too", func() {
+		writeTree(p.UserProfiles, map[string]string{"go.yml": ""})
+		Expect(lola("__complete", "market", "remo").out).To(HavePrefix("remove\t"))
+		Expect(lola("__complete", "market", "upg").out).To(HavePrefix("upgrade\t"))
+		Expect(lola("__complete", "profile", "acti").out).To(HavePrefix("activate\t"))
+		Expect(lola("__complete", "trash", "und").out).To(HavePrefix("undo\t"))
+		Expect(lola("__complete", "profile", "").out).To(ContainSubstring("\ngo\n"), "the group's own name completion still runs")
+		Expect(lola("__complete", "profile", "on", "acti").out).NotTo(ContainSubstring("activate"))
+	})
+
 	It("takes each verb's aliases as the verb", func() {
 		writeTree(p.UserProfiles, map[string]string{"go.yml": "version: 1\n"})
 		for _, w := range []string{"on", "enable", "activate"} {

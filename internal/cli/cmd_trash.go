@@ -38,7 +38,7 @@ func (a *app) trashCmd() *cobra.Command {
 		GroupID:                    groupAdditional,
 		Args:                       cobra.ArbitraryArgs,
 		SuggestionsMinimumDistance: 2,
-		ValidArgsFunction:          a.completeTrashRuns,
+		ValidArgsFunction:          withAliasCompletions(a.completeTrashRuns),
 	}
 	ns := nounSpec{
 		noun: "trash run",
