@@ -27,7 +27,8 @@ import (
 // the current spec, clears LOLA_HOME (the Python lola's home) and returns that dir. PATH
 // becomes <dir>/bin, where a spec may put fake assistant binaries, followed by a separate temp
 // dir that symlinks only the tools specs and their hook scripts run (specTools). Sharing no directory with the developer's PATH means a
-// real assistant is never found, wherever it is installed. Values are restored after the spec.
+// real assistant is never found, wherever it is installed. The working directory becomes the
+// empty <dir>/cwd. Values are restored after the spec.
 func Isolate() string {
 	t := ginkgo.GinkgoT()
 	root := t.TempDir()
@@ -91,6 +92,13 @@ func Isolate() string {
 			t.Fatalf("testenv: %v", err)
 		}
 	}
+	// The package directory sits below the developer's checkout; a .lola/ in it or a parent
+	// would make every spec a project one.
+	cwd := filepath.Join(root, "cwd") // empty, so no relative name a spec uses resolves to a fixture
+	if err := os.Mkdir(cwd, 0o700); err != nil {
+		t.Fatalf("testenv: %v", err)
+	}
+	t.Chdir(cwd)
 	return root
 }
 

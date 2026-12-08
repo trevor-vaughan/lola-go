@@ -2,7 +2,9 @@ package targets_test
 
 import (
 	"os"
+	"path/filepath"
 	"regexp"
+	"runtime"
 
 	. "github.com/onsi/ginkgo/v2"
 	. "github.com/onsi/gomega"
@@ -16,7 +18,9 @@ import (
 
 // renamed is the built-in spec in specs/<file>.yaml under another id.
 func renamed(file, id string) target.Target {
-	raw, err := os.ReadFile("../targetspec/specs/" + file + ".yaml")
+	_, here, _, ok := runtime.Caller(0) // Isolate moves the working directory, so no relative path
+	ExpectWithOffset(1, ok).To(BeTrue())
+	raw, err := os.ReadFile(filepath.Join(filepath.Dir(here), "..", "targetspec", "specs", file+".yaml"))
 	ExpectWithOffset(1, err).NotTo(HaveOccurred())
 	line := regexp.MustCompile(`(?m)^id: .*$`)
 	ExpectWithOffset(1, line.Match(raw)).To(BeTrue())
