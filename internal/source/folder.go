@@ -240,8 +240,15 @@ func listFiles(ctx context.Context, root string, mode listing) ([]string, bool, 
 	}
 	var files []string
 	err := filepath.WalkDir(root, func(p string, d fs.DirEntry, err error) error {
-		if err != nil || p == root {
-			return err
+		if err != nil {
+			shown := untrusted.Text(root, untrusted.MaxName)
+			if rel, relErr := filepath.Rel(root, p); relErr == nil && rel != "." {
+				shown = untrusted.Text(filepath.ToSlash(rel), untrusted.MaxName)
+			}
+			return unreadable(shown, err)
+		}
+		if p == root {
+			return nil
 		}
 		if ignoredNames[d.Name()] {
 			if d.IsDir() {
@@ -337,7 +344,7 @@ func (c *copier) copyFiles(ctx context.Context, root, dst string, files []string
 		case os.IsNotExist(err):
 			continue // tracked by git but deleted in the work tree
 		case err != nil:
-			return nil, nil, fmt.Errorf("%s: %w", shown, untrusted.CleanErr(err))
+			return nil, nil, unreadable(shown, err)
 		case fi.Mode()&fs.ModeSymlink != 0:
 			linkRel := filepath.ToSlash(filepath.Join(base, rel))
 			subExecs, subLinks, err := c.copyLink(ctx, broot, root, dst, rel, linkRel, askGit, path.Join(at, filepath.ToSlash(rel)), active)
@@ -356,6 +363,10 @@ func (c *copier) copyFiles(ctx context.Context, root, dst string, files []string
 			return nil, nil, fmt.Errorf("%s: not a regular file", shown)
 		default:
 			if err := copyFile(src, filepath.Join(dst, rel), fi); err != nil {
+				// Opening, checking or reading src fails as src; writing into lola's staging names dst.
+				if pe, ok := errors.AsType[*fs.PathError](err); ok && pe.Path == src {
+					return nil, nil, unreadable(shown, err)
+				}
 				return nil, nil, fmt.Errorf("%s: %w", shown, untrusted.CleanErr(err))
 			}
 			if at != "" {
@@ -402,10 +413,10 @@ func (c *copier) copyLink(ctx context.Context, broot *os.Root, root, dst, rel, l
 		}
 	}
 	in, err := broot.Open(filepath.FromSlash(target))
-	if err == nil {
-		err = copyOpened(in, filepath.Join(dst, rel), tfi)
-	}
 	if err != nil {
+		return nil, nil, unreadable(shown, err)
+	}
+	if err := copyOpened(in, filepath.Join(dst, rel), tfi); err != nil {
 		return nil, nil, fmt.Errorf("%s: %w", shown, untrusted.CleanErr(err))
 	}
 	var execs []string
