@@ -1,0 +1,16 @@
+go.mod
+  h_4db53f42b9be42 32,44
+go.sum
+  h_4db53f42b9be42 23-24,70-71
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "3bfd9ce1c9ef2bf3185bdda915f00a9929fe561a",
+  "prompts": {},
+  "humans": {
+    "h_4db53f42b9be42": {
+      "author": "Trevor Vaughan <peiriannydd@gmail.com>"
+    }
+  }
+}
