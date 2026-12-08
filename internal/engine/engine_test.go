@@ -912,11 +912,11 @@ var _ = Describe("Engine", func() {
 			Expect(rep.Modules).To(HaveLen(1))
 			m := rep.Modules[0]
 			Expect(m.Name).To(Equal("example"))
-			Expect(m.Targets).To(Equal([]string{"claude-code", "gemini-cli", "opencode", "cursor", "copilot", "windsurf", "codex"}), "agents is neither set up here nor in the scope's targets")
+			Expect(m.Targets).To(Equal([]string{"claude-code", "gemini-cli", "opencode", "cursor", "copilot", "windsurf", "codex", "openclaw"}), "agents is neither set up here nor in the scope's targets")
 			Expect(m.Findings).To(ContainElement(SatisfyAll(HaveField("Kind", "module"), HaveField("Code", "module-warning"))))
 			Expect(m.Findings).To(ContainElement(SatisfyAll(HaveField("Severity", target.SeveritySkip), HaveField("Artifact", "bare"),
 				HaveField("Module", "example"))))
-			Expect(rep.Findings).To(HaveLen(4))
+			Expect(rep.Findings).To(HaveLen(5))
 			Expect(rep.Findings).To(HaveEach(HaveField("Code", "probe/not-found")))
 			names, err := e.Store.Names()
 			Expect(err).NotTo(HaveOccurred())
@@ -932,15 +932,15 @@ var _ = Describe("Engine", func() {
 				return rep.Modules[0].Targets
 			}
 			Expect(os.MkdirAll(filepath.Join(proj, ".agents"), 0o755)).To(Succeed())
-			Expect(check()).To(Equal([]string{"claude-code", "gemini-cli", "opencode", "cursor", "copilot", "windsurf", "codex"}), "a bare .agents/ is not set up")
+			Expect(check()).To(Equal([]string{"claude-code", "gemini-cli", "opencode", "cursor", "copilot", "windsurf", "codex", "openclaw"}), "a bare .agents/ is not set up")
 			Expect(os.MkdirAll(filepath.Join(proj, ".agents", "skills"), 0o755)).To(Succeed())
-			Expect(check()).To(Equal([]string{"claude-code", "gemini-cli", "opencode", "cursor", "copilot", "windsurf", "codex", "agents"}))
+			Expect(check()).To(Equal([]string{"claude-code", "gemini-cli", "opencode", "cursor", "copilot", "windsurf", "codex", "openclaw", "agents"}))
 			Expect(os.RemoveAll(filepath.Join(proj, ".agents"))).To(Succeed())
 			writeTree(filepath.Join(proj, ".lola"), map[string]string{"project.yml": "version: 1\ntargets: [agents]\nmodules: []\n"})
-			Expect(check()).To(Equal([]string{"claude-code", "gemini-cli", "opencode", "cursor", "copilot", "windsurf", "codex", "agents"}), "the scope's targets name it")
+			Expect(check()).To(Equal([]string{"claude-code", "gemini-cli", "opencode", "cursor", "copilot", "windsurf", "codex", "openclaw", "agents"}), "the scope's targets name it")
 			writeTree(filepath.Join(proj, ".lola"), map[string]string{"project.yml": "version: 1\ntargets: [claude-code]\nmodules:\n" +
 				"  - name: other\n    source: ../src/example\n    targets: [agents]\n"})
-			Expect(check()).To(Equal([]string{"claude-code", "gemini-cli", "opencode", "cursor", "copilot", "windsurf", "codex", "agents"}), "an entry's targets name it")
+			Expect(check()).To(Equal([]string{"claude-code", "gemini-cli", "opencode", "cursor", "copilot", "windsurf", "codex", "openclaw", "agents"}), "an entry's targets name it")
 
 			user := engine.Scope{Kind: target.User}
 			checkUser := func() []string {
@@ -949,12 +949,12 @@ var _ = Describe("Engine", func() {
 				return rep.Modules[0].Targets
 			}
 			writeTree(p.UserProfiles, map[string]string{"go.yml": "version: 1\ntargets: [agents]\nmodules: []\n"})
-			Expect(checkUser()).To(Equal([]string{"claude-code", "gemini-cli", "opencode", "cursor", "copilot", "windsurf", "codex"}), "go is not on")
+			Expect(checkUser()).To(Equal([]string{"claude-code", "gemini-cli", "opencode", "cursor", "copilot", "windsurf", "codex", "openclaw"}), "go is not on")
 			led, err := e.Ledger(user)
 			Expect(err).NotTo(HaveOccurred())
 			led.Profile = &ledger.Active{Name: "user:go", By: ledger.ByOn}
 			Expect(led.Save(p.UserLedger)).To(Succeed())
-			Expect(checkUser()).To(Equal([]string{"claude-code", "gemini-cli", "opencode", "cursor", "copilot", "windsurf", "codex", "agents"}), "the active profile's own targets name it")
+			Expect(checkUser()).To(Equal([]string{"claude-code", "gemini-cli", "opencode", "cursor", "copilot", "windsurf", "codex", "openclaw", "agents"}), "the active profile's own targets name it")
 		})
 
 		It("detects a plugin format in a source it checks", func() {
@@ -992,7 +992,7 @@ var _ = Describe("Engine", func() {
 		Expect(e.CheckTargets([]string{"claude-code", "opencode"})).To(Succeed())
 		err := e.CheckTargets([]string{"claude-code", "vim"})
 		Expect(err).To(MatchError(`unknown target "vim"`))
-		Expect(errs.Hints(err)).To(Equal([]string{"valid targets: claude-code, gemini-cli, opencode, cursor, copilot, windsurf, codex, agents"}))
+		Expect(errs.Hints(err)).To(Equal([]string{"valid targets: claude-code, gemini-cli, opencode, cursor, copilot, windsurf, codex, openclaw, agents"}))
 	})
 
 	It("requires targets and validates them", func() {
@@ -1000,7 +1000,7 @@ var _ = Describe("Engine", func() {
 		Expect(err).To(MatchError("no targets selected"))
 		_, err = install(engine.Options{Targets: []string{"vim"}}, src)
 		Expect(err).To(MatchError(`unknown target "vim"`))
-		Expect(errs.Hints(err)).To(ContainElement("valid targets: claude-code, gemini-cli, opencode, cursor, copilot, windsurf, codex, agents"))
+		Expect(errs.Hints(err)).To(ContainElement("valid targets: claude-code, gemini-cli, opencode, cursor, copilot, windsurf, codex, openclaw, agents"))
 	})
 
 	It("refuses --ref for a folder source", func() {
@@ -1182,10 +1182,10 @@ var _ = Describe("Engine", func() {
 		}
 
 		It("Detect reports installed binaries and project markers without running anything", func() {
-			Expect(e.Detect(sc)).To(Equal([]engine.Assistant{{Target: "claude-code"}, {Target: "gemini-cli"}, {Target: "opencode"}, {Target: "cursor"}, {Target: "copilot"}, {Target: "windsurf"}, {Target: "codex"}, {Target: "agents"}}))
+			Expect(e.Detect(sc)).To(Equal([]engine.Assistant{{Target: "claude-code"}, {Target: "gemini-cli"}, {Target: "opencode"}, {Target: "cursor"}, {Target: "copilot"}, {Target: "windsurf"}, {Target: "codex"}, {Target: "openclaw"}, {Target: "agents"}}))
 			bin := assistant("claude", "touch \""+filepath.Join(tmp, "ran")+"\"\n")
 			Expect(os.MkdirAll(filepath.Join(proj, ".claude"), 0o755)).To(Succeed())
-			Expect(e.Detect(sc)).To(Equal([]engine.Assistant{{Target: "claude-code", Binary: bin, Marked: true}, {Target: "gemini-cli"}, {Target: "opencode"}, {Target: "cursor"}, {Target: "copilot"}, {Target: "windsurf"}, {Target: "codex"}, {Target: "agents"}}))
+			Expect(e.Detect(sc)).To(Equal([]engine.Assistant{{Target: "claude-code", Binary: bin, Marked: true}, {Target: "gemini-cli"}, {Target: "opencode"}, {Target: "cursor"}, {Target: "copilot"}, {Target: "windsurf"}, {Target: "codex"}, {Target: "openclaw"}, {Target: "agents"}}))
 			Expect(filepath.Join(tmp, "ran")).NotTo(BeAnExistingFile())
 		})
 

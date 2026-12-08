@@ -86,6 +86,14 @@ var executed = map[string]map[string]map[string]string{
 		"command": {"hooks": unwritten, "mcpServers": unwritten},
 		"agent":   {"hooks": dropped, "Hooks": dropped, "mcpServers": dropped, "MCPSERVERS": dropped, "mcp_servers": dropped},
 	},
+	"openclaw": {
+		// OpenClaw runs no hooks from a skill's frontmatter and starts no MCP servers from one
+		// (docs/tools/skills.md lists its keys); it reads skills only, so no command or agent is
+		// written.
+		"skill":   {"hooks": dropped, "Hooks": dropped, "mcpServers": dropped, "MCPSERVERS": dropped},
+		"command": {"hooks": unwritten, "mcpServers": unwritten},
+		"agent":   {"hooks": unwritten, "mcpServers": unwritten},
+	},
 	"agents": {
 		// The agentskills format (agentskills.io/specification) has no hooks or MCP key, and lola
 		// drops Claude's in case a tool reading .agents/skills starts them; .agents holds skills

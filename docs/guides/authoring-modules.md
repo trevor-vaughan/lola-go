@@ -36,7 +36,7 @@ license: MIT
 homepage: https://example.com
 repository: https://example.com/repo.git
 keywords: [review, git]
-targets: [claude-code]          # restrict which assistants it supports: claude-code, gemini-cli, opencode, cursor, copilot, windsurf, codex, agents (skills only)
+targets: [claude-code]          # restrict which assistants it supports: claude-code, gemini-cli, opencode, cursor, copilot, windsurf, codex, openclaw, agents (skills only)
 hooks: {pre-install: setup.sh}  # executable, path relative to the module root; run only with your consent (below)
 vars:                           # what templates read as vars, with defaults (../reference/templates.md, Vars)
   language: go

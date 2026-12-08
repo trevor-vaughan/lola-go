@@ -238,7 +238,8 @@ var _ = Describe("core commands", func() {
 		Expect(json.Unmarshal([]byte(lola("check", "--json").out), &rep)).To(Succeed())
 		Expect(rep.Modules[0].Name).To(Equal("example"))
 		Expect(rep.Modules[0].Findings).To(ContainElement(HaveKeyWithValue("code", "required-key-missing")))
-		Expect(rep.Findings).To(ConsistOf(HaveKeyWithValue("target", "gemini-cli"), HaveKeyWithValue("target", "opencode"), HaveKeyWithValue("target", "codex")),
+		Expect(rep.Findings).To(ConsistOf(HaveKeyWithValue("target", "gemini-cli"), HaveKeyWithValue("target", "opencode"), HaveKeyWithValue("target", "codex"),
+			HaveKeyWithValue("target", "openclaw")),
 			"claude is installed in this spec, the others are not")
 
 		r = lola("check", "--strict", "-t", "claude-code")
@@ -735,7 +736,7 @@ var _ = Describe("core commands", func() {
 		run := "lola install " + mod + " --json -C " + proj
 		Expect(r.err).To(MatchJSON(`{`+projectWriteContextJSON(proj)+`"error": "no assistant found on your PATH, so lola does not know where to install", "hints": ["`+
 			run+` -t claude-code", "`+run+` -t gemini-cli", "for opencode >=2.0: `+run+` -t opencode@2.0", "for opencode >=1.0 <2.0: `+run+
-			` -t opencode@1.0", "`+run+` -t cursor", "`+run+` -t copilot", "`+run+` -t windsurf", "`+run+` -t codex", "`+run+` -t agents"]}`), "the typed source and every flag; opencode's version, which another directory needs")
+			` -t opencode@1.0", "`+run+` -t cursor", "`+run+` -t copilot", "`+run+` -t windsurf", "`+run+` -t codex", "`+run+` -t openclaw", "`+run+` -t agents"]}`), "the typed source and every flag; opencode's version, which another directory needs")
 		for _, h := range []string{run + " -t gemini-cli", run + " -t claude-code"} {
 			again := runConfirmed(h) // the second drops gemini-cli, whose files it asks about
 			Expect(again.code).To(Equal(0), h+": "+again.err)
@@ -1088,10 +1089,10 @@ var _ = Describe("core commands", func() {
 		r := lola("list", "-C", proj, "-t", "claude-code,nosuch")
 		Expect(r.code).To(Equal(1))
 		Expect(r.out).To(BeEmpty())
-		Expect(r.err).To(Equal("error: unknown target \"nosuch\"\n  hint: valid targets: claude-code, gemini-cli, opencode, cursor, copilot, windsurf, codex, agents\n"))
+		Expect(r.err).To(Equal("error: unknown target \"nosuch\"\n  hint: valid targets: claude-code, gemini-cli, opencode, cursor, copilot, windsurf, codex, openclaw, agents\n"))
 		r = lola("list", "-C", proj, "-t", "nosuch", "--json")
 		Expect(r.code).To(Equal(1))
-		Expect(r.err).To(Equal(`{"error":"unknown target \"nosuch\"","hints":["valid targets: claude-code, gemini-cli, opencode, cursor, copilot, windsurf, codex, agents"]}` + "\n"))
+		Expect(r.err).To(Equal(`{"error":"unknown target \"nosuch\"","hints":["valid targets: claude-code, gemini-cli, opencode, cursor, copilot, windsurf, codex, openclaw, agents"]}` + "\n"))
 	})
 
 	It("lists an entry project.yml lists but lock.json does not record as not installed, per target", func() {

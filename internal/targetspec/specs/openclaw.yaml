@@ -1,0 +1,49 @@
+# OpenClaw. It reads skills only: <workspace>/skills first, then <workspace>/.agents/skills and
+# ~/.agents/skills. The project root is an OpenClaw workspace (-C ~/.openclaw/workspace-<agent>, as
+# the Python lola's --workspace); the user scope is the default workspace, ~/.openclaw/workspace.
+# lola does not follow OPENCLAW_WORKSPACE_DIR, OPENCLAW_STATE_DIR, OPENCLAW_PROFILE or
+# agents.defaults.workspace. A skill's name is its slash command, so there are no command files;
+# agents and MCP servers live in openclaw.json (JSON5, which lola does not edit), and its
+# instructions are AGENTS.md, which lola never edits.
+# Skills need a description and no name format: src/skills/loading/local-loader.ts. Sources
+# (github.com/openclaw/openclaw, main at 9ed864e, checked 2026-12-07): docs/tools/skills.md,
+# docs/concepts/agent-workspace.md, src/agents/workspace.ts (the bootstrap writes SOUL.md),
+# src/entry.version-fast-path.ts (--version). The era's since is that version, the only one
+# checked.
+id: openclaw
+kind_unsupported_note: OpenClaw reads skills only
+probe:
+  # `openclaw --version` prints "OpenClaw 2026.12.3 (9ed864e)", or without the commit.
+  - exec:
+      {
+        binaries: [openclaw],
+        args: [--version],
+        match: '^OpenClaw (\d+\.\d+\.\d+[0-9A-Za-z.+-]*)',
+      }
+roots: { project: "{project}", user: "{home}" }
+detect:
+  # A workspace's bootstrap writes SOUL.md, which code repositories do not have (unlike AGENTS.md).
+  project: { any: [SOUL.md] }
+  user: { any: [.openclaw/] }
+eras:
+  - since: "2026.12.3"
+    vars: { workspace: { project: "", user: .openclaw/workspace/ } }
+    layout:
+      skill: { mech: skill-dir, path: "{workspace}skills", reads_shared_skills: true }
+    kinds:
+      skill:
+        unknown_keys: keep
+        required: [description]
+        keys:
+          description: { accepts: { shape: string } }
+          hooks:
+            {
+              unsupported: "openclaw runs no hooks from a skill's frontmatter",
+              case_insensitive: true,
+            }
+          mcpServers:
+            {
+              unsupported: "openclaw starts no MCP servers from a skill's frontmatter",
+              case_insensitive: true,
+            }
+    shared: [skill-rules]

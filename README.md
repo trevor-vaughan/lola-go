@@ -107,7 +107,7 @@ outside any git repository, where `my-project` and `my-module` sit side by side.
    ```
 
 3. Install the module into the project. `-t` names the target assistant: `claude-code`,
-   `gemini-cli`, `opencode`, `cursor`, `copilot`, `windsurf`, `codex` or `agents` (skills only, for the assistants that read `.agents/skills`):
+   `gemini-cli`, `opencode`, `cursor`, `copilot`, `windsurf`, `codex`, `openclaw` (skills only, into an OpenClaw workspace) or `agents` (skills only, for the assistants that read `.agents/skills`):
 
    ```sh
    cd my-project
@@ -200,7 +200,7 @@ share a module through a git repository or an `https://` archive.
 
 ## What works today
 
-- **Assistants:** Claude Code, Gemini CLI, OpenCode, Cursor, GitHub Copilot, Windsurf (Devin Desktop) and Codex, plus the `agents` target for the skills of others, at project or user scope; a kind an assistant has no place for is reported, not written ([Scopes and targets](docs/usage.md#scopes-and-targets)).
+- **Assistants:** Claude Code, Gemini CLI, OpenCode, Cursor, GitHub Copilot, Windsurf (Devin Desktop), Codex and OpenClaw (skills only), plus the `agents` target for the skills of others, at project or user scope; a kind an assistant has no place for is reported, not written ([Scopes and targets](docs/usage.md#scopes-and-targets)).
 - **Modules:** lola's native layout, Claude Code plugins and Agent Plugins packages, from a folder, a git repository (`--ref`) or a zip or tar archive ([Sources](docs/guides/sources-and-the-cache.md), [Authoring modules](docs/guides/authoring-modules.md)).
 - **Portability report:** `lola check ./my-module` shows what each assistant would drop, adapt or skip, writing nothing ([Findings](docs/usage.md#findings)).
 - **Safety:** lola overwrites or deletes only files it wrote and nobody has changed, unless you pass `--force`; it never edits your `CLAUDE.md`, `GEMINI.md` or `AGENTS.md`, runs a module's install hooks, and installs its Claude Code runtime hooks, only with your consent ([Safety rules](docs/usage.md#safety-rules)).

@@ -24,9 +24,8 @@ import (
 )
 
 // assistants maps the Python lola's assistants that lola-go renders to its target ids.
-// openclaw has no lola-go target.
 var assistants = map[string]string{"claude-code": "claude-code", "gemini-cli": "gemini-cli", "opencode": "opencode", "cursor": "cursor",
-	"copilot-cli": "copilot", "copilot-vscode": "copilot"}
+	"copilot-cli": "copilot", "copilot-vscode": "copilot", "openclaw": "openclaw"}
 
 // kinds maps a source.yml type to the kind lola-go must read the same source as.
 var kinds = map[string]source.Kind{"git": source.KindGit, "zip": source.KindArchive, "tar": source.KindArchive,
@@ -481,13 +480,9 @@ func (d *Destination) mapRecord(e *engine.Engine, st *State, targets map[string]
 	if !ok || !d.here[id] {
 		mapped, has := targets[rec.Assistant]
 		shown := untrusted.Text(rec.Assistant, untrusted.MaxName)
-		flag, note := "--map-target "+shown+"=<assistant>", ""
-		suggested := suggestedTargets(e, rec.Assistant, d.detected)
-		if len(suggested) > 0 {
-			flag = errs.ShellJoin([]string{"--map-target", shown + "=" + strings.Join(suggested, ",")})
-			if slices.Contains(suggested, "agents") {
-				note = skillsOnlyNote
-			}
+		flag := "--map-target " + shown + "=<assistant>"
+		if len(d.detected) > 0 {
+			flag = errs.ShellJoin([]string{"--map-target", shown + "=" + strings.Join(d.detected, ",")})
 		}
 		switch {
 		case has:
@@ -495,7 +490,7 @@ func (d *Destination) mapRecord(e *engine.Engine, st *State, targets map[string]
 		case !ok:
 			d.Unmappable = append(d.Unmappable, unmapped(rec, "lola-go has no target for "+shown,
 				"its files stay exactly as the Python lola wrote them; remove them by hand when you no longer need them",
-				"to install its modules for an assistant you have instead, rerun lola migrate with "+flag+note))
+				"to install its modules for an assistant you have instead, rerun lola migrate with "+flag))
 			return nil
 		default:
 			d.Unmappable = append(d.Unmappable, unmapped(rec, shown+" is not installed here",
@@ -777,6 +772,15 @@ func recorded(e *engine.Engine, sc engine.Scope, rec Record, id string) []Record
 			add(KindAgent, n, ".cursor/agents/"+n+".md", false)
 		}
 		mcp(".cursor/mcp.json", "/mcpServers/")
+	case "openclaw":
+		// Skills only, in the workspace the record names, or at user scope the default one.
+		dir := "skills/"
+		if sc.Kind == target.User {
+			dir = ".openclaw/workspace/skills/"
+		}
+		for _, n := range rec.Skills {
+			add(KindSkill, n, dir+n, true)
+		}
 	case "copilot":
 		user, vscode := sc.Kind == target.User, rec.Assistant == "copilot-vscode"
 		dir := ".github"

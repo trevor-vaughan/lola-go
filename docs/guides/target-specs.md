@@ -4,7 +4,7 @@ A guide for lola users; back to the [README](../../README.md).
 
 A *target* is an assistant lola installs modules into. Each one is a YAML *spec* that says where the
 assistant reads skills, commands, agents, MCP servers and rules, how lola finds it, and what its
-frontmatter accepts. lola ships specs for `claude-code`, `gemini-cli`, `opencode`, `cursor`, `copilot`, `windsurf`, `codex` and `agents`. You
+frontmatter accepts. lola ships specs for `claude-code`, `gemini-cli`, `opencode`, `cursor`, `copilot`, `windsurf`, `codex`, `openclaw` and `agents`. You
 can add a spec for a tool lola does not know, or write one with a built-in's id to replace it. No
 Go change and no rebuild is needed.
 
@@ -25,7 +25,7 @@ Put one file per target in `$XDG_CONFIG_HOME/lola/targets/` (normally `~/.config
 - If `targets` exists but is not a directory, every command stops and says so.
 
 `lola install --help` lists the targets, built-ins first (`claude-code`, `gemini-cli`, `opencode`,
-`cursor`, `copilot`, `windsurf`, `codex`, `agents`), then your own by id. `-t <id>` and `targets:` accept your id like any other.
+`cursor`, `copilot`, `windsurf`, `codex`, `openclaw`, `agents`), then your own by id. `-t <id>` and `targets:` accept your id like any other.
 
 ## A complete example
 
@@ -331,7 +331,7 @@ the built-in:
 
 1. Copy its spec from
    [`internal/targetspec/specs/`](../../internal/targetspec/specs/) (`claude-code.yaml`,
-   `gemini-cli.yaml`, `opencode.yaml`, `cursor.yaml`, `copilot.yaml`, `windsurf.yaml`, `codex.yaml`, `agents.yaml`) to `~/.config/lola/targets/<id>.yaml`.
+   `gemini-cli.yaml`, `opencode.yaml`, `cursor.yaml`, `copilot.yaml`, `windsurf.yaml`, `codex.yaml`, `openclaw.yaml`, `agents.yaml`) to `~/.config/lola/targets/<id>.yaml`.
 2. Edit the copy.
 
 lola tells you each time:

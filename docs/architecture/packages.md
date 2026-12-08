@@ -174,8 +174,8 @@ Maintainer notes on Packages. It is split out of [architecture](../architecture.
 - `target/mech`: The mechanisms, each rendering one artifact kind (skills, commands, agents, MCP
   servers, rules, runtime hooks) for the specs that name it. Cannot import `spec` or `policy`.
 - `target/spec`: The generic `target.Target` built from a spec's era (`New` the newest, `At` any):
-  detection, probe, capability table and the mechanisms it names. Builds the `claude-code`, `gemini-cli`, `opencode`, `cursor`, `copilot`, `windsurf` and
-  `agents` targets.
+  detection, probe, capability table and the mechanisms it names. Builds the `claude-code`, `gemini-cli`, `opencode`, `cursor`, `copilot`, `windsurf`,
+  `codex`, `openclaw` and `agents` targets.
   - `agents` writes skills only (capability table: `skill`, `Open`, a `description` required, the
     agentskills.io name pattern), has no binary, and is set up where `.agents/skills/` exists.
   - `PlanContext.SharedSkills` carries the skills the shared-skill provider delivers, so every target that reads

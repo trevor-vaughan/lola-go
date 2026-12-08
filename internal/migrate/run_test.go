@@ -772,14 +772,14 @@ var _ = Describe("Migrate", func() {
 			h.source("tools", map[string]string{"source": tools, "type": "folder"})
 			writeTree(proj, map[string]string{".lola/modules/tools/commands/t.md": "T\n", ".claude/commands/t.md": "python t\n"})
 			h.install(rec{"module": "tools", "assistant": "claude-code", "project_path": proj, "commands": []string{"t"}},
-				rec{"module": "tools", "assistant": "openclaw", "project_path": proj})
+				rec{"module": "tools", "assistant": "zed", "project_path": proj})
 			before := snapshot(proj)
 			res, err := run(migrate.Options{})
 			Expect(err).NotTo(HaveOccurred())
 			d := res.Destinations[0]
 			Expect(d.Installs).To(BeEmpty())
-			Expect(d.Unmappable).To(ConsistOf(HaveField("Assistant", "openclaw"),
-				HaveField("Reason", "kept with tools for openclaw, which lola-go cannot migrate: they share the Python lola's copy of tools")))
+			Expect(d.Unmappable).To(ConsistOf(HaveField("Assistant", "zed"),
+				HaveField("Reason", "kept with tools for zed, which lola-go cannot migrate: they share the Python lola's copy of tools")))
 			Expect(snapshot(proj)).To(Equal(before))
 			Expect(res.Home.Action).To(Equal(migrate.HomeKeep))
 			Expect(res.Home.Reason).To(HavePrefix("2 record(s) lola-go cannot migrate are still in installed.yml"))
@@ -1373,7 +1373,7 @@ var _ = Describe("Migrate", func() {
 
 	It("reports a destination where every record is left as it is as nothing, and counts the records", func() {
 		python(proj)
-		h.install(record(proj), rec{"module": "review", "assistant": "openclaw", "scope": "user"})
+		h.install(record(proj), rec{"module": "review", "assistant": "zed", "scope": "user"})
 		dry, err := run(migrate.Options{Options: engine.Options{DryRun: true}})
 		Expect(err).NotTo(HaveOccurred())
 		Expect(dry.Destinations[0].Status).To(Equal(migrate.StatusPlanned))
