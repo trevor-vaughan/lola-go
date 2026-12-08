@@ -1,13 +1,27 @@
 internal/module/agentplugins.go
   s_7a06ab089d35d5::t_624f858642a0f1 18,150-153,370-375,377-381,384-386,388-389,395,400-409,421,423,425,429,438
+  s_16da47bbded29d::t_3042bf1fe87058 451-452
 internal/module/load_test.go
   s_7a06ab089d35d5::t_52a629b9f53598 375
 internal/module/agentplugins_test.go
   s_7a06ab089d35d5::t_52a629b9f53598 206,238,302
   s_7a06ab089d35d5::t_c91a0eaf71b8f4 219-230
   s_7a06ab089d35d5::t_4515d5d06a036f 231
+  s_16da47bbded29d::t_926a34c64f92b4 241
 internal/module/agentplugins_unix_test.go
   s_7a06ab089d35d5::t_52a629b9f53598 1-34
+internal/cli/store_test.go
+  s_16da47bbded29d::t_1baa15bee1ea35 413-414
+internal/cli/cmd_store.go
+  s_16da47bbded29d::t_5fe4ded133d5a1 66-67
+internal/engine/openclaw_test.go
+  s_16da47bbded29d::t_7bb755e669ddf4 61
+internal/targetspec/specs/openclaw.yaml
+  s_16da47bbded29d::t_e8d24214d6fb0d 14
+internal/engine/eras_test.go
+  s_16da47bbded29d::t_f0910a135b1117 427
+internal/engine/probe.go
+  s_16da47bbded29d::t_c5beaa8197a5f2 286-287
 ---
 {
   "schema_version": "authorship/3.0.0",
@@ -15,6 +29,14 @@ internal/module/agentplugins_unix_test.go
   "base_commit_sha": "3ee418936e35d33167b1ca227be4c72cbee84a87",
   "prompts": {},
   "sessions": {
+    "s_16da47bbded29d": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "04291438-a0c1-4bbf-9276-e1108283b868",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "LLM (riotbox) <llm@riotbox>"
+    },
     "s_7a06ab089d35d5": {
       "agent_id": {
         "tool": "claude",
