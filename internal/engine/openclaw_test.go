@@ -94,6 +94,15 @@ var _ = Describe("openclaw", func() {
 			HaveField("Text", "delivered through .agents/skills, which openclaw reads"))))
 	})
 
+	It("leaves a skill to agents in a workspace too: one copy, in <workspace>/.agents/skills", func() {
+		writeTree(ws, map[string]string{"SOUL.md": "Calm.\n"})
+		res, err := install(project, "agents", "openclaw")
+		Expect(err).NotTo(HaveOccurred())
+		Expect(filepath.Join(ws, ".agents", "skills", "hello", "SKILL.md")).To(BeAnExistingFile())
+		Expect(filepath.Join(ws, "skills")).NotTo(BeAnExistingFile())
+		Expect(res.Findings).To(ContainElement(And(HaveField("Target", "openclaw"), HaveField("Code", "skill-via-agents"), HaveField("Artifact", "hello"))))
+	})
+
 	It("is chosen without -t where it is set up: ~/.openclaw/ at user scope, a workspace's SOUL.md at project scope, never a plain repository", func() {
 		here := func(sc engine.Scope) []string {
 			GinkgoHelper()
