@@ -1,5 +1,6 @@
 internal/engine/eras_test.go
   s_7a06ab089d35d5::t_7e275194addb55 420-421,428,446-447
+  s_16da47bbded29d::t_992f314ea92d9d 427
 internal/targetspec/specs/gemini-cli.yaml
   s_7a06ab089d35d5::t_ece0ee74737fc1 1-5,13-20,36-37,68
 docs/usage.md
@@ -12,6 +13,14 @@ docs/usage.md
   "base_commit_sha": "36c56e68e08d7ea65e2e074fe463eff8935861a2",
   "prompts": {},
   "sessions": {
+    "s_16da47bbded29d": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "04291438-a0c1-4bbf-9276-e1108283b868",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "LLM (riotbox) <llm@riotbox>"
+    },
     "s_7a06ab089d35d5": {
       "agent_id": {
         "tool": "claude",
