@@ -27,7 +27,7 @@ func (a *app) migrateCmd() *cobra.Command {
 		Use:   "migrate",
 		Short: "Move from the Python lola: install its modules with lola and clean up",
 		Long: "Install, with lola, every module the Python lola ($LOLA_HOME, else ~/.lola) installed for\n" +
-			"claude-code, gemini-cli or opencode, at the same projects and user scope, and clean up after it.\n" +
+			"claude-code, gemini-cli, opencode, cursor, copilot or openclaw, at the same scopes, and clean up after it.\n" +
 			"\n" +
 			"A file the Python lola recorded is copied into the trash ($XDG_STATE_HOME/lola/trash/<time>/)\n" +
 			"before lola installs over it, or moved there when lola does not write it; restoring is a move\n" +
