@@ -1,0 +1,27 @@
+internal/cli/cmd_store.go
+  s_7a06ab089d35d5::t_2fa65116a48520 64-65,68
+internal/cli/store_test.go
+  s_7a06ab089d35d5::t_45e1eb66f38749 407-410,413-415
+internal/cli/market_test.go
+  s_7a06ab089d35d5::t_0c00afde3bd9d2 236
+  s_7a06ab089d35d5::t_c8f078c91807ab 232-235
+internal/cli/cmd_market.go
+  s_7a06ab089d35d5::t_925843b631fedf 129-133
+  s_7a06ab089d35d5::t_ddba21c0a1ca68 134-144
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "445dd509b50262b3f3c3ba8f0bd9544463620bac",
+  "prompts": {},
+  "sessions": {
+    "s_7a06ab089d35d5": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "70d9d0b0-545d-43d0-a45d-b862f16b1769",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "LLM (riotbox) <llm@riotbox>"
+    }
+  }
+}
