@@ -147,6 +147,8 @@ Refusals:
 - A source where the name goes (`lola market add acme https://github.com/acme/plugins`): the
   source is refused as a marketplace name, hinting the run with the two swapped (`lola market add
   https://github.com/acme/plugins acme`).
+- A name after `list` (`lola market list acme`), which lists every marketplace: `unknown command "acme"
+  for "lola market list"`, hinting `lola market show acme`.
 - A word near a verb that names no marketplace (`lola market updat`): `unknown marketplace or command`,
   hinting `did you mean: lola market update` and `see them: lola market list`.
 

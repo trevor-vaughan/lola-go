@@ -126,12 +126,22 @@ func (a *app) marketCmd() *cobra.Command {
 
 func (a *app) marketListCmd() *cobra.Command {
 	return &cobra.Command{
-		Use:               "list",
-		Aliases:           []string{"ls"},
-		Short:             "List your marketplaces",
-		Long:              "List your marketplaces as text: never the picker bare lola market opens on a terminal. Nothing is fetched.",
-		Example:           "  lola market list\n  lola market list --json",
-		Args:              cobra.NoArgs,
+		Use:     "list",
+		Aliases: []string{"ls"},
+		Short:   "List your marketplaces",
+		Long:    "List your marketplaces as text: never the picker bare lola market opens on a terminal. Nothing is fetched.",
+		Example: "  lola market list\n  lola market list --json",
+		Args: func(cmd *cobra.Command, args []string) error {
+			if len(args) == 0 {
+				return nil
+			}
+			// Python's lola market ls <name> showed one marketplace; lola market show does.
+			err := fmt.Errorf("unknown command %q for %q", args[0], cmd.CommandPath())
+			if len(args) > 2 {
+				return err
+			}
+			return errs.WithHints(err, runAs([]string{"lola", "market", "show"}, cmd, args))
+		},
 		ValidArgsFunction: cobra.NoFileCompletions,
 		RunE: func(cmd *cobra.Command, _ []string) error {
 			eng, err := a.engine()

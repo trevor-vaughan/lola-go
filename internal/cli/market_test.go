@@ -229,7 +229,11 @@ var _ = Describe("lola market", func() {
 		Expect(r.err).To(ContainSubstring("--no-interactive is not a flag of lola market"))
 		Expect(r.err).To(ContainSubstring("lola market list"))
 		r = lola("market", "list", "acme")
-		Expect(r.err).To(ContainSubstring(`unknown command "acme" for "lola market list"`))
+		Expect(r.code).To(Equal(1))
+		Expect(r.err).To(Equal("error: unknown command \"acme\" for \"lola market list\"\n  hint: lola market show acme\n"),
+			"Python's lola market ls <name> showed one marketplace")
+		Expect(lola("market", "show", "acme").code).To(Equal(0), "the hint works")
+		Expect(lola("market", "ls", "--user", "acme").err).To(ContainSubstring("hint: lola market show acme --user\n"))
 	})
 
 	It("answers to repo and repository, upstream's synonyms for marketplace", func() {
