@@ -250,8 +250,9 @@ func (r *probeRun) version(sc Scope, t target.Target) string {
 }
 
 // eraFinding is the warning for id at sc when the version sc declares lies below every era lola
-// knows, or when the installed version probed is of another era than the one lola writes for:
-// the declared one's, or the newest when sc declares none. nil when they agree, when the run
+// knows, when the installed version probed is of another era than the one lola writes for (the
+// declared one's, or the newest when sc declares none), or when it is older than the first era
+// (version/installed-before-first-era; lola still writes, and never refuses). nil when they agree, when the run
 // records a version it is given for id (chosen), or when sc's declaration cannot be read (whoever
 // resolves the target refuses that).
 func (r *probeRun) eraFinding(sc Scope, id, probed string) *target.Finding {
@@ -268,9 +269,9 @@ func (r *probeRun) eraFinding(sc Scope, id, probed string) *target.Finding {
 	if !ok {
 		return nil
 	}
-	installed := ""
+	installed, installedBefore := "", false
 	if targetspec.Canonical(probed) != "" {
-		installed, _, _ = r.e.Registry.Era(id, probed)
+		installed, installedBefore, _ = r.e.Registry.Era(id, probed)
 	}
 	shownDecl, shownProbed := untrusted.Text(decl, untrusted.MaxName), untrusted.Text(probed, untrusted.MaxName)
 	switch {
@@ -278,6 +279,14 @@ func (r *probeRun) eraFinding(sc Scope, id, probed string) *target.Finding {
 		return warn("version/before-first-era",
 			fmt.Sprintf("%s declares %s %s, older than any %s lola knows; lola writes for %s %s", file, id, shownDecl, id, id, since),
 			fmt.Sprintf("upgrade %s to %s or later, then set target_versions.%s to match in %s", id, since, id, file))
+	case installedBefore && installed == since && (sc.Kind != target.Project || r.e.FoundHere(sc)):
+		// One era (or the first of several) and an assistant older than it: lola still writes for it, and says
+		// what the era adds that this version may lack. Never refuses or asks.
+		text := fmt.Sprintf("%s %s is installed, but lola writes for %s %s or later", id, shownProbed, id, since)
+		if x := r.e.eraOf(id, probed); x.summary != "" {
+			text += "; " + id + " " + x.label + ": " + x.summary
+		}
+		return warn("version/installed-before-first-era", text, fmt.Sprintf("upgrade %s to %s or later", id, since))
 	case installed == "" || installed == since:
 		return nil
 	case sc.Kind == target.Project && !r.e.FoundHere(sc):

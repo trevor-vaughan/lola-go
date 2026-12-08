@@ -97,10 +97,6 @@ type Era struct {
 	Behaviors []Behavior        `yaml:"behaviors"`
 	Shared    []string          `yaml:"shared"`
 
-	// KindUnsupportedNote is added, ahead of the spec's, to the finding for an artifact of a kind
-	// this era does not place. extends does not carry it.
-	KindUnsupportedNote string `yaml:"kind_unsupported_note"`
-
 	project, user map[string]Entry // Layout with its templates expanded, per scope
 }
 

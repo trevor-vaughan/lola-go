@@ -1,8 +1,8 @@
-# Gemini CLI. Skills: before 0.26.0 Gemini CLI reads no skills directory (agent skills were
+# Gemini CLI. Skills: before 0.26.0 Gemini CLI loads no skills directory (agent skills were
 # experimental, behind a setting, in 0.23 to 0.25, and are on by default from 0.26.0):
 # https://github.com/google-gemini/gemini-cli/blob/main/docs/changelogs/index.md (v0.23.0, v0.26.0)
 # and https://github.com/google-gemini/gemini-cli/blob/main/docs/cli/skills.md (.gemini/skills and
-# .agents/skills).
+# .agents/skills). lola warns when the installed version predates this era (version/installed-before-first-era).
 id: gemini-cli
 probe:
   # `gemini --version` prints a bare version, e.g. "0.63.0".
@@ -17,10 +17,16 @@ detect:
   project: { any: [.gemini/, GEMINI.md] }
   user: { any: [.gemini/, GEMINI.md] }
 eras:
-  - since: "0.1"
-    summary: "no skills: Gemini CLI reads them from 0.26"
-    kind_unsupported_note: Gemini CLI reads skills from 0.26.0
+  - since: "0.26"
+    summary: "loads skills from a directory by default"
     layout:
+      skill:
+        {
+          mech: skill-dir,
+          path: .gemini/skills,
+          reads_shared_skills: true,
+          prepend_name: true,
+        }
       command:
         {
           mech: toml-command,
@@ -57,6 +63,26 @@ eras:
             },
         }
     kinds:
+      skill:
+        unknown_keys: keep
+        required: [description]
+        keys:
+          description: { accepts: { shape: string } }
+          hooks:
+            {
+              unsupported: "gemini-cli runs no hooks from a skill's frontmatter",
+              case_insensitive: true,
+            }
+          mcpServers:
+            {
+              unsupported: "gemini-cli starts no MCP servers from a skill's frontmatter",
+              case_insensitive: true,
+            }
+          mcp_servers:
+            {
+              unsupported: "gemini-cli starts no MCP servers from a skill's frontmatter",
+              case_insensitive: true,
+            }
       command:
         keys:
           description: { accepts: { shape: string } }
@@ -95,36 +121,4 @@ eras:
         effect: sent-as-text
         what: "!`…`"
         native: "!{…}"
-  - since: "0.26"
-    summary: "skills in .gemini/skills"
-    extends: previous
-    layout:
-      skill:
-        {
-          mech: skill-dir,
-          path: .gemini/skills,
-          reads_shared_skills: true,
-          prepend_name: true,
-        }
-    kinds:
-      skill:
-        unknown_keys: keep
-        required: [description]
-        keys:
-          description: { accepts: { shape: string } }
-          hooks:
-            {
-              unsupported: "gemini-cli runs no hooks from a skill's frontmatter",
-              case_insensitive: true,
-            }
-          mcpServers:
-            {
-              unsupported: "gemini-cli starts no MCP servers from a skill's frontmatter",
-              case_insensitive: true,
-            }
-          mcp_servers:
-            {
-              unsupported: "gemini-cli starts no MCP servers from a skill's frontmatter",
-              case_insensitive: true,
-            }
     shared: [skill-rules]

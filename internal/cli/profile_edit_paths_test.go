@@ -216,11 +216,10 @@ var _ = Describe("profile edit paths", func() {
 		defaultBefore = []byte("version: 1\n")
 		sp := &scripted{where: []int{0}, modules: []func(cli.ModuleStep) (cli.ModuleAnswer, error){mods("lint"), mods(), mods()},
 			assistants: []func(cli.AssistantStep) ([]string, error){func(cli.AssistantStep) ([]string, error) { return []string{"gemini-cli"}, nil }},
-			versions:   []func(cli.VersionStep) (int, error){era(1)},
 			review:     []string{cli.ReviewModules, goBack, cli.ReviewQuit}}
 		r := lolaP(sp, "profile", "edit", "try", "--user")
 		Expect(r.code).To(Equal(4), r.err)
-		Expect(sp.calls).To(Equal([]string{"where", "modules", "assistants", "version:gemini-cli", "review", "modules", "review", "modules", "review"}))
+		Expect(sp.calls).To(Equal([]string{"where", "modules", "assistants", "review", "modules", "review", "modules", "review"}))
 		Expect(sp.reviewSteps[1].Options).To(Equal([]string{cli.ReviewApply, cli.ReviewModules, cli.ReviewQuit}), "nothing to install: no assistants to change")
 		Expect(sp.reviewSteps[1].Summary.Folded()).To(HaveSuffix(", empty)\n"))
 		nothingWritten()
