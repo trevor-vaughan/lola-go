@@ -1,0 +1,22 @@
+internal/testenv/testenv.go
+  s_b471a91f1241f9::t_5c76d475abc41d 31,97-101
+  s_b471a91f1241f9::t_b2a97edad83022 30,95-96
+internal/targets/renamed_test.go
+  s_b471a91f1241f9::t_bb3a7f3e73f27b 5,7,21-23
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "4c63f8095a594f00ca8ff84a383c386c9164dd1a",
+  "prompts": {},
+  "sessions": {
+    "s_b471a91f1241f9": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "a5aee44a-7aad-4c89-90c6-8f12b6723d68",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "LLM (riotbox) <llm@riotbox>"
+    }
+  }
+}
