@@ -1,0 +1,22 @@
+internal/source/folder.go
+  s_16da47bbded29d::t_024fd9b123c218 243-251,347,366-369,417-419
+internal/source/folder_test.go
+  s_16da47bbded29d::t_ced9ca61ae469c 10,154
+  s_16da47bbded29d::t_0b2be37180fe41 136-153,155-157
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "1cf86ff025d1f919de5da7827ffcfa2e4fcfd369",
+  "prompts": {},
+  "sessions": {
+    "s_16da47bbded29d": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "04291438-a0c1-4bbf-9276-e1108283b868",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "LLM (riotbox) <llm@riotbox>"
+    }
+  }
+}
