@@ -30,7 +30,7 @@ The output formats lola's commands share. It is split out of [usage](../usage.md
   - A safety warning or skip, or a runtime hook, is new when lola has not shown it for that module
     before.
     - In `lock.json` a module's entry records `safety`, the keys of its state findings
-      (pre-approved tools, permission modes, load warnings, native executables, skipped artifacts
+      (pre-approved tools, permission modes, load warnings and notes, native executables, skipped artifacts
       and those `--force` rendered anyway, a fact apart from the skip, and runtime hooks, declined
       or installed), on every run that is not a dry run, whatever the output mode.
     - A changed tool list, or a changed hook, is new again, while an unchanged one stays seen when

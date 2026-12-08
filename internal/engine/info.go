@@ -50,6 +50,7 @@ type ModuleView struct {
 	Rules      []string      `json:"rules"`
 	Hooks      []module.Hook `json:"hooks"`
 	Warnings   []string      `json:"warnings"`
+	Notes      []string      `json:"notes"`
 	// The vars the module declares, its template files, partials and attribute files,
 	// each author text, cleaned.
 	Vars       []VarView `json:"vars"`
@@ -83,7 +84,7 @@ func NewModuleView(v store.Version, o store.Origin) ModuleView {
 	m := v.Module
 	mv := ModuleView{Name: m.Name, Description: untrusted.Text(m.Description, 4*untrusted.MaxName), Version: untrusted.Text(m.Version, untrusted.MaxName), Digest: v.Meta.Digest, Format: v.Meta.Format,
 		Source: o.Source, Type: o.Type, Path: o.Path, Heads: []HeadView{}, Skills: []string{}, Commands: []string{}, Agents: []string{},
-		MCPServers: []string{}, Rules: []string{}, Hooks: []module.Hook{}, Warnings: []string{}, Vars: []VarView{}, Templates: []string{},
+		MCPServers: []string{}, Rules: []string{}, Hooks: []module.Hook{}, Warnings: []string{}, Notes: []string{}, Vars: []VarView{}, Templates: []string{},
 		Partials: []string{}, Attributes: []string{}}
 	if source.Kind(o.Type) == source.KindGit {
 		mv.Commit = cmp.Or(v.Commit, v.Meta.Commit)
@@ -138,6 +139,7 @@ func NewModuleView(v store.Version, o store.Origin) ModuleView {
 		mv.Attributes = append(mv.Attributes, untrusted.Text(f, untrusted.MaxName))
 	}
 	mv.Warnings = append(mv.Warnings, m.Warnings...)
+	mv.Notes = append(mv.Notes, m.Notes...)
 	for _, n := range v.Meta.OthersPresent {
 		// A version fresh from cache add already carries its detection warnings.
 		if w := module.ShadowWarning(v.Meta.Manifest, n); !slices.Contains(mv.Warnings, w) {

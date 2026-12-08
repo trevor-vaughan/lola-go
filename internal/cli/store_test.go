@@ -121,7 +121,7 @@ var _ = Describe("store, search and init commands", func() {
 		Expect(r.code).To(Equal(0), r.err)
 		Expect(r.out).To(ContainSubstring("example 1.2.0"))
 		Expect(r.out).To(ContainSubstring("⚠ example has install hooks; lola runs them only with your consent:\n    pre-install: setup.sh"))
-		Expect(r.out).To(ContainSubstring("AGENTS.md in a module is not installed"))
+		Expect(r.out).To(ContainSubstring("→ AGENTS.md in a module is not installed"), "a note, not a warning")
 		Expect(r.out).To(ContainSubstring("✓ cached example; install it with: lola install example"))
 
 		r = lola("cache", "ls")
@@ -135,6 +135,8 @@ var _ = Describe("store, search and init commands", func() {
 		Expect(info["skills"]).To(Equal([]any{}))
 		Expect(info["rules"]).To(Equal([]any{}))
 		Expect(info["hooks"]).To(Equal([]any{map[string]any{"event": "pre-install", "script": "setup.sh"}}))
+		Expect(info["warnings"]).To(Equal([]any{}))
+		Expect(info["notes"]).To(Equal([]any{"AGENTS.md in a module is not installed: lola never edits your assistants' instruction files. Move it to rules/<topic>.md to ship it as always-on rules"}))
 
 		Expect(lola("cache", "update").out).To(ContainSubstring("→ example (default): unchanged"))
 		writeTree(mod, map[string]string{"commands/ship.md": "Ship v2\n"})

@@ -25,7 +25,7 @@ installing the cached name afterwards fetches nothing. It prints:
    - `--json` has `commit`, `""` for a folder or an archive, and `ref` (`""` for the default
      branch and for a source that is not git); `lola cache add` and `lola cache list` JSON carry
      `commit` too.
-2. Its contents: skills, commands, agents, MCP servers, rules, install hooks, warnings, the
+2. Its contents: skills, commands, agents, MCP servers, rules, install hooks, warnings, notes, the
    [vars](templates.md#vars) it declares with their defaults, and its
    [templates](templates.md#templates), [partials](templates.md#partials) and
    [attribute files](templates.md#attribute-files). Under `mentions:`, each component
@@ -138,7 +138,8 @@ is what the cache refuses.
 
 JSON: one document. The module's identity and contents: `name`, `description`, `version`,
 `digest`, `format`, `ref`, `source`, `type`, `heads` (each `ref`, `digest`), `skills`, `commands`,
-`agents`, `mcp_servers`, `rules`, `hooks`, `warnings`, `vars` (`[{"name", "type", "default"}]`,
+`agents`, `mcp_servers`, `rules`, `hooks`, `warnings`, `notes` (what lola noticed that is no problem, such as a
+module-root `AGENTS.md` it does not install), `vars` (`[{"name", "type", "default"}]`,
 `type` one of `string`, `boolean`, `number`, `list`; a number's `default` is a JSON number),
 `templates`, `partials` and `attributes` (paths in the module), each `[]` when none, and `path`
 (the module root inside the source) when it has one.

@@ -150,12 +150,13 @@ var _ = Describe("Load", func() {
 		Expect(m.Warnings).To(ContainElement(ContainSubstring("skills/empty")))
 	})
 
-	It("warns about legacy INSTRUCTIONS.md and AGENTS.md and never loads them as rules", func() {
+	It("notes, without warning, a root INSTRUCTIONS.md and AGENTS.md and never loads them as rules", func() {
 		write(root, map[string]string{"INSTRUCTIONS.md": "x", "AGENTS.md": "x", "commands/a.md": "x"})
 		m, err := module.Load(root, "x", targets.Builtin().IDs())
 		Expect(err).NotTo(HaveOccurred())
 		Expect(m.Rules).To(BeEmpty())
-		Expect(m.Warnings).To(Equal([]string{
+		Expect(m.Warnings).To(BeEmpty(), "a module may ship AGENTS.md for its contributors")
+		Expect(m.Notes).To(Equal([]string{
 			"INSTRUCTIONS.md in a module is not installed: lola never edits your assistants' instruction files. Move it to rules/<topic>.md to ship it as always-on rules",
 			"AGENTS.md in a module is not installed: lola never edits your assistants' instruction files. Move it to rules/<topic>.md to ship it as always-on rules",
 		}))

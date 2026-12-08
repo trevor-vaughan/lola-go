@@ -129,6 +129,9 @@ func printModuleView(w io.Writer, s style, mv engine.ModuleView) {
 	for _, warn := range mv.Warnings {
 		fmt.Fprintln(w, s.warn(warn))
 	}
+	for _, n := range mv.Notes {
+		fmt.Fprintln(w, s.info(n))
+	}
 }
 
 func (a *app) cacheAddCmd() *cobra.Command {

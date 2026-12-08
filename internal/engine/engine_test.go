@@ -880,6 +880,16 @@ var _ = Describe("Engine", func() {
 			Expect(err).NotTo(HaveOccurred())
 		})
 
+		It("--strict installs a module that ships a root AGENTS.md for its contributors, noting it at info level", func() {
+			Expect(os.RemoveAll(src)).To(Succeed())
+			writeTree(src, map[string]string{"skills/s/SKILL.md": "---\ndescription: d\n---\nGo.\n", "AGENTS.md": "How to work on this module.\n"})
+			res, err := install(engine.Options{Targets: claude.Targets, Strict: true}, src)
+			Expect(err).NotTo(HaveOccurred())
+			Expect(read(".claude/skills/s/SKILL.md")).To(ContainSubstring("Go."))
+			Expect(res.Findings).To(ContainElement(SatisfyAll(HaveField("Severity", target.SeverityInfo), HaveField("Module", "example"),
+				HaveField("Text", "AGENTS.md in a module is not installed: lola never edits your assistants' instruction files. Move it to rules/<topic>.md to ship it as always-on rules"))))
+		})
+
 		It("--strict advises --force only when a refused finding is forceable, and the caller's own rerun advice", func() {
 			warn := target.Finding{Severity: target.SeverityWarn, Module: "example", Code: "module-warning", Text: "legacy file"}
 			err := engine.StrictError([]target.Finding{warn}, "use the other command", true)
@@ -913,7 +923,7 @@ var _ = Describe("Engine", func() {
 			m := rep.Modules[0]
 			Expect(m.Name).To(Equal("example"))
 			Expect(m.Targets).To(Equal([]string{"claude-code", "gemini-cli", "opencode", "cursor", "copilot", "windsurf", "codex", "openclaw"}), "agents is neither set up here nor in the scope's targets")
-			Expect(m.Findings).To(ContainElement(SatisfyAll(HaveField("Kind", "module"), HaveField("Code", "module-warning"))))
+			Expect(m.Findings).To(ContainElement(SatisfyAll(HaveField("Kind", "module"), HaveField("Code", "module-note"), HaveField("Severity", target.SeverityInfo))))
 			Expect(m.Findings).To(ContainElement(SatisfyAll(HaveField("Severity", target.SeveritySkip), HaveField("Artifact", "bare"),
 				HaveField("Module", "example"))))
 			Expect(rep.Findings).To(HaveLen(5))

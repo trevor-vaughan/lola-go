@@ -143,6 +143,7 @@ type Module struct {
 	Partials                                                  map[string]string // content-relative path → source, nil when none
 	Vars                                                      map[string]any    // lola.yml vars: name → default, a string, bool, int64, float64 or []string; nil when none
 	Warnings                                                  []string          // non-fatal load problems, e.g. skipped skills
+	Notes                                                     []string          // what a load noticed that is no problem, e.g. a root AGENTS.md left uninstalled
 
 	components *components // the manifest's components section, which Normalize writes back
 	templates  int         // template files read so far, which load caps
@@ -155,7 +156,7 @@ func Supports(targets []string, id string) bool {
 }
 
 // SameMeaning reports whether a and b are the same module to every target and to the cache: it
-// ignores how each was read (Format, Manifest, Shadowed) and the warnings. Values compare by their
+// ignores how each was read (Format, Manifest, Shadowed) and the warnings and notes. Values compare by their
 // YAML encoding, so an empty list or map equals an absent one, and a number equals itself whether
 // JSON or YAML decoded it.
 func SameMeaning(a, b *Module) bool {
@@ -166,7 +167,7 @@ func SameMeaning(a, b *Module) bool {
 
 func meaning(m *Module) ([]byte, error) {
 	c := *m
-	c.Format, c.Manifest, c.Shadowed, c.Warnings, c.components = "", "", nil, nil, nil
+	c.Format, c.Manifest, c.Shadowed, c.Warnings, c.Notes, c.components = "", "", nil, nil, nil, nil
 	return yaml.Marshal(c)
 }
 

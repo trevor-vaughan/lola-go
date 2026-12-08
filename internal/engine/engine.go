@@ -1563,12 +1563,16 @@ func (e *Engine) checkName(arg string, v store.Version, index func() (store.Orig
 	return arg
 }
 
-// warningFindings turns a module's load warnings (legacy instruction files, skipped rule
-// entries) into findings about the module itself.
+// warningFindings turns a module's load warnings (skipped rule entries) and notes (a root
+// AGENTS.md left uninstalled) into findings about the module itself; a note is info, which
+// --strict never fails on.
 func warningFindings(m *module.Module) []target.Finding {
 	finds := []target.Finding{}
 	for _, w := range m.Warnings {
 		finds = append(finds, target.Finding{Severity: target.SeverityWarn, Module: m.Name, Kind: "module", Code: "module-warning", Text: w})
+	}
+	for _, n := range m.Notes {
+		finds = append(finds, target.Finding{Severity: target.SeverityInfo, Module: m.Name, Kind: "module", Code: "module-note", Text: n})
 	}
 	return finds
 }

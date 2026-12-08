@@ -508,7 +508,7 @@ var _ = Describe("lola info", func() {
 
 	It("cache add and cache list JSON keep the module identity and contents", func() {
 		keys := []string{"name", "description", "version", "digest", "commit", "format", "source", "type", "heads", "skills", "commands", "agents",
-			"mcp_servers", "rules", "hooks", "warnings", "vars", "templates", "partials", "attributes"}
+			"mcp_servers", "rules", "hooks", "warnings", "notes", "vars", "templates", "partials", "attributes"}
 		r := lola("cache", "add", kit, "--json")
 		Expect(r.code).To(Equal(0), r.err)
 		var added map[string]any

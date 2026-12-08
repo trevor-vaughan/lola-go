@@ -82,7 +82,8 @@ in rules.
 
 A rule whose remaining text starts with `---` gets an empty `---` block first, so that
 text is never read as the rule's frontmatter. A module-root `INSTRUCTIONS.md` or `AGENTS.md` is not
-installed; lola warns and suggests moving it to `rules/`. `lola install --no-rules` installs
+installed: a module may ship one for its contributors. lola notes it (an `info` finding, which
+`--strict` never fails on) and suggests moving it to `rules/` to deliver it. `lola install --no-rules` installs
 everything else and records `rules: false` on the module's entry in the scope's manifest
 (`.lola/project.yml`, or your default profile, `default.yml`, at user scope: which modules and targets you want), so
 later renders keep it off; `--rules` turns them back on.
