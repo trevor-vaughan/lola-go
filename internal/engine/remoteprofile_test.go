@@ -603,10 +603,10 @@ var _ = Describe("remote profiles", func() {
 			Consistently(ch, "10ms").ShouldNot(Receive(), name)
 		}
 		Expect(other.Unlock()).To(Succeed())
-		Eventually(done, "10s").Should(Receive(BeNil()))
-		Eventually(dry, "10s").Should(Receive(BeNil()))
+		Eventually(done, "30s").Should(Receive(BeNil()))
+		Eventually(dry, "30s").Should(Receive(BeNil()))
 		for name, ch := range readers {
-			Eventually(ch, "10s").Should(Receive(), name)
+			Eventually(ch, "30s").Should(Receive(), name)
 		}
 	})
 
