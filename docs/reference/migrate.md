@@ -56,8 +56,9 @@ is `nothing to migrate`.
 
 An OpenClaw record installs for `openclaw` at the workspace it names (a project at the
 record's path, where the Python lola wrote `skills/<name>`), when OpenClaw is on your PATH or that
-workspace has its `SOUL.md`. Repeating
-`--map-root OLD` is refused as repeating `--map-target OLD` is. A `~/.mcp.json` entry stays, with a
+workspace has its `SOUL.md`.
+
+Repeating `--map-root OLD` is refused as repeating `--map-target OLD` is. A `~/.mcp.json` entry stays, with a
 hint: Claude Code reads that file only for sessions started in `~`; when the run wrote the server
 to `~/.claude.json`, the hint says so (a dry run, which writes nothing, does not). So does a
 Copilot entry in a project's `.vscode/mcp.json` (under `mcpServers` from `copilot-cli`, `servers`
