@@ -1,9 +1,13 @@
-# Gemini CLI. Skills: before 0.26.0 Gemini CLI loads no skills directory (agent skills were
-# experimental, behind a setting, in 0.23 to 0.25, and are on by default from 0.26.0):
-# https://github.com/google-gemini/gemini-cli/releases/tag/v0.26.0 (PR #16736, "feat(agent): enable
-# agent skills by default"; v0.23.0 notes the experimental preview)
-# and https://github.com/google-gemini/gemini-cli/blob/main/docs/cli/skills.md (.gemini/skills and
-# .agents/skills). lola warns when the installed version predates this era (version/installed-before-first-era).
+# Gemini CLI. Skills: before 0.28.0 Gemini CLI does not read the shared .agents/skills directory
+# lola leaves to codex and agents (reads_shared_skills), so 0.26 and 0.27 would get no skills:
+#   0.26.0  agent skills on by default (experimental, behind a setting, in 0.23 to 0.25):
+#           https://github.com/google-gemini/gemini-cli/releases/tag/v0.26.0 (PR #16736, "feat(agent):
+#           enable agent skills by default")
+#   0.28.0  the .agents/skills alias, beside .gemini/skills:
+#           https://github.com/google-gemini/gemini-cli/releases/tag/v0.28.0 (PR #18151, "feat(core): add
+#           .agents/skills directory alias for skill discovery")
+# https://github.com/google-gemini/gemini-cli/blob/main/docs/cli/skills.md describes both.
+# lola warns when the installed version predates this era (version/installed-before-first-era).
 id: gemini-cli
 probe:
   # `gemini --version` prints a bare version, e.g. "0.63.0".
@@ -18,8 +22,8 @@ detect:
   project: { any: [.gemini/, GEMINI.md] }
   user: { any: [.gemini/, GEMINI.md] }
 eras:
-  - since: "0.26"
-    summary: "loads skills from a directory by default"
+  - since: "0.28"
+    summary: "loads skills from .gemini/skills and .agents/skills by default"
     layout:
       skill:
         {

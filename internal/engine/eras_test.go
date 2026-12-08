@@ -417,15 +417,15 @@ var _ = Describe("an installed assistant older than the first era lola knows", f
 		return out
 	}
 
-	It("warns once, naming the installed version and 0.26, and still writes", func() {
-		gemini("0.25.0")
+	It("warns once, naming the installed version and 0.28, and still writes", func() {
+		gemini("0.27.1")
 		res, err := install(proj)
 		Expect(err).NotTo(HaveOccurred())
 		Expect(filepath.Join(proj, ".gemini", "skills", "s", "SKILL.md")).To(BeAnExistingFile())
 		Expect(versionFindings(res)).To(ConsistOf(And(HaveField("Code", "version/installed-before-first-era"), HaveField("Target", "gemini-cli"),
 			HaveField("Severity", target.SeverityWarn),
-			HaveField("Text", "gemini-cli 0.25.0 is installed, but lola writes for gemini-cli 0.26 or later; gemini-cli >=0.26: loads skills from a directory by default"),
-			HaveField("Hint", "upgrade gemini-cli to 0.26 or later"))))
+			HaveField("Text", "gemini-cli 0.27.1 is installed, but lola writes for gemini-cli 0.28 or later; gemini-cli >=0.28: loads skills from .gemini/skills and .agents/skills by default"),
+			HaveField("Hint", "upgrade gemini-cli to 0.28 or later"))))
 	})
 
 	It("does not fail --strict, which only the module's findings do", func() {
@@ -443,8 +443,8 @@ var _ = Describe("an installed assistant older than the first era lola knows", f
 		Expect(filepath.Join(proj, ".gemini", "skills", "s", "SKILL.md")).To(BeAnExistingFile())
 	})
 
-	It("says nothing for 0.26.0, or for no gemini on PATH", func() {
-		gemini("0.26.0")
+	It("says nothing for 0.28.0, or for no gemini on PATH", func() {
+		gemini("0.28.0")
 		res, err := install(proj)
 		Expect(err).NotTo(HaveOccurred())
 		Expect(versionFindings(res)).To(BeEmpty())
