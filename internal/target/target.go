@@ -41,10 +41,11 @@ type PlanContext struct {
 	// file relative to the project, in slash form, for coaching. Nil when the engine did not
 	// check, as at user scope or with no runtime hooks. The engine runs git; targets stay pure.
 	SettingsExposed func(abs string) (why, rel string)
-	// SharedSkills are the module's skills the agents target delivers at this scope: ones it
+	// SharedSkills are the module's skills the shared-skill provider (the agents target, else
+	// a target writing a shared .agents/skills, as codex does) delivers at this scope: ones it
 	// admits with no skip and no forced finding, on a module whose targets include it. A target
 	// whose assistant reads .agents/skills writes no copy of its own of these, so the assistant
-	// loads each once; nil when agents is not among the module's targets.
+	// loads each once; nil when no provider is among the module's targets.
 	SharedSkills map[string]bool
 }
 
@@ -78,10 +79,11 @@ type Destinations struct {
 
 // DestDir is one destination directory. Path is root-relative, slash-separated; Ext is stripped
 // from a file entry's name to name the unit. Shared says other tools install into it too, so
-// lola tidy names what lola does not own there as theirs.
+// lola tidy names what lola does not own there as theirs. Mech is the mechanism that writes it,
+// as the target's spec names it.
 type DestDir struct {
-	Kind, Path, Ext string
-	Shared          bool
+	Kind, Path, Ext, Mech string
+	Shared                bool
 }
 
 // ServerMap is a root-relative JSON file and the JSON Pointer of its object of MCP servers.

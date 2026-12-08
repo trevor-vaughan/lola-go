@@ -34,8 +34,8 @@ const (
 // The engine's consent gate keys on it, so every target and the engine use this constant.
 const KindRuntimeHook = "runtime-hook"
 
-// CodeSkillViaAgents is the finding of a target that leaves a skill to the agents target
-// (PlanContext.SharedSkills); the engine keys on it to name the native copy such a run deletes.
+// CodeSkillViaAgents is the finding of a target that leaves a skill to the one writing
+// .agents/skills (PlanContext.SharedSkills); the engine keys on it to name the native copy such a run deletes.
 const CodeSkillViaAgents = "skill-via-agents"
 
 // SkillViaAgents is target id's finding for the skill name it writes no copy of because its

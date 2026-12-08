@@ -129,7 +129,7 @@ func (e *Engine) Check(ctx context.Context, sc Scope, cwd string, args, ids []st
 	}
 	profiles := e.visibleOnce(sc)
 	for _, arg := range args {
-		cm, err := e.checkOne(ctx, sc, cwd, arg, sel, ts, given, tv, scopeNames(man, layers, agentsTarget), probes, templates, want, profiles, display)
+		cm, err := e.checkOne(ctx, sc, cwd, arg, sel, ts, given, tv, func(id string) bool { return scopeNames(man, layers, id) }, probes, templates, want, profiles, display)
 		if err != nil {
 			return nil, err
 		}
@@ -167,7 +167,7 @@ func scopeNames(man *manifest.Manifest, layers []Layer, id string) bool {
 		slices.ContainsFunc(layers, func(l Layer) bool { return l.read != nil && slices.Contains(l.read.Targets, id) })
 }
 
-func (e *Engine) checkOne(ctx context.Context, sc Scope, cwd, arg string, sel *config.Selections, ts []target.Target, given []string, tv map[string]string, scopeAgents bool, probes *probeRun,
+func (e *Engine) checkOne(ctx context.Context, sc Scope, cwd, arg string, sel *config.Selections, ts []target.Target, given []string, tv map[string]string, scopeNamed func(id string) bool, probes *probeRun,
 	templates *templateRun, want []Wanted, profiles func() ([]profile.Info, error), display []string) (cm CheckedModule, err error) {
 	full, contentDir, cleanup, err := e.loadForCheck(ctx, cwd, arg, display)
 	if err != nil {
@@ -260,37 +260,41 @@ func (e *Engine) checkOne(ctx context.Context, sc Scope, cwd, arg string, sel *c
 		}
 		return append(out, finds...), targetPlan{rendered: rendered, finds: finds}, nil
 	}
-	// As install plans it (planModule): the agents target first, where the module's targets
-	// include it: the checked entry's own targets:, else -t, else the scope's (scopeAgents), never
-	// agents only set up here. Its error is returned at its place in ts, so a check refused is
+	// As install plans it (planModule): the shared-skill provider first, chosen among the module's
+	// targets: the checked entry's own targets:, else -t, else the scope's (scopeNamed), never a
+	// target only set up here. Its error is returned at its place in ts, so a check refused is
 	// refused for the target it names first.
-	var (
-		viaAgents []target.Finding
-		agentsErr error
-		agentsRan bool
-	)
-	shares := slices.Contains(given, agentsTarget) || len(given) == 0 && scopeAgents
-	if entry != nil && len(entry.Targets) > 0 {
-		shares = slices.Contains(entry.Targets, agentsTarget) && (len(given) == 0 || slices.Contains(given, agentsTarget))
-	}
-	i := slices.IndexFunc(ts, func(t target.Target) bool { return t.ID() == agentsTarget })
-	if i >= 0 && shares && module.Supports(m.Targets, agentsTarget) {
-		var tp targetPlan
-		viaAgents, tp, agentsErr = checkTarget(ts[i])
-		if agentsErr == nil {
-			shared = sharedSkills(tp)
+	installs := func(id string) bool {
+		if entry != nil && len(entry.Targets) > 0 {
+			return slices.Contains(entry.Targets, id) && (len(given) == 0 || slices.Contains(given, id))
 		}
-		agentsRan = true
+		return slices.Contains(given, id) || len(given) == 0 && scopeNamed(id)
+	}
+	cands := slices.DeleteFunc(slices.Clone(ts), func(t target.Target) bool { return !installs(t.ID()) || !module.Supports(m.Targets, t.ID()) })
+	holder, err := e.sharedSkillProvider(sc, cands)
+	if err != nil {
+		return cm, err
+	}
+	var (
+		viaHolder []target.Finding
+		holderErr error
+	)
+	if i := slices.IndexFunc(ts, func(t target.Target) bool { return t.ID() == holder }); i >= 0 {
+		var tp targetPlan
+		viaHolder, tp, holderErr = checkTarget(ts[i])
+		if holderErr == nil {
+			shared = sharedSkills(tp, holder)
+		}
 	}
 	for _, t := range ts {
 		if !module.Supports(m.Targets, t.ID()) {
 			continue
 		}
-		finds := viaAgents
+		finds := viaHolder
 		switch {
-		case t.ID() == agentsTarget && agentsRan && agentsErr != nil:
-			return cm, agentsErr
-		case t.ID() != agentsTarget || !agentsRan:
+		case t.ID() == holder && holderErr != nil:
+			return cm, holderErr
+		case t.ID() != holder:
 			var err error
 			if finds, _, err = checkTarget(t); err != nil {
 				return cm, err

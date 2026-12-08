@@ -181,8 +181,9 @@ Parameters:
   with its dot (`.md`, `.toml`).
 - `shared: true`: other tools install into `path` too, so `lola tidy` names what lola does not own
   there as theirs.
-- `reads_shared_skills: true` (`skill-dir`, `agentskills-dir`): the tool also reads the `agents` target's skills directory, so lola
-  does not write a second copy of a skill that target delivers.
+- `reads_shared_skills: true` (`skill-dir`, `agentskills-dir`): the tool also reads `.agents/skills`, so lola
+  does not write a second copy of a skill delivered there: by the `agents` target when it is a target, else by the
+  first target whose `skill` entry is `agentskills-dir` at `.agents/skills` with `shared: true` (`codex`).
 - `name_matches_dir: true`: a skill's `name:` must equal its directory name.
 - `prepend_name: true`: add `name:` from the file name when the frontmatter has none.
 - `defaults` (agents): frontmatter keys added to an agent that lacks them (`{mode: subagent}`).

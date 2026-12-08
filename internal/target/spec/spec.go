@@ -103,7 +103,7 @@ func (t Target) Destinations(scope target.Scope, root string) (target.Destinatio
 			}
 			d.Servers = append(d.Servers, target.ServerMap{File: file, Pointer: e.Pointer})
 		default:
-			d.Dirs = append(d.Dirs, target.DestDir{Kind: kind, Path: e.Path, Ext: e.Ext, Shared: e.Shared})
+			d.Dirs = append(d.Dirs, target.DestDir{Kind: kind, Path: e.Path, Ext: e.Ext, Mech: e.Mech, Shared: e.Shared})
 		}
 	}
 	return d, nil

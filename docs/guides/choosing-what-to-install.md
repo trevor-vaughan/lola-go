@@ -552,6 +552,13 @@ install, lola lists them and asks (`-y` off a terminal). A `lola sync` after you
 by hand to add `agents` removes them without asking, like the other deletions your own manifest
 edits cause. Dropping `agents` writes the native copies back.
 
+Codex writes its skills to `.agents/skills` itself. So when a module's targets include `codex`
+but not `agents`, codex's copy is the shared one: `gemini-cli`, `opencode`, `cursor`, `copilot`
+and `windsurf` leave a skill codex writes to it, as they would to `agents`, and keep their own
+copy of one codex refuses or whose `targets:` leave codex out. Adding or dropping `codex` asks
+and writes back as adding or dropping `agents` does. With both, `agents` writes the skill and
+codex leaves it to `agents` too.
+
 ### Known limits
 
 Checked 2026-11 against each tool's docs and source (sources are in the maintainer research
