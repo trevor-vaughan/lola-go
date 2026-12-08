@@ -1,0 +1,21 @@
+go.mod
+  s_b471a91f1241f9::t_4c80e27c9a75fb 32,44
+go.sum
+  s_b471a91f1241f9::t_41e00c39e290bf 23-24,70-71
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "fdd9f8d7cfef2f600f3d70bcce4fba2e181c2e8d",
+  "prompts": {},
+  "sessions": {
+    "s_b471a91f1241f9": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "a5aee44a-7aad-4c89-90c6-8f12b6723d68",
+        "model": "unknown"
+      },
+      "human_author": "LLM (riotbox) <llm@riotbox>"
+    }
+  }
+}
