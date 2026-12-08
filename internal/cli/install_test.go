@@ -253,12 +253,12 @@ var _ = Describe("an install's report", func() {
 	It("says pre-approved tools are new the first time, and folds them under Unchanged since last run when the module is unchanged", func() {
 		r := lola("install", kit, "-C", proj, "-t", "claude-code")
 		Expect(r.code).To(Equal(0), r.err)
-		Expect(r.out).To(ContainSubstring("Warnings — new:\n⚠ kit: claude-code skill lint: pre-approves tools Claude Code then runs without asking: Bash\n"))
+		Expect(r.out).To(ContainSubstring("Warnings:\n⚠ kit: claude-code skill lint: pre-approves tools Claude Code then runs without asking: Bash\n"))
 		Expect(r.out).NotTo(ContainSubstring("Unchanged since last run:"))
 
 		r = lola("install", kit, "-C", proj, "-t", "claude-code")
 		Expect(r.code).To(Equal(0), r.err)
-		Expect(r.out).NotTo(ContainSubstring("Warnings — new:"))
+		Expect(r.out).NotTo(MatchRegexp(`(?m)^Warnings:$`))
 		Expect(r.out).To(ContainSubstring("Unchanged since last run:\n▸ 1 warning seen before\n"))
 		Expect(r.out).NotTo(ContainSubstring("pre-approves tools"), "folded")
 		Expect(r.out).To(HaveSuffix("→ ▸ lines are folded; -v prints them in full\n"))
@@ -267,6 +267,16 @@ var _ = Describe("an install's report", func() {
 		Expect(r.out).To(ContainSubstring("Unchanged since last run:\n1 warning seen before\n    kit: 1 warning — "))
 		Expect(r.out).To(ContainSubstring("pre-approves tools Claude Code then runs without asking: Bash"))
 		Expect(r.out).NotTo(ContainSubstring("lines are folded"))
+	})
+
+	It("prints a warning about the assistant, not the module, under Warnings on every run", func() {
+		fakeAssistant(tmp, "gemini", "0.38.2")
+		for range 2 {
+			r := lola("install", kit, "--user", "-t", "gemini-cli")
+			Expect(r.code).To(Equal(0), r.err)
+			Expect(r.out).To(ContainSubstring("Warnings:\n⚠ gemini-cli: gemini-cli 0.38.2 is installed, but lola writes for gemini-cli 0.40 or later"))
+			Expect(r.out).NotTo(ContainSubstring("— new"))
+		}
 	})
 
 	It("prints only the outcome of a dry run that would change nothing, as the real run words it", func() {

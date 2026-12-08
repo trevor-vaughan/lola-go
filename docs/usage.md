@@ -529,8 +529,10 @@ and agents, use a dedicated linter such as [skillsaw](https://github.com/stbenja
 `install`, `sync`, `update`, `uninstall` and the `lola profile` actions that apply end with a
 report. Its sections come in this order, each under a header and left out when empty:
 
-1. **Runtime hooks — new**, **Warnings — new** and **Skipped — new**: safety findings and runtime
-   hooks you have not been shown for that module before, in full. After the install review's Apply
+1. **Runtime hooks — new**, **Warnings** and **Skipped**: runtime hooks and safety findings you
+   have not been shown for that module before, in full. What a module is (its pre-approved tools,
+   permission modes, load warnings, native executables and skipped artifacts) is shown once until it
+   changes; what a run finds, and what concerns your assistant (`version/*`), on every run. After the install review's Apply
    (or its summary printed under `-y` or `--force`), those the review showed are one fold instead,
    first in the report: `▸ 2 warnings, 2 runtime hooks shown in the review above`.
 2. **Hooks and scripts** and **MCP servers**: the install hooks and scripts that ran or would run,

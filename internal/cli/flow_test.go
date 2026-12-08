@@ -1503,7 +1503,7 @@ var _ = Describe("the install flow", func() {
 
 		Expect(r.out).To(MatchRegexp(`(?m)^▸ 1 warning, 1 runtime hook shown in the review above$`))
 		Expect(r.out).NotTo(ContainSubstring("Runtime hooks — new:"))
-		Expect(r.out).NotTo(ContainSubstring("Warnings — new:"))
+		Expect(r.out).NotTo(MatchRegexp(`(?m)^Warnings:$`))
 		Expect(r.out).NotTo(ContainSubstring("echo reviewed"), "folded")
 		Expect(r.out).To(MatchRegexp(`✓ installed review-kit \(claude-code\)\n(→ .*\n)*$`), "the screen ends on the outcome")
 

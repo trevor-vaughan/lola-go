@@ -158,8 +158,8 @@ func printReport(w io.Writer, s style, rep report) {
 			}
 		}
 	})
-	section("Warnings — new", func(b io.Writer) { printFindings(b, s, newWarn) })
-	section("Skipped — new", func(b io.Writer) { printFindings(b, s, newSkip) })
+	section("Warnings", func(b io.Writer) { printFindings(b, s, newWarn) })
+	section("Skipped", func(b io.Writer) { printFindings(b, s, newSkip) })
 	if !rep.NoticesOnly { // a sync in sync lists the project scripts it checks, which it shows
 		section("Hooks and scripts", func(b io.Writer) { printInstallHooks(b, s, r) })
 	}
