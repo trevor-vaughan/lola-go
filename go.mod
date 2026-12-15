@@ -13,7 +13,7 @@ require (
 	github.com/charmbracelet/x/ansi v0.12.0
 	github.com/gofrs/flock v0.13.2
 	github.com/onsi/ginkgo/v2 v2.35.0
-	github.com/onsi/gomega v1.44.0
+	github.com/onsi/gomega v1.45.0
 	github.com/osteele/liquid v1.9.2
 	github.com/pelletier/go-toml/v2 v2.4.3
 	github.com/spf13/cobra v1.10.2
